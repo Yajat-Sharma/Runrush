@@ -2316,54 +2316,80 @@
   
     /* Premium Notification Bell Styles */
     .notification-bell-btn:hover {
-      background: var(--premium-surface-hover) !important;
+      background: var(--premium-hover) !important;
       transform: scale(1.05);
       box-shadow: 0 0 12px var(--accent-glow);
     }
-    
+
+    .notification-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      z-index: 1055;
+      display: none;
+    }
+
+    .notification-backdrop.show {
+      display: block;
+    }
+
     .notification-panel {
       background: var(--premium-surface) !important;
       border: 1px solid var(--premium-border) !important;
       border-radius: 12px;
       width: 360px;
+      max-height: min(460px, 75dvh);
       padding: 0;
       overflow: hidden;
       z-index: 1060;
     }
-    
+
+    .notification-panel.dropdown-menu.show {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .notification-panel-header {
+      flex: 0 0 auto;
+    }
+
     .notification-item {
       transition: background-color 0.2s ease;
     }
-    
+
     .notification-item:hover {
       background-color: var(--bg-card-hover);
     }
-    
+
     .notification-item.unread {
       background-color: var(--accent-soft);
     }
-    
+
     .notification-item.unread:hover {
       background-color: var(--accent-soft);
     }
-    
+
     .notification-list {
+      flex: 1 1 auto;
+      min-height: 0;
       max-height: 400px;
       overflow-y: auto;
+      overscroll-behavior: contain;
     }
-    
+
     .notification-list::-webkit-scrollbar {
       width: 6px;
     }
-    
+
     .notification-list::-webkit-scrollbar-thumb {
-      background: rgba(255,255,255,0.1);
+      background: var(--border-strong, rgba(128, 128, 128, 0.25));
       border-radius: 3px;
     }
-    
-    /* Mobile Bottom Sheet */
+
+    /* Mobile Centered Pop-up */
     @media (max-width: 767.98px) {
-      /* Centered pop-up (dimmed backdrop via the huge spread shadow) */
       .notification-panel.dropdown-menu {
         position: fixed !important;
         inset: auto !important;
@@ -2376,11 +2402,17 @@
         border-radius: 18px !important;
         margin: 0 !important;
         max-height: 75vh !important;
-        box-shadow: 0 0 0 100vmax rgba(0,0,0,0.55), 0 20px 50px rgba(0,0,0,0.5) !important;
+        max-height: 75dvh !important;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45) !important;
+        z-index: 1060 !important;
         animation: notifPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
       }
+
+      .notification-panel .notification-list {
+        max-height: none;
+      }
     }
-    
+
     @media (prefers-reduced-motion: reduce) {
       .notification-bell-btn:hover {
         transform: none;
@@ -2389,15 +2421,10 @@
         animation: none !important;
       }
     }
-    
+
     @keyframes notifPop {
       from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
       to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(100%); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
     }
 
     
@@ -2453,6 +2480,14 @@
   };
   window.RR_ACTIONS.markAllAsRead = function(e) {
     if (typeof markAllAsRead === 'function') return markAllAsRead(e);
+  };
+  window.RR_ACTIONS.closeNotifications = function(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (e && e.stopPropagation) e.stopPropagation();
+    var bellBtn = document.getElementById('notificationDropdown');
+    if (bellBtn && window.bootstrap) {
+      bootstrap.Dropdown.getOrCreateInstance(bellBtn).hide();
+    }
   };
   window.RR_ACTIONS.syncNow = function() {
     if (typeof syncNow === 'function') return syncNow();
@@ -2686,19 +2721,22 @@
           </div>
           
           <!-- Notifications -->
-          <div class="dropdown">
-            <button class="btn p-0 d-flex justify-content-center align-items-center notification-bell-btn" type="button" id="notificationDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications, 2 unread" style="width: 38px; height: 38px; border-radius: 50%; background: var(--premium-surface); border: 1px solid var(--premium-border); color: var(--text-muted); transition: all 0.2s; font-size: 1rem; position: relative;">
+          <div class="dropdown" id="notificationDropdownWrapper">
+            <button class="btn p-0 d-flex justify-content-center align-items-center notification-bell-btn" type="button" id="notificationDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications" style="width: 38px; height: 38px; border-radius: 50%; background: var(--premium-surface); border: 1px solid var(--premium-border); color: var(--text-muted); transition: all 0.2s; font-size: 1rem; position: relative;">
               <i class="fas fa-bell"></i>
-              <span class="position-absolute badge rounded-pill unread-badge" style="top: -2px; right: -4px; background-color: var(--cyan-accent); color: var(--text-on-accent); font-size: 0.65rem; padding: 0.25em 0.4em; border: 2px solid var(--premium-surface);" id="notification-badge">
-                2
+              <span class="position-absolute badge rounded-pill unread-badge" style="top: -2px; right: -4px; background-color: var(--cyan-accent); color: var(--text-on-accent); font-size: 0.65rem; padding: 0.25em 0.4em; border: 2px solid var(--premium-surface); display: none;" id="notification-badge">
+                0
                 <span class="visually-hidden">unread messages</span>
               </span>
             </button>
 
-            <div class="dropdown-menu dropdown-menu-end notification-panel shadow-lg" aria-labelledby="notificationDropdown">
-              <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom" style="border-color: var(--premium-border) !important;">
+            <div class="dropdown-menu dropdown-menu-end notification-panel shadow-lg" id="notificationPanel" aria-labelledby="notificationDropdown">
+              <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom notification-panel-header" style="border-color: var(--premium-border) !important;">
                 <h6 class="mb-0 fw-bold" style="font-size: 0.95rem; color: var(--text-main);">Notifications</h6>
-                <button class="btn btn-link text-decoration-none p-0" style="font-size: 0.8rem; color: var(--text-muted);" data-action="markAllAsRead">Mark all as read</button>
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="btn btn-link text-decoration-none p-0" style="font-size: 0.8rem; color: var(--text-muted);" data-action="markAllAsRead">Mark all as read</button>
+                  <button type="button" class="btn btn-link text-decoration-none p-0 d-md-none" style="font-size: 1rem; line-height: 1; color: var(--text-muted); width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;" aria-label="Close notifications" data-action="closeNotifications">&times;</button>
+                </div>
               </div>
               <div class="notification-list" id="notificationList">
                 <!-- Empty State (hidden by default initially) -->
@@ -3326,86 +3364,7 @@
     .dw-card { transition: none !important; }
   }
 
-    /* Premium Notification Bell Styles */
-    .notification-bell-btn:hover {
-      background: var(--premium-surface-hover) !important;
-      transform: scale(1.05);
-      box-shadow: 0 0 12px var(--accent-glow);
-    }
-    
-    .notification-panel {
-      background: var(--premium-surface) !important;
-      border: 1px solid var(--premium-border) !important;
-      border-radius: 12px;
-      width: 360px;
-      padding: 0;
-      overflow: hidden;
-      z-index: 1060;
-    }
-    
-    .notification-item {
-      transition: background-color 0.2s ease;
-    }
-    
-    .notification-item:hover {
-      background-color: var(--bg-card-hover);
-    }
-    
-    .notification-item.unread {
-      background-color: var(--accent-soft);
-    }
-    
-    .notification-item.unread:hover {
-      background-color: var(--accent-soft);
-    }
-    
-    .notification-list {
-      max-height: 400px;
-      overflow-y: auto;
-    }
-    
-    .notification-list::-webkit-scrollbar {
-      width: 6px;
-    }
-    
-    .notification-list::-webkit-scrollbar-thumb {
-      background: rgba(255,255,255,0.1);
-      border-radius: 3px;
-    }
-    
-    /* Mobile Bottom Sheet */
-    @media (max-width: 767.98px) {
-      /* Centered pop-up (dimmed backdrop via the huge spread shadow) */
-      .notification-panel.dropdown-menu {
-        position: fixed !important;
-        inset: auto !important;
-        top: 50% !important;
-        left: 50% !important;
-        right: auto !important;
-        bottom: auto !important;
-        width: min(92vw, 380px) !important;
-        transform: translate(-50%, -50%) !important;
-        border-radius: 18px !important;
-        margin: 0 !important;
-        max-height: 75vh !important;
-        box-shadow: 0 0 0 100vmax rgba(0,0,0,0.55), 0 20px 50px rgba(0,0,0,0.5) !important;
-        animation: notifPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-    }
-    
-    @media (prefers-reduced-motion: reduce) {
-      .notification-bell-btn:hover {
-        transform: none;
-      }
-      .notification-panel.dropdown-menu {
-        animation: none !important;
-      }
-    }
-    
-    @keyframes slideUp {
-      from { transform: translateY(100%); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
+
 
     </style>
 
@@ -3932,86 +3891,7 @@
     .lar-intro-btn { animation: none; opacity: 1; }
   }
 
-    /* Premium Notification Bell Styles */
-    .notification-bell-btn:hover {
-      background: var(--premium-surface-hover) !important;
-      transform: scale(1.05);
-      box-shadow: 0 0 12px var(--accent-glow);
-    }
-    
-    .notification-panel {
-      background: var(--premium-surface) !important;
-      border: 1px solid var(--premium-border) !important;
-      border-radius: 12px;
-      width: 360px;
-      padding: 0;
-      overflow: hidden;
-      z-index: 1060;
-    }
-    
-    .notification-item {
-      transition: background-color 0.2s ease;
-    }
-    
-    .notification-item:hover {
-      background-color: var(--bg-card-hover);
-    }
-    
-    .notification-item.unread {
-      background-color: var(--accent-soft);
-    }
-    
-    .notification-item.unread:hover {
-      background-color: var(--accent-soft);
-    }
-    
-    .notification-list {
-      max-height: 400px;
-      overflow-y: auto;
-    }
-    
-    .notification-list::-webkit-scrollbar {
-      width: 6px;
-    }
-    
-    .notification-list::-webkit-scrollbar-thumb {
-      background: rgba(255,255,255,0.1);
-      border-radius: 3px;
-    }
-    
-    /* Mobile Bottom Sheet */
-    @media (max-width: 767.98px) {
-      /* Centered pop-up (dimmed backdrop via the huge spread shadow) */
-      .notification-panel.dropdown-menu {
-        position: fixed !important;
-        inset: auto !important;
-        top: 50% !important;
-        left: 50% !important;
-        right: auto !important;
-        bottom: auto !important;
-        width: min(92vw, 380px) !important;
-        transform: translate(-50%, -50%) !important;
-        border-radius: 18px !important;
-        margin: 0 !important;
-        max-height: 75vh !important;
-        box-shadow: 0 0 0 100vmax rgba(0,0,0,0.55), 0 20px 50px rgba(0,0,0,0.5) !important;
-        animation: notifPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-    }
-    
-    @media (prefers-reduced-motion: reduce) {
-      .notification-bell-btn:hover {
-        transform: none;
-      }
-      .notification-panel.dropdown-menu {
-        animation: none !important;
-      }
-    }
-    
-    @keyframes slideUp {
-      from { transform: translateY(100%); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
+
 
     </style>
 
@@ -5234,86 +5114,7 @@
         }
       }
     
-    /* Premium Notification Bell Styles */
-    .notification-bell-btn:hover {
-      background: var(--premium-surface-hover) !important;
-      transform: scale(1.05);
-      box-shadow: 0 0 12px var(--accent-glow);
-    }
-    
-    .notification-panel {
-      background: var(--premium-surface) !important;
-      border: 1px solid var(--premium-border) !important;
-      border-radius: 12px;
-      width: 360px;
-      padding: 0;
-      overflow: hidden;
-      z-index: 1060;
-    }
-    
-    .notification-item {
-      transition: background-color 0.2s ease;
-    }
-    
-    .notification-item:hover {
-      background-color: var(--bg-card-hover);
-    }
-    
-    .notification-item.unread {
-      background-color: var(--accent-soft);
-    }
-    
-    .notification-item.unread:hover {
-      background-color: var(--accent-soft);
-    }
-    
-    .notification-list {
-      max-height: 400px;
-      overflow-y: auto;
-    }
-    
-    .notification-list::-webkit-scrollbar {
-      width: 6px;
-    }
-    
-    .notification-list::-webkit-scrollbar-thumb {
-      background: rgba(255,255,255,0.1);
-      border-radius: 3px;
-    }
-    
-    /* Mobile Bottom Sheet */
-    @media (max-width: 767.98px) {
-      /* Centered pop-up (dimmed backdrop via the huge spread shadow) */
-      .notification-panel.dropdown-menu {
-        position: fixed !important;
-        inset: auto !important;
-        top: 50% !important;
-        left: 50% !important;
-        right: auto !important;
-        bottom: auto !important;
-        width: min(92vw, 380px) !important;
-        transform: translate(-50%, -50%) !important;
-        border-radius: 18px !important;
-        margin: 0 !important;
-        max-height: 75vh !important;
-        box-shadow: 0 0 0 100vmax rgba(0,0,0,0.55), 0 20px 50px rgba(0,0,0,0.5) !important;
-        animation: notifPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-    }
-    
-    @media (prefers-reduced-motion: reduce) {
-      .notification-bell-btn:hover {
-        transform: none;
-      }
-      .notification-panel.dropdown-menu {
-        animation: none !important;
-      }
-    }
-    
-    @keyframes slideUp {
-      from { transform: translateY(100%); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
+
 
     /* ─── RUN CARDS: TACTILE BULGY INSIGHTS PILL & METRICS ─── */
     .run-insights-pill-btn {
@@ -8849,86 +8650,7 @@
             .lb-av-1st { animation: lb-glow 3s ease-in-out 0s infinite; }
           }
         
-    /* Premium Notification Bell Styles */
-    .notification-bell-btn:hover {
-      background: var(--premium-surface-hover) !important;
-      transform: scale(1.05);
-      box-shadow: 0 0 12px var(--accent-glow);
-    }
-    
-    .notification-panel {
-      background: var(--premium-surface) !important;
-      border: 1px solid var(--premium-border) !important;
-      border-radius: 12px;
-      width: 360px;
-      padding: 0;
-      overflow: hidden;
-      z-index: 1060;
-    }
-    
-    .notification-item {
-      transition: background-color 0.2s ease;
-    }
-    
-    .notification-item:hover {
-      background-color: var(--bg-card-hover);
-    }
-    
-    .notification-item.unread {
-      background-color: var(--accent-soft);
-    }
-    
-    .notification-item.unread:hover {
-      background-color: var(--accent-soft);
-    }
-    
-    .notification-list {
-      max-height: 400px;
-      overflow-y: auto;
-    }
-    
-    .notification-list::-webkit-scrollbar {
-      width: 6px;
-    }
-    
-    .notification-list::-webkit-scrollbar-thumb {
-      background: rgba(255,255,255,0.1);
-      border-radius: 3px;
-    }
-    
-    /* Mobile Bottom Sheet */
-    @media (max-width: 767.98px) {
-      /* Centered pop-up (dimmed backdrop via the huge spread shadow) */
-      .notification-panel.dropdown-menu {
-        position: fixed !important;
-        inset: auto !important;
-        top: 50% !important;
-        left: 50% !important;
-        right: auto !important;
-        bottom: auto !important;
-        width: min(92vw, 380px) !important;
-        transform: translate(-50%, -50%) !important;
-        border-radius: 18px !important;
-        margin: 0 !important;
-        max-height: 75vh !important;
-        box-shadow: 0 0 0 100vmax rgba(0,0,0,0.55), 0 20px 50px rgba(0,0,0,0.5) !important;
-        animation: notifPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-    }
-    
-    @media (prefers-reduced-motion: reduce) {
-      .notification-bell-btn:hover {
-        transform: none;
-      }
-      .notification-panel.dropdown-menu {
-        animation: none !important;
-      }
-    }
-    
-    @keyframes slideUp {
-      from { transform: translateY(100%); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
+
 
     </style>
 
@@ -9721,6 +9443,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Notification Mobile Backdrop (top-level so it sits above bottom nav and outside sticky header) -->
+  <div id="notificationBackdrop" class="notification-backdrop" aria-hidden="true"></div>
 
   <!-- ==============================================
        BOTTOM TAB NAV (MOBILE ONLY)
@@ -11455,6 +11180,86 @@
         }
     
         // Notification Logic (Phase 2)
+        const notifBellBtn = document.getElementById('notificationDropdown');
+        const notifWrapper = document.getElementById('notificationDropdownWrapper');
+        const notifPanel = document.getElementById('notificationPanel');
+        const notifBackdrop = document.getElementById('notificationBackdrop');
+        const mobileNotifQuery = window.matchMedia('(max-width: 767.98px)');
+
+        function syncNotificationPortal() {
+            if (!notifPanel || !notifWrapper) return;
+            const isOpen = notifPanel.classList.contains('show');
+            if (isOpen && mobileNotifQuery.matches) {
+                if (notifPanel.parentElement !== document.body) {
+                    document.body.appendChild(notifPanel);
+                    notifPanel.dataset.portaled = '1';
+                }
+                if (notifBackdrop) notifBackdrop.classList.add('show');
+            } else {
+                if (notifBackdrop) notifBackdrop.classList.remove('show');
+                if (notifPanel.dataset.portaled === '1' && notifPanel.parentElement !== notifWrapper) {
+                    notifWrapper.appendChild(notifPanel);
+                    delete notifPanel.dataset.portaled;
+                    notifPanel.style.removeProperty('position');
+                    notifPanel.style.removeProperty('inset');
+                    notifPanel.style.removeProperty('transform');
+                    notifPanel.style.removeProperty('margin');
+                }
+            }
+        }
+
+        if (notifBellBtn && notifPanel) {
+            notifBellBtn.addEventListener('show.bs.dropdown', () => {
+                if (mobileNotifQuery.matches) {
+                    if (notifPanel.parentElement !== document.body) {
+                        document.body.appendChild(notifPanel);
+                        notifPanel.dataset.portaled = '1';
+                    }
+                    if (notifBackdrop) notifBackdrop.classList.add('show');
+                }
+            });
+            notifBellBtn.addEventListener('hidden.bs.dropdown', () => {
+                if (notifBackdrop) notifBackdrop.classList.remove('show');
+                if (notifPanel.dataset.portaled === '1' && notifPanel.parentElement !== notifWrapper) {
+                    notifWrapper.appendChild(notifPanel);
+                    delete notifPanel.dataset.portaled;
+                    notifPanel.style.removeProperty('position');
+                    notifPanel.style.removeProperty('inset');
+                    notifPanel.style.removeProperty('transform');
+                    notifPanel.style.removeProperty('margin');
+                }
+            });
+            if (mobileNotifQuery.addEventListener) {
+                mobileNotifQuery.addEventListener('change', syncNotificationPortal);
+            }
+        }
+
+        if (notifBackdrop && notifBellBtn) {
+            notifBackdrop.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (window.bootstrap) {
+                    bootstrap.Dropdown.getOrCreateInstance(notifBellBtn).hide();
+                }
+            });
+        }
+
+        const NOTIF_META = {
+            SYSTEM:               { icon: 'fa-bullhorn',           color: 'var(--accent)',   label: 'Announcement' },
+            PROMO:                { icon: 'fa-star',               color: 'var(--warning)',  label: 'Promo' },
+            ALERT:                { icon: 'fa-exclamation-circle', color: 'var(--danger)',   label: 'Alert' },
+            FOLLOW:               { icon: 'fa-user-plus',          color: 'var(--accent)',   label: 'New follower' },
+            LIKE:                 { icon: 'fa-heart',              color: '#ff4d6d',         label: 'Like' },
+            FRIEND_RUN:           { icon: 'fa-running',            color: '#ff6e3a',         label: 'Friend run' },
+            LEVEL_UP:             { icon: 'fa-medal',              color: '#EAB308',         label: 'Level up' },
+            CHALLENGE_INVITATION: { icon: 'fa-bolt',               color: 'var(--accent)',   label: 'Challenge invite' },
+            CHALLENGE_ACCEPTED:   { icon: 'fa-handshake',          color: 'var(--success)',  label: 'Challenge accepted' },
+            CHALLENGE_REJECTED:   { icon: 'fa-times-circle',       color: 'var(--text-muted)', label: 'Challenge declined' },
+            CHALLENGE_RESULT:     { icon: 'fa-trophy',             color: '#EAB308',         label: 'Challenge result' },
+            WORKOUT_COMPLETED:    { icon: 'fa-check-circle',       color: 'var(--success)',  label: 'Workout completed' },
+            PLAN_CANCELLED:       { icon: 'fa-calendar-times',     color: 'var(--warning)',  label: 'Plan cancelled' }
+        };
+
         function fetchNotifications() {
             fetch('/api/notifications/unread-count')
                 .then(r => {
@@ -11471,6 +11276,9 @@
                         } else {
                             badge.style.display = 'none';
                         }
+                    }
+                    if (notifBellBtn) {
+                        notifBellBtn.setAttribute('aria-label', data.count > 0 ? `Notifications, ${data.count} unread` : 'Notifications');
                     }
                 })
                 .catch(() => {}); // silently ignore network errors
@@ -11500,17 +11308,14 @@
                     data.notifications.forEach(n => {
                         const isUnread = !n.read_at;
                         const dateStr = new Date(n.created_at).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
-                        
-                        let iconClass = 'fa-bell';
-                        let colorClass = 'var(--cyan-accent)';
-                        if (n.type === 'SYSTEM') { iconClass = 'fa-bullhorn'; colorClass = 'var(--accent)'; }
-                        if (n.type === 'PROMO') { iconClass = 'fa-star'; colorClass = 'var(--warning)'; }
-                        if (n.type === 'ALERT') { iconClass = 'fa-exclamation-circle'; colorClass = 'var(--danger)'; }
-                        if (n.type === 'FOLLOW') { iconClass = 'fa-user-plus'; colorClass = 'var(--accent)'; }
-                        if (n.type === 'LIKE') { iconClass = 'fa-heart'; colorClass = '#ff4d6d'; }
-                        if (n.type === 'FRIEND_RUN') { iconClass = 'fa-running'; colorClass = '#ff6e3a'; }
-                        if (n.type === 'LEVEL_UP') { iconClass = 'fa-medal'; colorClass = '#EAB308'; }
-                        const typeLabel = { FOLLOW: 'New follower', LIKE: 'Like', FRIEND_RUN: 'Friend run', LEVEL_UP: 'Level up' }[n.type] || n.type;
+                        const meta = NOTIF_META[n.type] || {
+                            icon: 'fa-bell',
+                            color: 'var(--cyan-accent)',
+                            label: (n.type || 'Notification').replace(/_/g, ' ')
+                        };
+                        const iconClass = meta.icon;
+                        const colorClass = meta.color;
+                        const typeLabel = meta.label;
 
                         const item = document.createElement('div');
                         item.className = `notification-item p-3 border-bottom ${isUnread ? 'unread' : ''}`;
