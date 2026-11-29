@@ -61,96 +61,103 @@ def check_and_cancel_inactive_goals(
     active_goals = conn.execute(query, tuple(params)).fetchall()
     cancelled_goals = []
 
-    for g_row in active_goals:
-        g = dict(g_row)
-        g_id = g["id"]
-        uid = g["user_id"]
-        goal_created_str = g.get("created_at")
-        goal_created_date = parse_date_safe(goal_created_str, today)
-        race_name = g.get("race_name") or f"{g.get('target_distance_km')} km Race"
+    try:
+        for g_row in active_goals:
+            g = dict(g_row)
+            g_id = g["id"]
+            uid = g["user_id"]
+            goal_created_str = g.get("created_at")
+            goal_created_date = parse_date_safe(goal_created_str, today)
+            race_name = g.get("race_name") or f"{g.get('target_distance_km')} km Race"
 
-        # Find the latest run date for this user on or after the goal creation date
-        run_row = conn.execute(
-            "SELECT MAX(date) as last_run_date FROM runs WHERE user_id = ? AND date >= ?",
-            (uid, goal_created_date.strftime("%Y-%m-%d"))
-        ).fetchone()
+            # Find the latest run date for this user on or after the goal creation date
+            run_row = conn.execute(
+                "SELECT MAX(date) as last_run_date FROM runs WHERE user_id = ? AND date >= ?",
+                (uid, goal_created_date.strftime("%Y-%m-%d"))
+            ).fetchone()
 
-        last_activity_date = None
-        if run_row and run_row["last_run_date"]:
-            last_activity_date = parse_date_safe(run_row["last_run_date"])
+            last_activity_date = None
+            if run_row and run_row["last_run_date"]:
+                last_activity_date = parse_date_safe(run_row["last_run_date"])
 
-        # If no runs were logged since goal creation, inactivity counts from goal creation date
-        if not last_activity_date:
-            last_activity_date = goal_created_date
+            # If no runs were logged since goal creation, inactivity counts from goal creation date
+            if not last_activity_date:
+                last_activity_date = goal_created_date
 
-        days_inactive = (today - last_activity_date).days
-        weeks_inactive = max(1, round(days_inactive / 7.0, 1))
+            days_inactive = (today - last_activity_date).days
+            weeks_inactive = max(1, round(days_inactive / 7.0, 1))
 
-        if days_inactive >= inactivity_days:
-            # 1. Update user_goals status
-            conn.execute(
-                "UPDATE user_goals SET status = 'cancelled', dashboard_pinned = 0 WHERE id = ?",
-                (g_id,)
-            )
-
-            # 2. Update ai_plan_json with cancellation audit
-            ai_plan_raw = g.get("ai_plan_json")
-            if ai_plan_raw:
-                try:
-                    plan_obj = json.loads(ai_plan_raw)
-                    plan_obj["cancellation_reason"] = f"Cancelled due to {weeks_inactive} weeks ({days_inactive} days) of inactivity."
-                    plan_obj["cancelled_at"] = now_str
-                    conn.execute(
-                        "UPDATE user_goals SET ai_plan_json = ? WHERE id = ?",
-                        (json.dumps(plan_obj), g_id)
-                    )
-                except Exception:
-                    pass
-
-            # 3. Create Notification in notifications & user_notifications
-            notif_title = "Training Plan Cancelled"
-            notif_msg = (
-                f"Your {race_name} training plan was cancelled due to {int(weeks_inactive)} weeks of inactivity "
-                f"with no logged workouts. Whenever you're ready to start training again, Rumi AI can build you a fresh plan! 👟"
-            )
-            try:
-                from db import USE_PG
-                if USE_PG:
-                    n_cur = conn.execute(
-                        "INSERT INTO notifications (title, message, type, created_by, audience_type, created_at) "
-                        "VALUES (?, ?, 'PLAN_CANCELLED', ?, 'SPECIFIC_USER', ?) RETURNING id",
-                        (notif_title, notif_msg, uid, now_str)
-                    )
-                    notif_id = n_cur.fetchone()["id"]
-                else:
-                    n_cur = conn.execute(
-                        "INSERT INTO notifications (title, message, type, created_by, audience_type, created_at) "
-                        "VALUES (?, ?, 'PLAN_CANCELLED', ?, 'SPECIFIC_USER', ?)",
-                        (notif_title, notif_msg, uid, now_str)
-                    )
-                    notif_id = n_cur.lastrowid
-
+            if days_inactive >= inactivity_days:
+                # 1. Update user_goals status (use boolean parameter for PostgreSQL & SQLite compatibility)
                 conn.execute(
-                    "INSERT INTO user_notifications (notification_id, user_id, delivered_at) VALUES (?, ?, ?)",
-                    (notif_id, uid, now_str)
+                    "UPDATE user_goals SET status = 'cancelled', dashboard_pinned = ? WHERE id = ?",
+                    (False, g_id)
                 )
-            except Exception as n_err:
-                print(f"[RunRush] Inactivity cancellation notification warning: {n_err}")
 
-            cancelled_goals.append({
-                "goal_id": g_id,
-                "user_id": uid,
-                "race_name": race_name,
-                "days_inactive": days_inactive,
-                "weeks_inactive": weeks_inactive,
-                "last_activity_date": last_activity_date.strftime("%Y-%m-%d")
-            })
+                # 2. Update ai_plan_json with cancellation audit
+                ai_plan_raw = g.get("ai_plan_json")
+                if ai_plan_raw:
+                    try:
+                        plan_obj = json.loads(ai_plan_raw)
+                        plan_obj["cancellation_reason"] = f"Cancelled due to {weeks_inactive} weeks ({days_inactive} days) of inactivity."
+                        plan_obj["cancelled_at"] = now_str
+                        conn.execute(
+                            "UPDATE user_goals SET ai_plan_json = ? WHERE id = ?",
+                            (json.dumps(plan_obj), g_id)
+                        )
+                    except Exception:
+                        pass
 
-    if cancelled_goals:
-        conn.commit()
+                # 3. Create Notification in notifications & user_notifications
+                notif_title = "Training Plan Cancelled"
+                notif_msg = (
+                    f"Your {race_name} training plan was cancelled due to {int(weeks_inactive)} weeks of inactivity "
+                    f"with no logged workouts. Whenever you're ready to start training again, Rumi AI can build you a fresh plan! 👟"
+                )
+                try:
+                    from db import USE_PG
+                    if USE_PG:
+                        n_cur = conn.execute(
+                            "INSERT INTO notifications (title, message, type, created_by, audience_type, created_at) "
+                            "VALUES (?, ?, 'PLAN_CANCELLED', ?, 'SPECIFIC_USER', ?) RETURNING id",
+                            (notif_title, notif_msg, uid, now_str)
+                        )
+                        notif_id = n_cur.fetchone()["id"]
+                    else:
+                        n_cur = conn.execute(
+                            "INSERT INTO notifications (title, message, type, created_by, audience_type, created_at) "
+                            "VALUES (?, ?, 'PLAN_CANCELLED', ?, 'SPECIFIC_USER', ?)",
+                            (notif_title, notif_msg, uid, now_str)
+                        )
+                        notif_id = n_cur.lastrowid
 
-    if should_close:
-        conn.close()
+                    conn.execute(
+                        "INSERT INTO user_notifications (notification_id, user_id, delivered_at) VALUES (?, ?, ?)",
+                        (notif_id, uid, now_str)
+                    )
+                except Exception as n_err:
+                    print(f"[RunRush] Inactivity cancellation notification warning: {n_err}")
+
+                cancelled_goals.append({
+                    "goal_id": g_id,
+                    "user_id": uid,
+                    "race_name": race_name,
+                    "days_inactive": days_inactive,
+                    "weeks_inactive": weeks_inactive,
+                    "last_activity_date": last_activity_date.strftime("%Y-%m-%d")
+                })
+
+        if cancelled_goals:
+            conn.commit()
+    except Exception as err:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise err
+    finally:
+        if should_close:
+            conn.close()
 
     return cancelled_goals
 
@@ -168,8 +175,16 @@ def get_user_goals(user_id):
         print(f"[get_user_goals] Reconcile runs warning: {exc}")
 
     conn = get_db()
-    goals = conn.execute("SELECT * FROM user_goals WHERE user_id = ? ORDER BY id DESC", (user_id,)).fetchall()
-    conn.close()
+    try:
+        goals = conn.execute("SELECT * FROM user_goals WHERE user_id = ? ORDER BY id DESC", (user_id,)).fetchall()
+    except Exception:
+        try:
+            conn.rollback()
+            goals = conn.execute("SELECT * FROM user_goals WHERE user_id = ? ORDER BY id DESC", (user_id,)).fetchall()
+        except Exception:
+            goals = []
+    finally:
+        conn.close()
     
     result = []
     for g in goals:
