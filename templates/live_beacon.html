@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>🛡️ Live Safety Beacon – {{ beacon.runner_name }} | RunRush</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <meta name="theme-color" content="#07090c">
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=SF+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+  <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+
+  {% include "partials/_design_system_links.html" %}
+
+  <style nonce="{{ csp_nonce() }}">
+    :root {
+      --beacon-glow: rgba(34, 197, 94, 0.4);
+      --beacon-red: #ef4444;
+      --beacon-green: #22c55e;
+      --beacon-amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-body, #07090c);
+      color: var(--text-primary, #f3f4f6);
+      font-family: var(--font-family-base, 'Inter', -apple-system, sans-serif);
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Navigation Bar */
+    .beacon-nav {
+      position: relative;
+      z-index: 1000;
+      background: rgba(15, 18, 24, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .beacon-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    .beacon-logo-shield {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(0, 210, 255, 0.2), rgba(34, 197, 94, 0.2));
+      border: 1px solid var(--accent, #00d2ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent, #00d2ff);
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .beacon-runner-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .beacon-runner-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .beacon-subtext {
+      font-size: 0.72rem;
+      color: var(--text-tertiary, #6b7280);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    /* Status Pill */
+    .beacon-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: var(--radius-full, 999px);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .badge-active {
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: var(--beacon-green);
+    }
+
+    .badge-paused {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--beacon-amber);
+    }
+
+    .badge-finished {
+      background: rgba(0, 210, 255, 0.15);
+      border: 1px solid rgba(0, 210, 255, 0.4);
+      color: var(--accent, #00d2ff);
+    }
+
+    .badge-expired {
+      background: rgba(107, 114, 128, 0.15);
+      border: 1px solid rgba(107, 114, 128, 0.3);
+      color: #9ba3af;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-dot-pulse {
+      animation: beaconPulse 1.6s infinite ease-in-out;
+    }
+
+    @keyframes beaconPulse {
+      0% { transform: scale(0.9); opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+      70% { transform: scale(1.1); opacity: 0.8; box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+      100% { transform: scale(0.9); opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    /* Map Layout */
+    .beacon-map-wrap {
+      flex: 1 1 auto;
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    #beaconMap {
+      width: 100%;
+      height: 100%;
+      background: #07090c;
+    }
+
+    /* Floating Re-center Control */
+    .beacon-map-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 500;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(15, 18, 24, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-primary, #fff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      transition: all 0.2s;
+    }
+
+    .beacon-map-btn:hover {
+      background: var(--bg-card-hover, #141820);
+      color: var(--accent, #00d2ff);
+    }
+
+    /* Floating Safe Finished Banner */
+    .beacon-safe-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 500;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.92), rgba(16, 185, 129, 0.96));
+      color: #07090c;
+      padding: 0.6rem 1.25rem;
+      border-radius: var(--radius-full, 999px);
+      font-weight: 800;
+      font-size: 0.88rem;
+      letter-spacing: -0.01em;
+      box-shadow: 0 10px 30px rgba(34, 197, 94, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      animation: bannerSlideDown 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes bannerSlideDown {
+      from { transform: translate(-50%, -20px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+
+    /* Bottom Telemetry HUD Sheet */
+    .beacon-hud {
+      position: relative;
+      z-index: 1000;
+      background: rgba(15, 18, 24, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+      padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7);
+    }
+
+    .beacon-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.65rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .beacon-stat-tile {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius-md, 12px);
+      padding: 0.65rem 0.5rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .beacon-stat-val {
+      font-size: 1.18rem;
+      font-weight: 800;
+      font-family: var(--font-family-mono, monospace);
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .beacon-stat-lbl {
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-tertiary, #9ba3af);
+      margin-top: 3px;
+    }
+
+    /* Metadata strip: Last seen, GPS accuracy, Battery */
+    .beacon-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-secondary, #9ba3af);
+      margin-bottom: 0.85rem;
+      padding: 0 0.25rem;
+    }
+
+    .beacon-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    /* Action Buttons Row */
+    .beacon-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .btn-emergency-call {
+      flex: 1 1 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-full, 999px);
+      text-decoration: none;
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.35);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-emergency-call:hover {
+      background: linear-gradient(135deg, #f87171, #ef4444);
+      transform: translateY(-1px);
+      color: #ffffff;
+    }
+
+    .btn-share-tool {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary, #fff);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .btn-share-tool:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--accent, #00d2ff);
+    }
+
+    .btn-share-whatsapp {
+      color: #25d366;
+      border-color: rgba(37, 211, 102, 0.3);
+      background: rgba(37, 211, 102, 0.1);
+    }
+
+    .btn-share-whatsapp:hover {
+      background: rgba(37, 211, 102, 0.2);
+      color: #25d366;
+    }
+
+    /* Custom Animated Radar GPS Marker */
+    .radar-marker-wrap {
+      position: relative;
+      width: 24px;
+      height: 24px;
+    }
+
+    .radar-ring {
+      position: absolute;
+      inset: -12px;
+      border: 2px solid var(--accent, #00d2ff);
+      border-radius: 50%;
+      animation: radarWave 2s infinite ease-out;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .radar-core {
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      background: var(--accent, #00d2ff);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 12px var(--accent, #00d2ff);
+    }
+
+    @keyframes radarWave {
+      0% { transform: scale(0.4); opacity: 0.9; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+
+    /* Toast */
+    #beaconToast {
+      position: fixed;
+      bottom: calc(180px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(7, 9, 12, 0.94);
+      border: 1px solid var(--accent, #00d2ff);
+      color: #ffffff;
+      padding: 0.5rem 1.1rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      z-index: 2000;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+      animation: toastPop 0.25s ease;
+    }
+
+    @keyframes toastPop {
+      from { opacity: 0; transform: translate(-50%, 8px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="beacon-nav">
+    <div class="beacon-brand-row">
+      <div class="beacon-logo-shield" aria-hidden="true">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <div class="beacon-runner-info">
+        <div class="beacon-runner-name">
+          <span>{{ beacon.profile_emoji }}</span>
+          <span id="beaconRunnerName">{{ beacon.runner_name }}</span>
+        </div>
+        <div class="beacon-subtext">Live Safety Beacon • RunRush</div>
+      </div>
+    </div>
+
+    <!-- Status Badge -->
+    <div id="beaconStatusBadge" class="beacon-status-badge badge-{{ beacon.status }}">
+      <span class="status-dot {% if beacon.status == 'active' %}status-dot-pulse{% endif %}"></span>
+      <span id="beaconStatusText">
+        {% if beacon.status == 'active' %}Live
+        {% elif beacon.status == 'paused' %}Paused
+        {% elif beacon.status == 'finished' %}Safe & Done
+        {% else %}Expired{% endif %}
+      </span>
+    </div>
+  </header>
+
+  <!-- Interactive Map -->
+  <main class="beacon-map-wrap">
+    <div id="beaconMap"></div>
+
+    <!-- Safe Completion Banner -->
+    <div id="beaconSafeBanner" class="beacon-safe-banner" style="display:{% if beacon.status == 'finished' %}flex{% else %}none{% endif %};">
+      <i class="fa-solid fa-circle-check"></i>
+      <span>Run Completed Safely!</span>
+    </div>
+
+    <!-- Floating Map Control: Recenter -->
+    <button id="beaconRecenterBtn" class="beacon-map-btn" title="Re-center on runner" aria-label="Re-center on runner">
+      <i class="fa-solid fa-crosshairs"></i>
+    </button>
+  </main>
+
+  <!-- Telemetry HUD Bottom Sheet -->
+  <footer class="beacon-hud">
+    <!-- Stats Grid -->
+    <div class="beacon-stats-grid">
+      <div class="beacon-stat-tile">
+        <div id="hudDistance" class="beacon-stat-val">{{ "%.2f"|format(beacon.distance_km) }}</div>
+        <div class="beacon-stat-lbl">KM</div>
+      </div>
+      <div class="beacon-stat-tile">
+        <div id="hudTime" class="beacon-stat-val">
+          {% set m = (beacon.elapsed_seconds // 60) %}
+          {% set s = (beacon.elapsed_seconds % 60) %}
+          {{ "%02d:%02d"|format(m, s) }}
+        </div>
+        <div class="beacon-stat-lbl">Time</div>
+      </div>
+      <div class="beacon-stat-tile">
+        <div id="hudPace" class="beacon-stat-val">{{ beacon.current_pace }}</div>
+        <div class="beacon-stat-lbl">Pace (/km)</div>
+      </div>
+      <div class="beacon-stat-tile">
+        <div id="hudBattery" class="beacon-stat-val">
+          {% if beacon.battery_level is not none %}
+            {{ beacon.battery_level }}%
+          {% else %}
+            --
+          {% endif %}
+        </div>
+        <div class="beacon-stat-lbl">Battery</div>
+      </div>
+    </div>
+
+    <!-- Metadata Row -->
+    <div class="beacon-meta-row">
+      <div class="beacon-meta-item">
+        <i class="fa-regular fa-clock" style="color:var(--accent,#00d2ff);"></i>
+        <span id="hudLastSeen">
+          {% if beacon.last_ping_seconds_ago is not none %}
+            {% if beacon.last_ping_seconds_ago < 10 %}Just now
+            {% elif beacon.last_ping_seconds_ago < 60 %}{{ beacon.last_ping_seconds_ago }}s ago
+            {% else %}{{ (beacon.last_ping_seconds_ago // 60) }}m ago{% endif %}
+          {% else %}
+            Waiting for first GPS fix…
+          {% endif %}
+        </span>
+      </div>
+      <div class="beacon-meta-item">
+        <i class="fa-solid fa-satellite-dish" style="color:#22c55e;"></i>
+        <span id="hudAccuracy">
+          {% if beacon.current_accuracy %}±{{ "%.0f"|format(beacon.current_accuracy) }}m GPS{% else %}GPS Active{% endif %}
+        </span>
+      </div>
+    </div>
+
+    <!-- Actions Row -->
+    <div class="beacon-actions-row">
+      {% if beacon.emergency_phone %}
+      <a href="tel:{{ beacon.emergency_phone }}" class="btn-emergency-call" id="btnEmergencyCall" title="Call Emergency Contact">
+        <i class="fa-solid fa-phone"></i>
+        <span>Call {% if beacon.emergency_name %}{{ beacon.emergency_name }}{% else %}Emergency Contact{% endif %}</span>
+      </a>
+      {% else %}
+      <a href="tel:911" class="btn-emergency-call" id="btnEmergencyCall" title="Emergency Services">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>Emergency Services</span>
+      </a>
+      {% endif %}
+
+      <!-- WhatsApp Share Link -->
+      <a id="btnWhatsAppShare" class="btn-share-tool btn-share-whatsapp" target="_blank" rel="noopener noreferrer" title="Forward via WhatsApp" aria-label="Forward via WhatsApp">
+        <i class="fa-brands fa-whatsapp fa-lg"></i>
+      </a>
+
+      <!-- Copy Link Button -->
+      <button id="btnCopyLink" class="btn-share-tool" title="Copy live beacon link" aria-label="Copy live beacon link">
+        <i class="fa-regular fa-copy fa-lg"></i>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="beaconToast">Link copied to clipboard!</div>
+
+  <script nonce="{{ csp_nonce() }}">
+    (function () {
+      'use strict';
+
+      const TOKEN = {{ token|tojson }};
+      let initialData = {{ beacon|tojson }};
+      let map = null;
+      let runnerMarker = null;
+      let trailPolyline = null;
+      let pollTimer = null;
+      let currentStatus = initialData.status;
+
+      // ─── MAP INITIALIZATION ──────────────────────────────────────
+      function initMap() {
+        const defaultLat = initialData.current_lat || 28.6139;
+        const defaultLng = initialData.current_lng || 77.2090;
+        const zoom = initialData.current_lat ? 16 : 13;
+
+        map = L.map('beaconMap', {
+          zoomControl: false,
+          attributionControl: false
+        }).setView([defaultLat, defaultLng], zoom);
+
+        // Dark theme CartoDB basemap with high contrast
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          maxZoom: 19,
+          subdomains: 'abcd'
+        }).addTo(map);
+
+        // Custom pulsing marker icon
+        const radarIcon = L.divIcon({
+          className: 'radar-marker-icon',
+          html: `
+            <div class="radar-marker-wrap">
+              <div class="radar-ring"></div>
+              <div class="radar-core"></div>
+            </div>
+          `,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+
+        if (initialData.current_lat && initialData.current_lng) {
+          runnerMarker = L.marker([initialData.current_lat, initialData.current_lng], {
+            icon: radarIcon,
+            zIndexOffset: 1000
+          }).addTo(map);
+        }
+
+        // Initialize trail polyline
+        const trailPts = (initialData.trail || []).filter(p => Array.isArray(p) && p.length >= 2);
+        trailPolyline = L.polyline(trailPts, {
+          color: '#00d2ff',
+          weight: 4.5,
+          opacity: 0.9,
+          lineJoin: 'round',
+          lineCap: 'round'
+        }).addTo(map);
+
+        if (trailPts.length > 1) {
+          map.fitBounds(trailPolyline.getBounds(), { padding: [40, 40], maxZoom: 16 });
+        }
+      }
+
+      // ─── TELEMETRY UPDATE ────────────────────────────────────────
+      function updateUI(b) {
+        currentStatus = b.status;
+
+        // Status badge
+        const badge = document.getElementById('beaconStatusBadge');
+        const badgeText = document.getElementById('beaconStatusText');
+        const safeBanner = document.getElementById('beaconSafeBanner');
+
+        badge.className = `beacon-status-badge badge-${b.status}`;
+        if (b.status === 'active') {
+          badgeText.textContent = 'Live';
+          safeBanner.style.display = 'none';
+        } else if (b.status === 'paused') {
+          badgeText.textContent = 'Paused';
+          safeBanner.style.display = 'none';
+        } else if (b.status === 'finished') {
+          badgeText.textContent = 'Safe & Done';
+          safeBanner.style.display = 'flex';
+        } else {
+          badgeText.textContent = 'Expired';
+          safeBanner.style.display = 'none';
+        }
+
+        // Stats
+        document.getElementById('hudDistance').textContent = Number(b.distance_km || 0).toFixed(2);
+
+        const totalSec = parseInt(b.elapsed_seconds || 0, 10);
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        document.getElementById('hudTime').textContent =
+          String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+
+        document.getElementById('hudPace').textContent = b.current_pace || '--:--';
+        document.getElementById('hudBattery').textContent =
+          (b.battery_level !== null && b.battery_level !== undefined) ? `${b.battery_level}%` : '--';
+
+        // Last seen
+        if (b.last_ping_seconds_ago !== null && b.last_ping_seconds_ago !== undefined) {
+          if (b.last_ping_seconds_ago < 10) {
+            document.getElementById('hudLastSeen').textContent = 'Just now';
+          } else if (b.last_ping_seconds_ago < 60) {
+            document.getElementById('hudLastSeen').textContent = `${b.last_ping_seconds_ago}s ago`;
+          } else {
+            document.getElementById('hudLastSeen').textContent = `${Math.floor(b.last_ping_seconds_ago / 60)}m ago`;
+          }
+        }
+
+        // Accuracy
+        if (b.current_accuracy) {
+          document.getElementById('hudAccuracy').textContent = `±${Math.round(b.current_accuracy)}m GPS`;
+        }
+
+        // Map updates
+        if (b.current_lat && b.current_lng && map) {
+          const newPos = [b.current_lat, b.current_lng];
+          if (!runnerMarker) {
+            const radarIcon = L.divIcon({
+              className: 'radar-marker-icon',
+              html: `<div class="radar-marker-wrap"><div class="radar-ring"></div><div class="radar-core"></div></div>`,
+              iconSize: [24, 24],
+              iconAnchor: [12, 12]
+            });
+            runnerMarker = L.marker(newPos, { icon: radarIcon, zIndexOffset: 1000 }).addTo(map);
+            map.setView(newPos, 16);
+          } else {
+            runnerMarker.setLatLng(newPos);
+          }
+
+          if (trailPolyline && Array.isArray(b.trail)) {
+            trailPolyline.setLatLngs(b.trail);
+          }
+        }
+      }
+
+      // ─── POLLING API ─────────────────────────────────────────────
+      async function pollStatus() {
+        if (currentStatus === 'finished' || currentStatus === 'expired') {
+          return;
+        }
+
+        try {
+          const res = await fetch(`/api/beacon/${TOKEN}/status`, { cache: 'no-store' });
+          if (!res.ok) {
+            if (res.status === 404) {
+              // Expired or deleted
+              currentStatus = 'expired';
+              updateUI({ ...initialData, status: 'expired' });
+            }
+            return;
+          }
+          const data = await res.json();
+          if (data && data.success && data.beacon) {
+            updateUI(data.beacon);
+          }
+        } catch (err) {
+          // Network hiccup — keep polling
+        }
+      }
+      window.pollStatus = pollStatus;
+
+      // ─── SHARING & CONTROLS ──────────────────────────────────────
+      function setupActions() {
+        const fullUrl = window.location.href;
+        const shareText = `Track my live run safely on RunRush: ${fullUrl}`;
+
+        // WhatsApp link
+        const waBtn = document.getElementById('btnWhatsAppShare');
+        if (waBtn) {
+          waBtn.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+        }
+
+        // Copy button
+        const copyBtn = document.getElementById('btnCopyLink');
+        const toast = document.getElementById('beaconToast');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', async () => {
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(fullUrl);
+              } else {
+                const ta = document.createElement('textarea');
+                ta.value = fullUrl;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+              }
+              if (toast) {
+                toast.style.display = 'block';
+                setTimeout(() => { toast.style.display = 'none'; }, 2500);
+              }
+            } catch (e) {
+              alert(fullUrl);
+            }
+          });
+        }
+
+        // Recenter
+        const recenterBtn = document.getElementById('beaconRecenterBtn');
+        if (recenterBtn) {
+          recenterBtn.addEventListener('click', () => {
+            if (runnerMarker && map) {
+              map.panTo(runnerMarker.getLatLng(), { animate: true });
+            } else if (trailPolyline && map && trailPolyline.getLatLngs().length > 0) {
+              map.fitBounds(trailPolyline.getBounds(), { padding: [30, 30] });
+            }
+          });
+        }
+      }
+
+      // Initialize
+      document.addEventListener('DOMContentLoaded', () => {
+        initMap();
+        setupActions();
+        // Poll every 5 seconds while active
+        pollTimer = setInterval(pollStatus, 5000);
+      });
+    })();
+  </script>
+</body>
+</html>

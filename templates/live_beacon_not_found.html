@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Safety Beacon Not Found – RunRush</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+  {% include "partials/_design_system_links.html" %}
+  <style nonce="{{ csp_nonce() }}">
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-body, #07090c);
+      color: var(--text-primary, #f3f4f6);
+      font-family: var(--font-family-base, 'Inter', sans-serif);
+      padding: 1.5rem;
+      text-align: center;
+    }
+    .beacon-error-card {
+      background: var(--bg-surface, #0f1218);
+      border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+      border-radius: var(--radius-xl, 20px);
+      padding: 2.5rem 2rem;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: var(--shadow-xl, 0 20px 50px rgba(0,0,0,0.8));
+    }
+    .beacon-error-icon {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 1.5rem;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--danger, #ef4444);
+      font-size: 2rem;
+    }
+    .beacon-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      color: var(--accent, #00d2ff);
+      margin-bottom: 0.75rem;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+      color: var(--text-primary, #fff);
+    }
+    p {
+      color: var(--text-secondary, #9ba3af);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin-bottom: 1.75rem;
+    }
+    .btn-home {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background: var(--accent, #00d2ff);
+      color: #07090c;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 0.75rem 1.5rem;
+      border-radius: var(--radius-full, 999px);
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .btn-home:hover {
+      background: var(--accent-hover, #00b4d8);
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+  <div class="beacon-error-card">
+    <div class="beacon-brand">
+      <i class="fa-solid fa-bolt"></i> RunRush Safety Beacon
+    </div>
+    <div class="beacon-error-icon">
+      <i class="fa-solid fa-shield-slash"></i>
+    </div>
+    <h1>Beacon Inactive or Expired</h1>
+    <p>This live tracking link is either invalid, expired after 24 hours, or has been finished by the runner.</p>
+    <a href="/" class="btn-home">
+      <i class="fa-solid fa-house"></i> Go to RunRush
+    </a>
+  </div>
+</body>
+</html>

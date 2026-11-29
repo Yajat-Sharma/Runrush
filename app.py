@@ -364,6 +364,11 @@ def _apply_startup_schema_updates():
             create_friendly_challenge_tables(conn)
         except Exception as fce:
             print(f"[RunRush DB] Friendly challenges startup schema warning: {fce}", flush=True)
+        try:
+            from services.safety_beacon_service import create_beacon_tables
+            create_beacon_tables(conn)
+        except Exception as sbe:
+            print(f"[RunRush DB] Safety beacon startup schema warning: {sbe}", flush=True)
         conn.close()
     except Exception as e:
         print(f"[RunRush DB] Startup schema check warning: {e}", flush=True)
@@ -1146,6 +1151,13 @@ def init_db():
         create_friendly_challenge_tables(conn)
     except Exception as fce:
         print(f"[RunRush DB] Friendly challenges init_db warning: {fce}", flush=True)
+
+    # Live Safety Beacons table
+    try:
+        from services.safety_beacon_service import create_beacon_tables
+        create_beacon_tables(conn)
+    except Exception as sbe:
+        print(f"[RunRush DB] Safety beacon init_db warning: {sbe}", flush=True)
 
     # Seed badges and challenges
     import os
@@ -3035,6 +3047,9 @@ def settings():
         google_id=google_id,
         recovery_email=recovery_email,
         recovery_email_verified=recovery_email_verified,
+        emergency_contact_name=user["emergency_contact_name"] if "emergency_contact_name" in user.keys() else "",
+        emergency_contact_phone=user["emergency_contact_phone"] if "emergency_contact_phone" in user.keys() else "",
+        beacon_auto_enable=bool(user["beacon_auto_enable"]) if "beacon_auto_enable" in user.keys() else False,
     )
 
 
@@ -9728,6 +9743,170 @@ def rumi_clear():
     session["rumi_history"] = []
     session.modified = True
     return jsonify({"success": True})
+
+
+# ===========================================================================
+# LIVE SAFETY BEACON (REAL-TIME LOCATION SHARING)
+# ===========================================================================
+
+from services.safety_beacon_service import (
+    create_beacon,
+    record_beacon_ping,
+    finish_beacon,
+    cancel_beacon,
+    get_beacon_by_token,
+    get_active_beacon_for_user,
+    get_user_safety_settings,
+    update_user_safety_settings,
+)
+
+
+@app.route("/api/beacon/create", methods=["POST"])
+def api_beacon_create():
+    if not require_login():
+        return jsonify({"error": "Unauthorized"}), 401
+    user = get_current_user()
+    data = request.get_json(silent=True) or {}
+    try:
+        beacon = create_beacon(
+            user["id"],
+            emergency_name=data.get("emergency_name"),
+            emergency_phone=data.get("emergency_phone"),
+            base_url=request.host_url
+        )
+        return jsonify({"success": True, "beacon": beacon})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/beacon/active", methods=["GET"])
+def api_beacon_active():
+    if not require_login():
+        return jsonify({"error": "Unauthorized"}), 401
+    user = get_current_user()
+    beacon = get_active_beacon_for_user(user["id"])
+    if beacon:
+        share_path = f"/live/{beacon['token']}"
+        beacon["share_path"] = share_path
+        beacon["share_url"] = f"{request.host_url.rstrip('/')}{share_path}"
+    return jsonify({"active": bool(beacon), "beacon": beacon})
+
+
+@app.route("/api/beacon/<token>/ping", methods=["POST"])
+@csrf.exempt
+def api_beacon_ping(token):
+    user = get_current_user() if require_login() else None
+    data = request.get_json(silent=True) or {}
+
+    lat = data.get("lat")
+    lng = data.get("lng")
+    if lat is None or lng is None:
+        return jsonify({"error": "Missing coordinates"}), 400
+
+    try:
+        res = record_beacon_ping(
+            token,
+            user_id=user["id"] if user else None,
+            lat=lat,
+            lng=lng,
+            accuracy=data.get("accuracy"),
+            speed_kmh=data.get("speed_kmh"),
+            pace=data.get("pace"),
+            distance_km=data.get("distance_km", 0.0),
+            elapsed_seconds=data.get("elapsed_seconds", 0),
+            battery_level=data.get("battery_level"),
+            battery_charging=data.get("battery_charging"),
+            status=data.get("status", "active")
+        )
+        return jsonify(res)
+    except KeyError:
+        return jsonify({"error": "Beacon not found"}), 404
+    except PermissionError:
+        return jsonify({"error": "Forbidden"}), 403
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/beacon/<token>/finish", methods=["POST"])
+@csrf.exempt
+def api_beacon_finish(token):
+    user = get_current_user() if require_login() else None
+    data = request.get_json(silent=True) or {}
+    try:
+        res = finish_beacon(
+            token,
+            user_id=user["id"] if user else None,
+            distance_km=data.get("distance_km"),
+            elapsed_seconds=data.get("elapsed_seconds")
+        )
+        return jsonify(res)
+    except KeyError:
+        return jsonify({"error": "Beacon not found"}), 404
+    except PermissionError:
+        return jsonify({"error": "Forbidden"}), 403
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/beacon/<token>/cancel", methods=["POST"])
+def api_beacon_cancel(token):
+    if not require_login():
+        return jsonify({"error": "Unauthorized"}), 401
+    user = get_current_user()
+    try:
+        res = cancel_beacon(token, user_id=user["id"])
+        return jsonify(res)
+    except KeyError:
+        return jsonify({"error": "Beacon not found"}), 404
+    except PermissionError:
+        return jsonify({"error": "Forbidden"}), 403
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/beacon/<token>/status", methods=["GET"])
+@limiter.limit("120/minute")
+def api_beacon_status(token):
+    beacon = get_beacon_by_token(token)
+    if not beacon:
+        return jsonify({"error": "Beacon not found"}), 404
+    return jsonify({"success": True, "beacon": beacon})
+
+
+@app.route("/live/<token>", methods=["GET"])
+@app.route("/beacon/<token>", methods=["GET"])
+def live_beacon_view(token):
+    beacon = get_beacon_by_token(token)
+    if not beacon:
+        return render_template("live_beacon_not_found.html", token=token), 404
+    return render_template("live_beacon.html", beacon=beacon, token=token)
+
+
+@app.route("/settings/safety", methods=["GET", "POST"])
+def settings_safety():
+    if not require_login():
+        return jsonify({"error": "Unauthorized"}), 401
+    user = get_current_user()
+    if request.method == "POST":
+        data = request.get_json(silent=True) or request.form
+        name = data.get("emergency_name") or data.get("emergency_contact_name")
+        phone = data.get("emergency_phone") or data.get("emergency_contact_phone")
+        auto_enable = data.get("auto_enable") or data.get("beacon_auto_enable")
+        if isinstance(auto_enable, str):
+            auto_enable = auto_enable.lower() in ("1", "true", "on", "yes")
+        res = update_user_safety_settings(
+            user["id"],
+            emergency_name=name,
+            emergency_phone=phone,
+            auto_enable=bool(auto_enable)
+        )
+        if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest" or "application/json" in request.headers.get("Accept", ""):
+            return jsonify({"success": True, "settings": res})
+        flash("Safety and emergency contact preferences updated successfully.", "success")
+        return redirect(url_for("settings"))
+    else:
+        settings = get_user_safety_settings(user["id"])
+        return jsonify(settings)
 
 
 # ---------- RUN APP ----------

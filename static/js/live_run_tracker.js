@@ -78,6 +78,15 @@
   let stickerShowCalories = false;
   let stickerShowMarkers = true;
 
+  // Live Safety Beacon State
+  let beaconToken = null;
+  let beaconShareUrl = '';
+  let isBeaconActive = false;
+  let lastBeaconPingMs = 0;
+  let beaconPingCount = 0;
+  let beaconAutoEnable = false;
+  let cachedBattery = null;
+
   // ─── DOM helper ──────────────────────────────────────────────────────────
   const $ = id => document.getElementById(id);
 
@@ -199,6 +208,295 @@
     if (!startTime) return 0;
     const now = isPaused ? pausedAt : Date.now();
     return now - startTime - totalPausedMs;
+  }
+
+  // ─── Live Safety Beacon (Real-Time Location Sharing) ─────────────────────
+  async function initBatteryTracking() {
+    try {
+      if (typeof navigator !== 'undefined' && 'getBattery' in navigator) {
+        const battery = await navigator.getBattery();
+        cachedBattery = {
+          level: Math.round(battery.level * 100),
+          charging: battery.charging
+        };
+        battery.addEventListener('levelchange', () => {
+          if (cachedBattery) cachedBattery.level = Math.round(battery.level * 100);
+        });
+        battery.addEventListener('chargingchange', () => {
+          if (cachedBattery) cachedBattery.charging = battery.charging;
+        });
+      }
+    } catch (_) {
+      cachedBattery = null;
+    }
+  }
+
+  async function loadSafetySettings() {
+    try {
+      const resp = await fetch('/settings/safety', {
+        headers: { 'Accept': 'application/json' }
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        beaconAutoEnable = Boolean(data.auto_enable);
+        const nameInput = $('lrtBeaconEmergencyName');
+        const phoneInput = $('lrtBeaconEmergencyPhone');
+        if (nameInput && !nameInput.value && data.emergency_name) {
+          nameInput.value = data.emergency_name;
+        }
+        if (phoneInput && !phoneInput.value && data.emergency_phone) {
+          phoneInput.value = data.emergency_phone;
+        }
+      }
+    } catch (_) {}
+
+    // Check if user already has an active beacon session
+    try {
+      const activeResp = await fetch('/api/beacon/active');
+      if (activeResp.ok) {
+        const activeData = await activeResp.json();
+        if (activeData.active && activeData.beacon) {
+          beaconToken = activeData.beacon.token;
+          beaconShareUrl = activeData.beacon.share_url || (`${window.location.origin}/live/${beaconToken}`);
+          isBeaconActive = true;
+          updateBeaconUI();
+        }
+      }
+    } catch (_) {}
+  }
+
+  function updateBeaconUI() {
+    const btn = $('lrtBeaconBtn');
+    const dot = $('lrtBeaconDot');
+    const text = $('lrtBeaconText');
+    const activeBox = $('lrtBeaconActiveBox');
+    const inactiveBox = $('lrtBeaconInactiveBox');
+    const shareInput = $('lrtBeaconShareInput');
+    const waBtn = $('lrtBeaconWhatsAppBtn');
+    const pingCountEl = $('lrtBeaconPingCount');
+
+    if (isBeaconActive && beaconToken) {
+      if (btn) {
+        btn.setAttribute('aria-pressed', 'true');
+        btn.classList.add('is-active');
+        btn.style.borderColor = 'rgba(34, 197, 94, 0.6)';
+        btn.style.background = 'rgba(34, 197, 94, 0.15)';
+      }
+      if (dot) dot.style.display = 'inline-block';
+      if (text) text.textContent = 'Live Beacon';
+      if (activeBox) activeBox.style.display = 'block';
+      if (inactiveBox) inactiveBox.style.display = 'none';
+      if (shareInput) shareInput.value = beaconShareUrl;
+      if (pingCountEl) {
+        pingCountEl.textContent = `${beaconPingCount} ${beaconPingCount === 1 ? 'ping' : 'pings'} transmitted`;
+      }
+      if (waBtn) {
+        const waMsg = encodeURIComponent(
+          `🏃 Track my live run safely on RunRush: ${beaconShareUrl}\nIncludes live GPS location, battery level, and emergency shortcut.`
+        );
+        waBtn.href = `https://wa.me/?text=${waMsg}`;
+      }
+    } else {
+      if (btn) {
+        btn.setAttribute('aria-pressed', 'false');
+        btn.classList.remove('is-active');
+        btn.style.borderColor = '';
+        btn.style.background = '';
+      }
+      if (dot) dot.style.display = 'none';
+      if (text) text.textContent = 'Beacon';
+      if (activeBox) activeBox.style.display = 'none';
+      if (inactiveBox) inactiveBox.style.display = 'block';
+    }
+  }
+
+  function toggleSafetyBeacon() {
+    const panel = $('lrtBeaconPanel');
+    if (!panel) return;
+    if (panel.style.display === 'none' || !panel.style.display) {
+      panel.style.display = 'block';
+    } else {
+      panel.style.display = 'none';
+    }
+  }
+  window.toggleSafetyBeacon = toggleSafetyBeacon;
+
+  function closeSafetyBeaconPanel() {
+    const panel = $('lrtBeaconPanel');
+    if (panel) panel.style.display = 'none';
+  }
+  window.closeSafetyBeaconPanel = closeSafetyBeaconPanel;
+
+  async function startSafetyBeacon() {
+    const startBtn = document.querySelector('[data-action="startSafetyBeacon"]');
+    if (startBtn) startBtn.disabled = true;
+    try {
+      const emName = $('lrtBeaconEmergencyName')?.value?.trim() || '';
+      const emPhone = $('lrtBeaconEmergencyPhone')?.value?.trim() || '';
+
+      const resp = await fetch('/api/beacon/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken()
+        },
+        body: JSON.stringify({
+          emergency_name: emName,
+          emergency_phone: emPhone
+        })
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        showToast(err.error || 'Failed to create safety beacon');
+        return;
+      }
+
+      const data = await resp.json();
+      if (data.success && data.beacon) {
+        beaconToken = data.beacon.token;
+        beaconShareUrl = data.beacon.share_url || (`${window.location.origin}/live/${beaconToken}`);
+        isBeaconActive = true;
+        beaconPingCount = 0;
+        updateBeaconUI();
+        triggerHaptic([30, 30]);
+        showToast('🛡️ Live Safety Beacon activated!');
+
+        // If we have an existing location fix, immediately send initial ping
+        if (routePoints.length > 0) {
+          const lastPt = routePoints[routePoints.length - 1];
+          pingBeacon(lastPt.lat, lastPt.lng, 5);
+        } else if (leafletMap && leafletMap.getCenter()) {
+          const c = leafletMap.getCenter();
+          pingBeacon(c.lat, c.lng, 10);
+        }
+      }
+    } catch (e) {
+      console.error('[LiveRun] Beacon create error:', e);
+      showToast('Could not activate Safety Beacon');
+    } finally {
+      if (startBtn) startBtn.disabled = false;
+    }
+  }
+  window.startSafetyBeacon = startSafetyBeacon;
+
+  async function stopSafetyBeacon() {
+    if (!beaconToken) {
+      isBeaconActive = false;
+      updateBeaconUI();
+      return;
+    }
+    try {
+      await fetch(`/api/beacon/${beaconToken}/cancel`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken()
+        }
+      });
+    } catch (_) {}
+    beaconToken = null;
+    beaconShareUrl = '';
+    isBeaconActive = false;
+    updateBeaconUI();
+    showToast('Live Safety Beacon stopped');
+  }
+  window.stopSafetyBeacon = stopSafetyBeacon;
+
+  function copyBeaconLink() {
+    if (!beaconShareUrl) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(beaconShareUrl).then(() => {
+        showToast('📋 Live beacon link copied to clipboard!');
+        triggerHaptic(20);
+      }).catch(() => {
+        const input = $('lrtBeaconShareInput');
+        if (input) {
+          input.select();
+          document.execCommand('copy');
+          showToast('📋 Link copied!');
+        }
+      });
+    } else {
+      const input = $('lrtBeaconShareInput');
+      if (input) {
+        input.select();
+        document.execCommand('copy');
+        showToast('📋 Link copied!');
+      }
+    }
+  }
+  window.copyBeaconLink = copyBeaconLink;
+
+  async function pingBeacon(lat, lng, accuracy) {
+    if (!isBeaconActive || !beaconToken) return;
+    const now = Date.now();
+    // Throttle to at least 4.5 seconds between pings
+    if (now - lastBeaconPingMs < 4500) return;
+    lastBeaconPingMs = now;
+
+    const ms = elapsedMs();
+    const elapsedSec = Math.floor(ms / 1000);
+    const pace = fmtPace(totalDistanceKm, ms);
+    let speedKmh = null;
+    if (ms > 3000 && totalDistanceKm > 0) {
+      speedKmh = Math.round((totalDistanceKm / (ms / 3600000)) * 10) / 10;
+    }
+
+    const payload = {
+      lat: lat,
+      lng: lng,
+      accuracy: accuracy || null,
+      speed_kmh: speedKmh,
+      pace: pace,
+      distance_km: Math.round(totalDistanceKm * 100) / 100,
+      elapsed_seconds: elapsedSec,
+      battery_level: cachedBattery ? cachedBattery.level : null,
+      battery_charging: cachedBattery ? (cachedBattery.charging ? 1 : 0) : null,
+      status: isPaused ? 'paused' : 'active'
+    };
+
+    try {
+      const resp = await fetch(`/api/beacon/${beaconToken}/ping`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true
+      });
+      if (resp.ok) {
+        beaconPingCount++;
+        const pingCountEl = $('lrtBeaconPingCount');
+        if (pingCountEl) {
+          pingCountEl.textContent = `${beaconPingCount} ${beaconPingCount === 1 ? 'ping' : 'pings'} transmitted`;
+        }
+      }
+    } catch (_) {}
+  }
+
+  async function finishBeaconRun() {
+    if (!isBeaconActive || !beaconToken) return;
+    const ms = elapsedMs();
+    const elapsedSec = Math.floor(ms / 1000);
+    const payload = {
+      distance_km: Math.round(totalDistanceKm * 100) / 100,
+      elapsed_seconds: elapsedSec
+    };
+    try {
+      const url = `/api/beacon/${beaconToken}/finish`;
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, blob);
+      } else {
+        await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          keepalive: true
+        });
+      }
+    } catch (_) {}
+    isBeaconActive = false;
+    updateBeaconUI();
   }
 
   // ─── Live Voice Coach (In-Ear Audio Cues) Engine ─────────────────────────
@@ -980,6 +1278,11 @@
     routePoints.push({ lat, lng, ts, hr: currentHeartRate || null });
     addPointToMap(lat, lng);
 
+    // Live Safety Beacon ping
+    if (isBeaconActive) {
+      pingBeacon(lat, lng, accuracy);
+    }
+
     // Live Kilometre Split Detection
     const currentElapsed = elapsedMs();
     const currentKmTarget = Math.floor(totalDistanceKm);
@@ -1245,6 +1548,11 @@
     speakVoiceCoach("Run started. Have a great run!", true);
     updateVoiceCoachUI();
 
+    // Auto-enable safety beacon if runner preference is turned on
+    if (beaconAutoEnable && !isBeaconActive) {
+      startSafetyBeacon();
+    }
+
     // Update buttons
     if ($('lrtStartGroup')) $('lrtStartGroup').style.display = 'none';
     if ($('lrtActiveControlsGroup')) $('lrtActiveControlsGroup').style.display = 'flex';
@@ -1435,6 +1743,11 @@
     triggerHaptic([40, 40, 80]);
     if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
     clearInterval(timerInterval);
+
+    // Safely finish Live Safety Beacon so viewers see 'Run Completed Safely'
+    if (isBeaconActive) {
+      finishBeaconRun();
+    }
 
     const ms = elapsedMs();
     const distKm = totalDistanceKm;
@@ -1843,6 +2156,8 @@
     document.body.style.overflow = 'hidden';
 
     initSpeechSynthesis();
+    initBatteryTracking();
+    loadSafetySettings();
     updateVoiceCoachUI();
     updateBleHrmUI();
     setupFinishHoldListeners();
@@ -1872,6 +2187,9 @@
     if (active || hasData || reviewOpen) {
       if (!confirm('Discard this run?')) {
         return;
+      }
+      if (isBeaconActive) {
+        stopSafetyBeacon();
       }
       if (isSimulating) {
         clearInterval(simInterval);
@@ -3520,6 +3838,11 @@
   window.RR_ACTIONS.openRunTrailStory = function(runId) { if (window.openRunTrailStory) window.openRunTrailStory(runId); };
   window.RR_ACTIONS.dismissLiveRunError = function() { if (window.dismissLiveRunError) window.dismissLiveRunError(); };
   window.RR_ACTIONS.toggleTouchLock = function() { if (window.toggleTouchLock) window.toggleTouchLock(); };
+  window.RR_ACTIONS.toggleSafetyBeacon = function() { if (window.toggleSafetyBeacon) window.toggleSafetyBeacon(); };
+  window.RR_ACTIONS.closeSafetyBeaconPanel = function() { if (window.closeSafetyBeaconPanel) window.closeSafetyBeaconPanel(); };
+  window.RR_ACTIONS.startSafetyBeacon = function() { if (window.startSafetyBeacon) window.startSafetyBeacon(); };
+  window.RR_ACTIONS.stopSafetyBeacon = function() { if (window.stopSafetyBeacon) window.stopSafetyBeacon(); };
+  window.RR_ACTIONS.copyBeaconLink = function() { if (window.copyBeaconLink) window.copyBeaconLink(); };
 
   // ─── Touch Lock ───────────────────────────────────────────────────────────
   let isTouchLocked = false;

@@ -457,6 +457,9 @@
         <a class="nav-item" data-target="security" data-action="switchTab" data-args='["security"]'>
           <i class="fas fa-shield-alt"></i> Security & Accounts
         </a>
+        <a class="nav-item" data-target="safety" data-action="switchTab" data-args='["safety"]'>
+          <i class="fas fa-shield-halved"></i> Safety & Emergency
+        </a>
         <a class="nav-item" data-target="app" data-action="switchTab" data-args='["app"]'>
           <i class="fas fa-mobile-alt"></i> App Install
         </a>
@@ -821,6 +824,53 @@
                 <a href="{{ url_for('google_login', link='true') }}" class="btn-action btn-action-secondary w-100" style="text-decoration:none;">Connect Google</a>
               {% endif %}
             </div>
+          </div>
+        </section>
+
+        <!-- SAFETY & EMERGENCY BEACON SECTION -->
+        <section class="category-section" id="sec-safety">
+          <div class="section-header">
+            <h3>Safety & Emergency Contact</h3>
+            <p>Configure emergency contact details and automatic Live Safety Beacon sharing for your runs.</p>
+          </div>
+
+          <div class="card mb-4">
+            <form id="form-safety" data-submit-action="saveSettings" data-args='["/settings/safety", "Safety and emergency preferences saved successfully!"]'>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+              <div class="setting-row" style="border:none; padding-top:0;">
+                <div class="setting-info" style="flex:1;">
+                  <h5><i class="fas fa-shield-halved text-success me-2"></i>Emergency Contact</h5>
+                  <p class="mb-3">When you share a Live Safety Beacon, this contact's name and quick one-tap phone call shortcut will appear on your public viewer page.</p>
+
+                  <div class="form-group mb-3">
+                    <label>Contact Name</label>
+                    <input type="text" name="emergency_contact_name" class="form-control" placeholder="e.g. Partner, Mom, Coach" value="{{ emergency_contact_name or '' }}" maxlength="80">
+                  </div>
+
+                  <div class="form-group mb-3">
+                    <label>Contact Phone Number</label>
+                    <input type="tel" name="emergency_contact_phone" class="form-control" placeholder="e.g. +1 555-0199 or 911" value="{{ emergency_contact_phone or '' }}" maxlength="30">
+                    <p class="text-secondary mt-1" style="font-size: 0.82rem; margin:0;">Include country code if possible. A one-click "Call Emergency Contact" shortcut is presented to anyone with your live run link.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-row" style="border-top: 1px solid var(--border);">
+                <div class="setting-info">
+                  <h5><i class="fas fa-tower-broadcast text-info me-2"></i>Auto-Enable Safety Beacon</h5>
+                  <p>Automatically generate and activate a live tracking link whenever you start a GPS live run.</p>
+                </div>
+                <div class="toggle-switch">
+                  <input type="checkbox" id="beaconAutoEnableToggle" name="beacon_auto_enable" class="toggle-input" value="1" {% if beacon_auto_enable %}checked{% endif %}>
+                  <label for="beaconAutoEnableToggle" class="toggle-label"></label>
+                </div>
+              </div>
+
+              <div class="mt-4 pt-4" style="border-top: 1px solid var(--border); display: flex; gap: 1rem;">
+                <button type="submit" class="btn-action btn-action-primary"><i class="fas fa-check me-1"></i> Save Safety Preferences</button>
+              </div>
+            </form>
           </div>
         </section>
 

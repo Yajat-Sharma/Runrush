@@ -27,6 +27,9 @@ CREATE TABLE users (
     next_race TEXT,
     avatar_image BYTEA,
     avatar_mime_type TEXT,
+    emergency_contact_name TEXT,
+    emergency_contact_phone TEXT,
+    beacon_auto_enable INTEGER DEFAULT 0,
     last_login TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -291,7 +294,35 @@ CREATE TABLE challenge_activity (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE safety_beacons (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token TEXT UNIQUE NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    runner_name TEXT,
+    emergency_name TEXT,
+    emergency_phone TEXT,
+    current_lat REAL,
+    current_lng REAL,
+    current_accuracy REAL,
+    current_speed_kmh REAL,
+    current_pace TEXT,
+    distance_km REAL DEFAULT 0.0,
+    elapsed_seconds INTEGER DEFAULT 0,
+    battery_level INTEGER,
+    battery_charging INTEGER,
+    trail_json TEXT DEFAULT '[]',
+    last_ping_at TIMESTAMP,
+    started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    finished_at TIMESTAMP,
+    expires_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Target Indexes
+CREATE INDEX idx_safety_beacons_token ON safety_beacons(token);
+CREATE INDEX idx_safety_beacons_user_status ON safety_beacons(user_id, status);
 CREATE INDEX idx_runs_user_date ON runs(user_id, date DESC);
 CREATE INDEX idx_runs_date ON runs(date DESC);
 CREATE INDEX idx_friends_follower ON friends(follower_id);

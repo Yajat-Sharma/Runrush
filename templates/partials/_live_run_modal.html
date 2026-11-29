@@ -971,6 +971,49 @@
   #lrtReviewOverlay.lrt-collapsed {
     transform: translateY(calc(100% - 64px));
   }
+
+  /* Safety Beacon Slide-over Panel */
+  .lrt-beacon-panel {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(14, 18, 25, 0.98);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.85);
+    z-index: 1200;
+    padding: 16px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    animation: lrtBeaconSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes lrtBeaconSlideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .lrt-beacon-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .lrt-beacon-icon-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(34, 197, 94, 0.15);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    color: #22c55e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+  }
 </style>
 
 <div id="liveRunOverlay" style="display:none;position:fixed;inset:0;z-index:2000;background:#07090c;flex-direction:column;overflow:hidden;height:100vh;height:100dvh;max-height:100dvh;width:100%;overscroll-behavior:none;-webkit-user-select:none;user-select:none;">
@@ -1022,6 +1065,12 @@
         <span class="lrt-chip-dot" style="display:none;"></span>
         <i id="lrtVoiceCoachIcon" class="fa-solid fa-microphone lrt-chip-icon"></i>
         <span id="lrtVoiceCoachText">Voice</span>
+      </button>
+      <!-- Safety Beacon live share toggle -->
+      <button id="lrtBeaconBtn" class="lrt-chip" type="button" aria-pressed="false" data-action="toggleSafetyBeacon" title="Share live safety tracking beacon with emergency contacts">
+        <span id="lrtBeaconDot" class="lrt-chip-dot" style="display:none;background:#22c55e;"></span>
+        <i id="lrtBeaconIcon" class="fa-solid fa-shield-halved lrt-chip-icon"></i>
+        <span id="lrtBeaconText">Beacon</span>
       </button>
       <!-- Demo Simulation toggle -->
       <button id="lrtSimulateBtn" class="lrt-chip" type="button" aria-pressed="false" data-action="simulateLiveRunDemo" title="Simulate a live run trail for testing">
@@ -1355,6 +1404,63 @@
         </button>
         <button class="btn btn-outline-danger fw-semibold flex-fill py-1" style="font-size:0.8rem;border-radius:8px;" data-action="discardLiveRun">
           <i class="fa-solid fa-trash me-1"></i>Discard
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Safety Beacon Slide-over Panel -->
+  <div id="lrtBeaconPanel" class="lrt-beacon-panel" style="display:none;" role="dialog" aria-labelledby="lrtBeaconTitle">
+    <div class="lrt-beacon-panel-header">
+      <div class="d-flex align-items-center gap-2">
+        <div class="lrt-beacon-icon-badge"><i class="fa-solid fa-shield-halved"></i></div>
+        <div>
+          <h5 id="lrtBeaconTitle" class="mb-0 text-white fw-bold" style="font-size:0.98rem;">Live Safety Beacon</h5>
+          <small class="text-secondary" style="font-size:0.75rem;">Real-time read-only tracking link</small>
+        </div>
+      </div>
+      <button type="button" class="btn btn-sm btn-link text-muted p-0" data-action="closeSafetyBeaconPanel" aria-label="Close" style="font-size:1.4rem;line-height:1;text-decoration:none;">&times;</button>
+    </div>
+
+    <div class="lrt-beacon-panel-body">
+      <!-- Active Box -->
+      <div id="lrtBeaconActiveBox" class="p-3 rounded-3 mb-3" style="background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);display:none;">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-success text-dark fw-bold px-2 py-1" style="font-size:0.68rem;letter-spacing:0.04em;">● LIVE BEACON ACTIVE</span>
+          <small id="lrtBeaconPingCount" class="text-secondary" style="font-size:0.75rem;">0 pings transmitted</small>
+        </div>
+        <p class="small text-secondary mb-2" style="font-size:0.8rem;line-height:1.4;">Anyone with this link can watch your live trail, pace, elapsed time, and battery level in real time with no login needed.</p>
+
+        <div class="input-group input-group-sm mb-2.5">
+          <input type="text" id="lrtBeaconShareInput" class="form-control bg-dark border-secondary text-white" readonly value="" style="font-size:0.8rem;">
+          <button class="btn btn-outline-info" type="button" data-action="copyBeaconLink" style="color:var(--accent,#00d2ff);border-color:rgba(0,210,255,0.4);"><i class="fa-regular fa-copy me-1"></i>Copy</button>
+        </div>
+
+        <div class="d-flex gap-2">
+          <a id="lrtBeaconWhatsAppBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success flex-grow-1 d-flex align-items-center justify-content-center gap-1.5" style="font-size:0.82rem;font-weight:700;">
+            <i class="fa-brands fa-whatsapp"></i> WhatsApp
+          </a>
+          <button type="button" class="btn btn-sm btn-outline-danger px-3" data-action="stopSafetyBeacon" style="font-size:0.82rem;border-radius:8px;">Stop Beacon</button>
+        </div>
+      </div>
+
+      <!-- Inactive Box (Setup & Start) -->
+      <div id="lrtBeaconInactiveBox" class="p-3 rounded-3" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
+        <p class="small text-secondary mb-3" style="font-size:0.82rem;line-height:1.45;">
+          Generates a temporary read-only live tracking link. Great for early morning, night, or solo runs.
+        </p>
+
+        <div class="mb-2">
+          <label class="form-label text-secondary small mb-1" style="font-size:0.74rem;">Emergency Contact Name (Optional)</label>
+          <input type="text" id="lrtBeaconEmergencyName" class="form-control form-control-sm bg-dark border-secondary text-white" placeholder="e.g. Mom, Partner, Friend">
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-secondary small mb-1" style="font-size:0.74rem;">Emergency Contact Phone (Optional)</label>
+          <input type="tel" id="lrtBeaconEmergencyPhone" class="form-control form-control-sm bg-dark border-secondary text-white" placeholder="e.g. +1 555-0199">
+        </div>
+
+        <button type="button" class="btn btn-primary w-100 fw-bold py-2 d-flex align-items-center justify-content-center gap-2" data-action="startSafetyBeacon" style="background:var(--accent,#00d2ff);color:#07090c;border:none;border-radius:12px;font-size:0.9rem;">
+          <i class="fa-solid fa-shield-halved"></i> Start Safety Beacon
         </button>
       </div>
     </div>
