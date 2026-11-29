@@ -39,6 +39,9 @@ class Config:
     RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
     RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'RunRush <noreply@runrush.app>')
     
+    # Maps
+    CARTO_API_KEY = os.environ.get('CARTO_API_KEY', '')
+    
     # Admin
     ADMIN_USER_ID = os.environ.get('ADMIN_USER_ID', '1')
     
