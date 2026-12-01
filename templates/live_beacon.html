@@ -175,9 +175,6 @@
       height: 100%;
       background: #07090c;
     }
-    .beacon-osm-dark-tiles {
-      filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
-    }
 
     /* Floating Re-center Control */
     .beacon-map-btn {
@@ -449,7 +446,7 @@
 
   <!-- Interactive Map -->
   <main class="beacon-map-wrap">
-    <div id="beaconMap" data-carto-key="{{ config.CARTO_API_KEY or '' }}"></div>
+    <div id="beaconMap"></div>
 
     <!-- Safe Completion Banner -->
     <div id="beaconSafeBanner" class="beacon-safe-banner" style="display:{% if beacon.status == 'finished' %}flex{% else %}none{% endif %};">
@@ -569,24 +566,10 @@
           attributionControl: false
         }).setView([defaultLat, defaultLng], zoom);
 
-        // Basemap: CARTO Dark if API key configured, otherwise clean dark-mode OpenStreetMap
-        const beaconMapEl = document.getElementById('beaconMap');
-        const cartoKey = (beaconMapEl && beaconMapEl.dataset.cartoKey) ? beaconMapEl.dataset.cartoKey.trim() : '';
-        let tileUrl, tileSubdomains, tileMaxZoom, tileClassName = '';
-        if (cartoKey) {
-          tileUrl = `https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`;
-          tileSubdomains = 'abcd';
-          tileMaxZoom = 20;
-        } else {
-          tileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-          tileSubdomains = 'abc';
-          tileMaxZoom = 19;
-          tileClassName = 'beacon-osm-dark-tiles';
-        }
-        L.tileLayer(tileUrl, {
-          maxZoom: tileMaxZoom,
-          subdomains: tileSubdomains,
-          className: tileClassName
+        // Dark theme CartoDB basemap with high contrast
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          maxZoom: 19,
+          subdomains: 'abcd'
         }).addTo(map);
 
         // Custom pulsing marker icon

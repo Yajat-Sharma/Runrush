@@ -1063,32 +1063,10 @@
       attributionControl: true
     });
 
-    const overlayEl = $('liveRunOverlay');
-    const cartoKey = (overlayEl && overlayEl.dataset.cartoKey) ? overlayEl.dataset.cartoKey.trim() : '';
-    let tileUrl;
-    let tileAttr;
-    let tileSubdomains = 'abc';
-    let tileMaxZoom = 19;
-    let tileClassName = '';
-
-    if (cartoKey) {
-      tileUrl = `https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`;
-      tileAttr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
-      tileSubdomains = 'abcd';
-      tileMaxZoom = 20;
-    } else {
-      // Fallback: Clean OpenStreetMap tiles with dark mode inversion filter (Zero API key / no watermark)
-      tileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-      tileAttr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-      tileClassName = 'lrt-osm-dark-tiles';
-      tileMaxZoom = 19;
-    }
-
-    const tileLayer = L.tileLayer(tileUrl, {
-      attribution: tileAttr,
-      subdomains: tileSubdomains,
-      maxZoom: tileMaxZoom,
-      className: tileClassName
+    const tileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains: 'abcd',
+      maxZoom: 20
     }).addTo(leafletMap);
 
     let tileErrorCount = 0;
