@@ -4922,7 +4922,7 @@
                     <div id="ssSelectedFileName" class="mt-2 fw-bold text-warning" style="display:none;"></div>
                   </div>
                   <div class="text-center mt-3">
-                    <a href="#" class="text-warning small text-decoration-none" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#addRunModal" class="hover-opacity-link">
+                    <a href="#" class="text-warning small text-decoration-none hover-opacity-link" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#addRunModal">
                       Prefer to enter manually? Log it here →
                     </a>
                   </div>
@@ -6013,12 +6013,20 @@
       });
 
       // The date limit comes from the server (UTC); use the phone's own date instead,
-      // so early-morning runs in timezones ahead of UTC can be logged for "today"
-      const localToday = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+      // so early-morning runs in timezones ahead of UTC can be logged for "today",
+      // and recompute dynamically when the modal opens so long-lived tabs don't stay stuck on yesterday.
+      const getLocalToday = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
       const runDateInput = document.getElementById('dateInput');
-      if (runDateInput) runDateInput.max = localToday;
+      if (runDateInput) runDateInput.max = getLocalToday();
       document.getElementById('addRunModal').addEventListener('show.bs.modal', function () {
-        if (runDateInput && !runDateInput.value) runDateInput.value = localToday;
+        const currentToday = getLocalToday();
+        if (runDateInput) {
+          runDateInput.max = currentToday;
+          if (!runDateInput.value) runDateInput.value = currentToday;
+        }
       });
 
       // Coming back via the browser's Back button: reset the saving state
@@ -7850,11 +7858,43 @@
        FEATURE: SCREENSHOT IMPORT CONTROLLER
        ══════════════════════════════════════════ -->
   <script nonce="{{ csp_nonce() }}">
-    let pendingImportTab = 'csv';
+    let pendingImportTab = 'screenshot';
+
+    function applyImportTab(tab) {
+      const targetTab = tab || 'screenshot';
+      const csvBtn = document.getElementById('csvTabBtn');
+      const ssBtn = document.getElementById('screenshotTabBtn');
+      const csvPane = document.getElementById('csvTabPane');
+      const ssPane = document.getElementById('screenshotTabPane');
+      if (!csvBtn || !ssBtn || !csvPane || !ssPane) return;
+
+      if (targetTab === 'screenshot') {
+        csvBtn.classList.remove('active');
+        csvBtn.setAttribute('aria-selected', 'false');
+        ssBtn.classList.add('active');
+        ssBtn.setAttribute('aria-selected', 'true');
+
+        csvPane.classList.remove('show', 'active');
+        ssPane.classList.add('show', 'active');
+
+        if (typeof resetScreenshotModal === 'function') resetScreenshotModal();
+      } else {
+        ssBtn.classList.remove('active');
+        ssBtn.setAttribute('aria-selected', 'false');
+        csvBtn.classList.add('active');
+        csvBtn.setAttribute('aria-selected', 'true');
+
+        ssPane.classList.remove('show', 'active');
+        csvPane.classList.add('show', 'active');
+
+        if (typeof resetImportModal === 'function') resetImportModal();
+      }
+    }
 
     // ── Open import modal and store target tab to initialize on show ──
     function openImportTab(tab) {
-      pendingImportTab = tab;
+      pendingImportTab = tab || 'screenshot';
+      applyImportTab(pendingImportTab);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -7865,33 +7905,7 @@
       const importModal = document.getElementById('importRunsModal');
       if (importModal) {
         importModal.addEventListener('show.bs.modal', () => {
-          const targetTab = pendingImportTab || 'csv';
-          const csvBtn = document.getElementById('csvTabBtn');
-          const ssBtn = document.getElementById('screenshotTabBtn');
-          const csvPane = document.getElementById('csvTabPane');
-          const ssPane = document.getElementById('screenshotTabPane');
-
-          if (targetTab === 'screenshot') {
-            csvBtn.classList.remove('active');
-            csvBtn.setAttribute('aria-selected', 'false');
-            ssBtn.classList.add('active');
-            ssBtn.setAttribute('aria-selected', 'true');
-
-            csvPane.classList.remove('show', 'active');
-            ssPane.classList.add('show', 'active');
-
-            resetScreenshotModal();
-          } else {
-            ssBtn.classList.remove('active');
-            ssBtn.setAttribute('aria-selected', 'false');
-            csvBtn.classList.add('active');
-            csvBtn.setAttribute('aria-selected', 'true');
-
-            ssPane.classList.remove('show', 'active');
-            csvPane.classList.add('show', 'active');
-
-            resetImportModal();
-          }
+          applyImportTab(pendingImportTab);
         });
       }
 
@@ -8124,7 +8138,7 @@
         alertEl.textContent = `${res.message || 'Run imported!'}`;
         alertEl.style.display = 'block';
 
-        setTimeout(() => { window.location.href = `/?open=${res.run_id}`; }, 1500);
+        setTimeout(() => { window.location.href = `/dashboard?open=${res.run_id}`; }, 1500);
 
       } catch (err) {
         confirmBtn.disabled = false;
@@ -8284,7 +8298,7 @@
         alertEl.textContent = `${res.message || 'Run imported!'}`;
         alertEl.style.display = 'block';
 
-        setTimeout(() => { window.location.href = `/?open=${res.run_id}`; }, 1500);
+        setTimeout(() => { window.location.href = `/dashboard?open=${res.run_id}`; }, 1500);
 
       } catch (err) {
         confirmBtn.disabled = false;

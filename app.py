@@ -2833,7 +2833,8 @@ def sync_offline_run():
         # Parse and validate date
         try:
             run_date = datetime.strptime(date_str, "%Y-%m-%d").date()
-            today_date = datetime.now().date()
+            # +1 day: the runner's local "today" (e.g. UTC+5:30) can be ahead of the server's UTC date
+            today_date = datetime.now().date() + timedelta(days=1)
             if run_date > today_date:
                 log_activity(user["id"], "SYNC_FAIL", f"Future date in {temp_id}: {date_str}")
                 return jsonify({"error": "Cannot sync future-dated runs"}), 400
