@@ -55,7 +55,7 @@ def _previous_month(year, month):
 
 
 def _comparison(current, previous):
-    if previous is None or previous == 0:
+    if current is None or previous is None or previous == 0:
         return {"current": current, "previous": previous, "delta": None, "percentage": None}
     delta = current - previous
     return {

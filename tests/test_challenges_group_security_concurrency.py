@@ -276,10 +276,15 @@ def test_threshold_of_three_and_roster_locking(client, sec_users):
 def test_concurrency_and_max_participants_limit(sec_users):
     """Verifies concurrent duplicate acceptance safety and strict transactional enforcement of max participants."""
     u = sec_users
+    # Dates relative to "today" so the invitation window hasn't closed by the
+    # time this test runs (check_and_update_expiry expires an invitation once
+    # today's date reaches a hardcoded start_date in the past).
+    start = (date.today() + timedelta(days=7)).isoformat()
+    end = (date.today() + timedelta(days=14)).isoformat()
     with flask_app.app_context():
         conn = get_db()
         # Create group challenge with 3 total participants (Creator U1 + U2, U3)
-        cid = create_group_challenge(u[1], [u[2], u[3]], "DISTANCE", "2026-11-20", "2026-11-27", conn=conn)
+        cid = create_group_challenge(u[1], [u[2], u[3]], "DISTANCE", start, end, conn=conn)
 
         # 1. Concurrent race: two threads attempt to accept for U2 simultaneously
         results = []

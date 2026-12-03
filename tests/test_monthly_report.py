@@ -104,6 +104,23 @@ def test_report_without_runs_returns_zero_metrics(app, client):
     assert report["metrics"]["best_run"] is None
 
 
+def test_comparison_handles_empty_current_month_against_active_previous_month(app, client):
+    """
+    A live report for a month with zero runs so far (average_pace_min_per_km
+    is None) compared against a previous month that *did* have runs must not
+    crash. _comparison() used to only guard `previous is None`, so
+    `current - previous` raised TypeError when current was None instead.
+    """
+    user_id = _user(client, "monthly_report_no_current_activity")
+    with app.app_context():
+        conn = get_db()
+        _run(conn, user_id, "2026-05-10", 10, 60, 6)
+        report = build_monthly_report(user_id, 2026, 6, as_of_date=date(2026, 6, 15), is_live=True)
+    assert report["metrics"]["average_pace_min_per_km"] is None
+    comparison = report["comparisons"]["average_pace_min_per_km"]
+    assert comparison == {"current": None, "previous": 6, "delta": None, "percentage": None}
+
+
 def test_best_run_ignores_sub_kilometer_gps_noise(app, client):
     user_id = _user(client, "monthly_report_best")
     with app.app_context():

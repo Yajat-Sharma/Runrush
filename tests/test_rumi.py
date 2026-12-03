@@ -56,6 +56,21 @@ def _mock_gemini_response(reply_text: str):
     return res
 
 
+def _this_and_last_month_dates(day_this=2, day_last=10):
+    """
+    A date in "this month" and one in "last month", relative to the real
+    current date rather than a hardcoded month -- /api/rumi/chat always
+    computes "this month"/"last month" off the real wall clock, so a test
+    that hardcodes e.g. October/November only passes while "today" happens
+    to fall in November.
+    """
+    today = date.today()
+    last_year, last_month = (today.year - 1, 12) if today.month == 1 else (today.year, today.month - 1)
+    this_month_date = date(today.year, today.month, min(day_this, today.day))
+    last_month_date = date(last_year, last_month, day_last)
+    return this_month_date, last_month_date
+
+
 # ---------------------------------------------------------------------------
 # 1. Rumi Chat Interface & Quick Actions FAB
 # ---------------------------------------------------------------------------
@@ -158,20 +173,21 @@ def test_user_data_isolation(app):
 
 def test_factual_questions_return_database_results(auth_client, app):
     """Factual questions return deterministic calculations directly from the DB."""
+    this_month_date, last_month_date = _this_and_last_month_dates()
     with app.app_context():
         conn = get_db()
         user = conn.execute("SELECT id FROM users LIMIT 1").fetchone()
         uid = user["id"]
 
-        # Insert a 15 km longest run in previous month (October 2026)
+        # Insert a 15 km longest run in the previous month
         conn.execute(
             "INSERT INTO runs (user_id, date, distance_km, time_min, pace, calories) VALUES (?, ?, ?, ?, ?, ?)",
-            (uid, "2026-10-12 07:00:00", 15.0, 75.0, 5.0, 900.0)
+            (uid, f"{last_month_date} 07:00:00", 15.0, 75.0, 5.0, 900.0)
         )
-        # Insert a 5 km run in current month
+        # Insert a 5 km run in the current month
         conn.execute(
             "INSERT INTO runs (user_id, date, distance_km, time_min, pace, calories) VALUES (?, ?, ?, ?, ?, ?)",
-            (uid, "2026-11-02 07:00:00", 5.0, 25.0, 5.0, 300.0)
+            (uid, f"{this_month_date} 07:00:00", 5.0, 25.0, 5.0, 300.0)
         )
         # Set a 20 km weekly goal
         conn.execute(
@@ -222,18 +238,19 @@ def test_simple_factual_questions_do_not_call_gemini(auth_client):
 
 def test_hybrid_questions_receive_verified_statistics(auth_client, app):
     """Hybrid questions ('Am I improving?') pass verified database stats to Gemini."""
+    this_month_date, last_month_date = _this_and_last_month_dates()
     with app.app_context():
         conn = get_db()
         user = conn.execute("SELECT id FROM users LIMIT 1").fetchone()
         uid = user["id"]
-        # Add runs for October (30 km) and November (45 km)
+        # Add runs for last month (30 km) and this month (45 km)
         conn.execute(
             "INSERT INTO runs (user_id, date, distance_km, time_min, pace, calories) VALUES (?, ?, ?, ?, ?, ?)",
-            (uid, "2026-10-10 07:00:00", 30.0, 180.0, 6.0, 1800.0)
+            (uid, f"{last_month_date} 07:00:00", 30.0, 180.0, 6.0, 1800.0)
         )
         conn.execute(
             "INSERT INTO runs (user_id, date, distance_km, time_min, pace, calories) VALUES (?, ?, ?, ?, ?, ?)",
-            (uid, "2026-11-03 07:00:00", 45.0, 247.5, 5.5, 2700.0)
+            (uid, f"{this_month_date} 07:00:00", 45.0, 247.5, 5.5, 2700.0)
         )
         conn.commit()
 
