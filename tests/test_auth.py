@@ -197,3 +197,28 @@ class TestAuthRoutes:
         """Test accessing protected route without login."""
         response = client.get('/dashboard')
         assert response.status_code == 302  # Redirect to login
+
+    def test_login_post_for_google_user_without_pin_set(self, app, client):
+        """
+        A user who registered via Google and hasn't finished `set_pin` yet is
+        stored with pin == "" (not a bcrypt hash). Logging in with username+PIN
+        for that account must fail gracefully, not crash with
+        bcrypt's ValueError("Invalid salt").
+        """
+        from db import get_db
+        with app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO users (username, pin, email) VALUES (?, ?, ?)",
+                ("google_no_pin_yet", "", "nopin@example.com"),
+            )
+            conn.commit()
+            conn.close()
+
+        response = client.post('/login', data={
+            'username': 'google_no_pin_yet',
+            'pin': '1234'
+        })
+
+        assert response.status_code == 200
+        assert b'Invalid username or PIN' in response.data

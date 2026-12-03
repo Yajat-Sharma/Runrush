@@ -5966,9 +5966,13 @@ def login():
 
         # Verify PIN using bcrypt. All PINs have been migrated to bcrypt hashes
         # via `flask migrate-pins` — plaintext fallback has been removed.
+        # A user who registered via Google and hasn't finished `set_pin` yet
+        # has pin == "" (not a bcrypt hash) — bcrypt.check_password_hash raises
+        # ValueError("Invalid salt") on that, so guard it the same way
+        # change_pin() already does, instead of letting it 500.
         if user:
             stored_pin = user["pin"] or ""
-            pin_ok = bcrypt.check_password_hash(stored_pin, pin)
+            pin_ok = stored_pin.startswith("$2") and bcrypt.check_password_hash(stored_pin, pin)
         else:
             pin_ok = False
 
