@@ -211,7 +211,7 @@ function showUpdateBanner() {
       <div style="flex: 1; color: #fff; font-size: 0.82rem; font-weight: 500;">
         ⚡ A new version of RunRush is available!
       </div>
-      <button onclick="window.location.reload()" style="
+      <button id="pwaUpdateBtn" style="
         background: linear-gradient(135deg, #10b981, #059669);
         color: #ffffff;
         border: none;
@@ -222,7 +222,7 @@ function showUpdateBanner() {
         cursor: pointer;
         white-space: nowrap;
       ">Update</button>
-      <button onclick="document.getElementById('pwaUpdateBanner')?.remove(); localStorage.setItem('pwa-update-dismissed', 'true');" style="
+      <button id="pwaUpdateDismiss" style="
         background: none;
         border: none;
         color: rgba(255, 255, 255, 0.5);
@@ -235,4 +235,13 @@ function showUpdateBanner() {
   `;
 
   document.body.appendChild(banner);
+
+  document.getElementById('pwaUpdateBtn').addEventListener('click', () => {
+    window.location.reload();
+  });
+
+  document.getElementById('pwaUpdateDismiss').addEventListener('click', () => {
+    document.getElementById('pwaUpdateBanner')?.remove();
+    localStorage.setItem('pwa-update-dismissed', 'true');
+  });
 }

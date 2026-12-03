@@ -90,6 +90,7 @@ CSP_POLICY = {
     'base-uri': "'self'",
     'form-action': "'self'",
     'frame-ancestors': "'none'",
+    'report-to': 'csp-endpoint',
 }
 
 class RunRushTalisman(Talisman):
@@ -136,6 +137,12 @@ talisman = RunRushTalisman(
     session_cookie_secure=False,
 )
 
+@app.after_request
+def set_reporting_endpoints_header(response):
+    """Pair with the CSP 'report-to' directive (report-uri is deprecated)."""
+    response.headers['Reporting-Endpoints'] = 'csp-endpoint="/csp-report"'
+    return response
+
 MAX_CSP_REPORT_SIZE = 10 * 1024  # 10 KB limit
 
 @app.route('/csp-report', methods=['POST'])
@@ -155,19 +162,28 @@ def csp_report():
     except Exception:
         report_data = {}
 
-    csp_rep = report_data.get('csp-report', report_data) if isinstance(report_data, dict) else {}
-    if not isinstance(csp_rep, dict):
-        csp_rep = {}
+    # Legacy 'report-uri' sends a single {"csp-report": {...}} object; the
+    # Reporting API ('report-to') sends a batch: [{"type": "csp-violation", "body": {...}}, ...].
+    if isinstance(report_data, list):
+        reports = [r.get('body', {}) for r in report_data if isinstance(r, dict)]
+    elif isinstance(report_data, dict):
+        reports = [report_data.get('csp-report', report_data)]
+    else:
+        reports = []
 
-    document_uri = str(csp_rep.get('document-uri', '')).split('?')[0][:200]
-    violated_directive = str(csp_rep.get('violated-directive', ''))[:100]
-    blocked_uri = str(csp_rep.get('blocked-uri', '')).split('?')[0][:200]
+    for csp_rep in reports:
+        if not isinstance(csp_rep, dict):
+            continue
 
-    if violated_directive or blocked_uri:
-        app.logger.info(
-            '[CSP Violation Report] directive=%s blocked=%s document=%s',
-            violated_directive, blocked_uri, document_uri
-        )
+        document_uri = str(csp_rep.get('document-uri', csp_rep.get('documentURL', ''))).split('?')[0][:200]
+        violated_directive = str(csp_rep.get('violated-directive', csp_rep.get('violatedDirective', '')))[:100]
+        blocked_uri = str(csp_rep.get('blocked-uri', csp_rep.get('blockedURL', ''))).split('?')[0][:200]
+
+        if violated_directive or blocked_uri:
+            app.logger.info(
+                '[CSP Violation Report] directive=%s blocked=%s document=%s',
+                violated_directive, blocked_uri, document_uri
+            )
 
     return jsonify({'status': 'received'}), 200
 
