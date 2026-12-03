@@ -12,6 +12,7 @@
     <img src="https://img.shields.io/badge/PostgreSQL-Ready-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />
     <img src="https://img.shields.io/badge/Security-Strict_CSP-00f2fe?style=flat-square&logo=auth0&logoColor=black" alt="Strict CSP" />
     <a href="https://github.com/Yajat-Sharma/Runrush/actions/workflows/python-app.yml"><img src="https://github.com/Yajat-Sharma/Runrush/actions/workflows/python-app.yml/badge.svg?branch=main" alt="RunRush CI" /></a>
+    <a href="https://github.com/Yajat-Sharma/Runrush/actions/workflows/security.yml"><img src="https://github.com/Yajat-Sharma/Runrush/actions/workflows/security.yml/badge.svg?branch=main" alt="Security Scan" /></a>
   </p>
 </div>
 
@@ -59,9 +60,14 @@ From in-ear live audio split coaching and generative trail artwork to multi-runn
 
 ### 📊 Training Analytics & Gamification
 - **Training Load (ACWR):** Acute:Chronic Workload Ratio comparing your 7-day acute load to your 28-day chronic baseline, complete with injury prevention zone badges (Detraining / Sweet Spot / Caution / High Spike) and an 8-week interactive chart.
+- **AI Running Plan:** Goal-driven adaptive training plan generation with workout reconciliation against logged runs.
 - **Streaks, Badges & Ranks:** Distance-based runner ranks, streak tracking, weekly distance goals, and milestone achievement badges.
 - **Leaderboards & Community Feed:** Global and qualified leaderboards, runner following, run likes, and public runner profiles.
 - **Automated Monthly Digest:** Monthly performance summaries delivered via in-app reports and automated email digests.
+
+### 🆘 Safety Beacons
+- **Live Location Sharing:** Start a shareable live safety beacon during a run so trusted contacts can follow your position, pace, and status in real time via a link — no account required to view.
+- **Owner-Authenticated Telemetry:** Position pings, finish, and cancel actions are tied to the beacon owner's own session.
 
 ### 📱 PWA & Offline-First Architecture
 - **Installable PWA:** Add RunRush to Android (Chrome), iOS (Safari), or Desktop (Chrome/Edge) with native-like performance.
@@ -155,19 +161,19 @@ flowchart LR
 
 | Layer | Technology | Description |
 | :--- | :--- | :--- |
-| **Backend Framework** | Python 3.11+, Flask 3.1.3 | Core WSGI application, routing, and blueprints |
+| **Backend Framework** | Python 3.11+, Flask 3.1.3 | Core WSGI application and routing |
 | **Frontend** | HTML5, CSS3, Vanilla ES6+ JS, Bootstrap 5 | Reactive UI without heavy SPA runtime overhead |
 | **Design System** | Custom CSS Design Tokens | Dark radial card surfaces, cyan glowing accents (`#00f2fe`) |
 | **Mapping & GPS** | Leaflet 1.9.4 (Self-Hosted), Geolocation API | Live run trail tracking, split markers, route map review |
 | **Audio & Speech** | Web Speech API (Synthesis & Recognition) | Live Voice Coach audio split cues & Voice Quick Log |
 | **Offline & PWA** | IndexedDB, Web Storage, Service Worker (v9) | Offline-first run queuing and background sync engine |
 | **Data Visualization** | Chart.js 4.4.1 (Self-Hosted) | ACWR workload charts, pace distribution, activity heatmaps |
-| **Database** | PostgreSQL (Production), SQLite (Dev) | Relational data persistence with Yoyo migrations (001–016) |
+| **Database** | PostgreSQL (Production), SQLite (Dev) | Relational data persistence with incremental SQL migrations (001–018) |
 | **AI & LLM** | Google Gemini API (`google-genai`), Pillow | Rumi running coach companion & OCR screenshot import |
 | **Machine Learning** | scikit-learn, pandas, NumPy | Per-user `GradientBoostingRegressor` run distance predictions |
 | **Security & Headers** | Flask-Talisman, bcrypt, Flask-WTF, Flask-Limiter | Strict CSP with nonces, delegated actions, CSRF, and rate limiting |
 | **Notifications** | Web Push API (`pywebpush`), Service Worker Push | Browser background push notifications and invitations |
-| **Testing & CI** | pytest, GitHub Actions | 660+ unit, integration, concurrency, and security lint tests |
+| **Testing & CI** | pytest, GitHub Actions | 690+ unit, integration, concurrency, and security lint tests, plus a weekly Bandit/pip-audit/Gitleaks security scan |
 | **Deployment** | Gunicorn on Render | Production-ready WSGI container deployment |
 
 ---
@@ -177,15 +183,16 @@ flowchart LR
 ```text
 RunRush/
 ├── .github/workflows/          # GitHub Actions CI/CD workflows
-│   └── python-app.yml
-├── blueprints/                 # Modular Flask blueprints
-│   └── api/v1/
+│   ├── python-app.yml          # pytest on every push/PR
+│   ├── security.yml            # Bandit, pip-audit, Gitleaks (push/PR + weekly)
+│   ├── daily-streak.yml        # Scheduled streak maintenance
+│   └── monthly-summary-cron.yml
 ├── docs/                       # Project and operational documentation
 │   ├── archive/                # Historical audits and architectural investigations
 │   ├── deployment.md           # Render & PostgreSQL deployment guide
 │   ├── developer-guide.md      # Engineering standards and developer guide
 │   └── project-summary.md      # System overview and design rationale
-├── migrations/                 # Schema migrations (001 to 016)
+├── migrations/                 # Schema migrations (001 to 018)
 │   ├── 001_initial_schema.sql
 │   ├── 002_seed_badges_challenges.sql
 │   ├── 003_add_user_onboarding_fields.sql
@@ -202,6 +209,8 @@ RunRush/
 │   ├── 014_add_run_routes.sql
 │   ├── 015_add_friendly_challenges.sql
 │   ├── 016_add_group_challenges.sql
+│   ├── 017_add_goal_ai_plan.sql
+│   ├── 018_add_safety_beacons.sql
 │   └── README.md
 ├── models/                     # Data models
 │   └── user.py
@@ -217,9 +226,11 @@ RunRush/
 │   ├── goal_service.py
 │   ├── monthly_report_service.py
 │   ├── monthly_summary_delivery.py
+│   ├── pin_recovery_service.py         # Forgot-PIN reset code flow
 │   ├── push_service.py                # Web Push notification dispatcher
 │   ├── rumi_service.py                # Rumi AI running companion service
 │   ├── run_service.py
+│   ├── safety_beacon_service.py       # Live safety beacon tracking
 │   ├── social_service.py
 │   ├── training_load.py               # ACWR training load calculations
 │   └── weather_service.py
@@ -349,7 +360,7 @@ Open your browser and navigate to `http://localhost:5000`.
 
 ## 🧪 Testing & Quality Assurance
 
-RunRush maintains an extensive test suite of **660+ automated tests** verifying unit logic, database migrations, challenge concurrency, AI retrieval, and CSP template compliance.
+RunRush maintains an extensive test suite of **690+ automated tests** verifying unit logic, database migrations, challenge concurrency, AI retrieval, and CSP template compliance. Each test runs against an isolated in-memory SQLite database, so the full suite is safe to run locally with no setup beyond `requirements-dev.txt`.
 
 Run all tests with:
 ```bash

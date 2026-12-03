@@ -193,6 +193,34 @@ def test_beacon_ping_and_telemetry(client, test_user, second_user):
     assert hack_ping.status_code == 403
 
 
+def test_beacon_ping_and_finish_require_authentication(client, test_user):
+    """Tests that anonymous holders of a share token cannot ping or finish a beacon."""
+    client.post("/login", data={"username": test_user["username"], "pin": test_user["pin"]})
+    resp = client.post("/api/beacon/create", json={})
+    token = resp.get_json()["beacon"]["token"]
+
+    # Anonymous caller who only knows the shared token
+    client.get("/logout")
+
+    anon_ping = client.post(f"/api/beacon/{token}/ping", json={
+        "lat": 10.0,
+        "lng": 10.0
+    })
+    assert anon_ping.status_code == 401
+
+    anon_finish = client.post(f"/api/beacon/{token}/finish", json={
+        "distance_km": 1.0,
+        "elapsed_seconds": 60
+    })
+    assert anon_finish.status_code == 401
+
+    # Beacon must be untouched by the rejected requests
+    b = get_beacon_by_token(token)
+    assert b["status"] == "active"
+    assert b["current_lat"] is None
+    assert len(b["trail"]) == 0
+
+
 def test_public_html_live_view(client, test_user):
     """Tests the public /live/<token> and /beacon/<token> viewer pages."""
     client.post("/login", data={"username": test_user["username"], "pin": test_user["pin"]})

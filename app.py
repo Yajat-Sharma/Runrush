@@ -1810,36 +1810,6 @@ def resync_user_stats_command(apply_changes):
 # ----------------- ROUTES -----------------
 
 
-@app.route('/api/admin/clean-spam')
-def clean_spam():
-    conn = get_db()
-    spam_users = ['asdfgvbnm', 'Mihikaaaaa', 'Mike', 'fgbn 22345ty', 'Ateet', 'Palak']
-    
-    deleted_count = 0
-    for u in spam_users:
-        # Find user
-        cur = conn.execute('SELECT id FROM users WHERE username = ?', (u,))
-        row = cur.fetchone()
-        if row:
-            uid = row['id']
-            conn.execute('DELETE FROM runs WHERE user_id = ?', (uid,))
-            conn.execute('DELETE FROM users WHERE id = ?', (uid,))
-            deleted_count += 1
-            
-    conn.commit()
-    conn.close()
-    return f'Success! Deleted {deleted_count} spam users.'
-
-
-@app.route('/testlogin')
-def testlogin():
-    from flask import session, redirect, url_for
-    session['user_id'] = 3
-    session['username'] = 'Himanshu'
-    session['display_name'] = 'Himanshu'
-    session['google_id'] = 'mocked'
-    return redirect(url_for('index'))
-
 @app.route("/")
 @app.route("/landing")
 def home_redirect():
@@ -3709,7 +3679,6 @@ def api_monthly_progress():
     })
 
 @app.route("/api/monthly-goals", methods=["POST"])
-@csrf.exempt
 def api_set_monthly_goal():
     if not require_login():
         return jsonify({"error": "Unauthorized"}), 401
@@ -9795,8 +9764,11 @@ def api_beacon_active():
 
 @app.route("/api/beacon/<token>/ping", methods=["POST"])
 @csrf.exempt
+@limiter.limit("120/minute")
 def api_beacon_ping(token):
-    user = get_current_user() if require_login() else None
+    if not require_login():
+        return jsonify({"error": "Unauthorized"}), 401
+    user = get_current_user()
     data = request.get_json(silent=True) or {}
 
     lat = data.get("lat")
@@ -9807,7 +9779,7 @@ def api_beacon_ping(token):
     try:
         res = record_beacon_ping(
             token,
-            user_id=user["id"] if user else None,
+            user_id=user["id"],
             lat=lat,
             lng=lng,
             accuracy=data.get("accuracy"),
@@ -9830,13 +9802,16 @@ def api_beacon_ping(token):
 
 @app.route("/api/beacon/<token>/finish", methods=["POST"])
 @csrf.exempt
+@limiter.limit("30/minute")
 def api_beacon_finish(token):
-    user = get_current_user() if require_login() else None
+    if not require_login():
+        return jsonify({"error": "Unauthorized"}), 401
+    user = get_current_user()
     data = request.get_json(silent=True) or {}
     try:
         res = finish_beacon(
             token,
-            user_id=user["id"] if user else None,
+            user_id=user["id"],
             distance_km=data.get("distance_km"),
             elapsed_seconds=data.get("elapsed_seconds")
         )

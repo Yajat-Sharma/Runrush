@@ -45,6 +45,25 @@ function getOrCreateElement(id) {
 
 const documentStub = {
   getElementById: (id) => getOrCreateElement(id),
+  createElement: (tag) => {
+    // Minimal stand-in for the browser's textContent -> innerHTML escaping
+    // round-trip, which static/js/challenges.js's escapeHtml() relies on.
+    const el = { _text: '', _html: '' };
+    Object.defineProperty(el, 'textContent', {
+      get() { return el._text; },
+      set(v) {
+        el._text = v;
+        el._html = String(v)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+    });
+    Object.defineProperty(el, 'innerHTML', { get() { return el._html; } });
+    return el;
+  },
   querySelector: (sel) => {
     if (sel.includes('meta[name="csrf-token"]')) {
       if (!elements['meta-csrf']) {

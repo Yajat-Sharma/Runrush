@@ -61,13 +61,17 @@ if USE_PG:
     except Exception as e:
         print(f"[RunRush DB] Primary connection pool attempt failed: {e}")
         pg_pool = None
-        # DNS fallback for ISPs (such as JioFiber) blocking .tech or Neon domains
+        # DNS fallback for ISPs (such as JioFiber) blocking .tech or Neon domains:
+        # resolve the host ourselves via DNS-over-HTTPS and connect by IP.
+        # There is deliberately no hardcoded fallback IP here — if neither
+        # DoH provider resolves the host, we fail closed (pg_pool stays None)
+        # rather than silently connecting to a guessed, possibly stale/wrong IP.
         if "could not translate host name" in str(e).lower() or "name or service not known" in str(e).lower() or "unknown host" in str(e).lower():
             try:
                 import json
                 import urllib.request
                 host = DATABASE_URL.split('@')[1].split('/')[0].split(':')[0]
-                resolved_ip = "3.141.122.14"
+                resolved_ip = None
                 for dns_url in [
                     f"https://dns.google/resolve?name={host}&type=A",
                     f"https://cloudflare-dns.com/dns-query?name={host}&type=A"
@@ -80,11 +84,14 @@ if USE_PG:
                                 if ans.get("type") == 1 and ans.get("data"):
                                     resolved_ip = ans["data"]
                                     break
-                        if resolved_ip != "3.141.122.14":
+                        if resolved_ip:
                             break
                     except Exception:
                         pass
-                
+
+                if not resolved_ip:
+                    raise RuntimeError(f"DoH DNS fallback could not resolve host '{host}' via Google or Cloudflare")
+
                 endpoint = host.split('.')[0]
                 fallback_url = DATABASE_URL.replace(f"@{host}", f"@{resolved_ip}")
                 sep = "&" if "?" in fallback_url else "?"

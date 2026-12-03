@@ -91,6 +91,13 @@ function formatFriendlyDateRange(startStr, endStr, isDaily) {
   return `${startStr} to ${endStr}`;
 }
 
+function escapeHtml(text) {
+  if (!text) return "";
+  const div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
+}
+
 function getCsrfToken() {
   const meta = document.querySelector('meta[name="csrf-token"]');
   const metaToken = meta ? (typeof meta.getAttribute === 'function' ? meta.getAttribute('content') : meta.content) : '';
@@ -883,7 +890,7 @@ async function openChallengeProgress(challengeId) {
 
   } catch (err) {
     if (bodyEl) {
-      bodyEl.innerHTML = `<div class="text-danger small py-4 text-center">${err.message}</div>`;
+      bodyEl.innerHTML = `<div class="text-danger small py-4 text-center">${escapeHtml(err.message)}</div>`;
     }
   }
 }
@@ -1581,7 +1588,7 @@ async function viewChallengeDetails(challengeId) {
 
   } catch (err) {
     if (bodyEl) {
-      bodyEl.innerHTML = `<div class="text-danger small py-3">${err.message}</div>`;
+      bodyEl.innerHTML = `<div class="text-danger small py-3">${escapeHtml(err.message)}</div>`;
     }
   }
 }
@@ -2019,7 +2026,7 @@ function setBuilderMode(mode) {
       nameHeader.textContent = opp ? (opp.display_name || opp.username) : 'Runner';
     }
     if (modalTitle) {
-      modalTitle.innerHTML = `Challenge <span id="cbOpponentNameHeader" style="color: var(--accent);">${opp ? (opp.display_name || opp.username) : 'Runner'}</span>`;
+      modalTitle.innerHTML = `Challenge <span id="cbOpponentNameHeader" style="color: var(--accent);">${escapeHtml(opp ? (opp.display_name || opp.username) : 'Runner')}</span>`;
     }
   } else {
     // If switching to GROUP, make sure previously chosen opponent is included in selected list

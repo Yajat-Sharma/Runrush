@@ -234,7 +234,7 @@ def record_beacon_ping(token, user_id=None, lat=None, lng=None, accuracy=None,
         if not row:
             raise KeyError("Beacon not found")
 
-        if user_id is not None and row["user_id"] != user_id:
+        if row["user_id"] != user_id:
             raise PermissionError("Unauthorized to update this beacon")
 
         if row["status"] in ("finished", "expired"):
@@ -335,7 +335,7 @@ def finish_beacon(token, user_id=None, distance_km=None, elapsed_seconds=None):
         if not row:
             raise KeyError("Beacon not found")
 
-        if user_id is not None and row["user_id"] != user_id:
+        if row["user_id"] != user_id:
             raise PermissionError("Unauthorized to finish this beacon")
 
         now_str = _utcnow_iso()
@@ -385,7 +385,7 @@ def cancel_beacon(token, user_id=None):
         if not row:
             raise KeyError("Beacon not found")
 
-        if user_id is not None and row["user_id"] != user_id:
+        if row["user_id"] != user_id:
             raise PermissionError("Unauthorized to cancel this beacon")
 
         now_str = _utcnow_iso()
