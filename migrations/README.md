@@ -57,3 +57,4 @@ These small helpers apply the corresponding SQL file directly to the database co
 - `010_add_web_push_subscriptions.sql` creates the user-owned Web Push subscription table. Apply it before enabling push notifications in production.
 - `011_add_monthly_report_views.sql` stores per-user viewed/dismissed state for the monthly report popup.
 - `012_add_monthly_report_preferences.sql` stores the persistent per-user monthly report popup opt-out.
+- `python scripts/apply_migration_019.py` adds the `runs.verification_status` column (`IF NOT EXISTS`, safe to rerun). Required before `/add` and the other run-logging routes will work — without it every insert into `runs` fails with `UndefinedColumn` and is silently swallowed by the route's error handler.

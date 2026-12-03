@@ -343,34 +343,35 @@ body.landing-body {
 
 .dot-btn {
   position: relative;
-  width: 8px;
-  height: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
   border-radius: var(--radius-full);
-  background: var(--border-strong);
+  background: transparent;
   border: none;
   padding: 0;
   cursor: pointer;
-  transition: width 0.3s var(--ease-out), background-color 0.3s var(--ease-standard);
   -webkit-tap-highlight-color: transparent;
 }
 
 .dot-btn::after {
   content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 36px;
-  height: 36px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  transition: width 0.3s var(--ease-out), background-color 0.3s var(--ease-standard);
 }
 
 .dot-btn:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
-.dot-btn[aria-current="step"],
-.dot-btn.active {
+.dot-btn[aria-current="step"]::after,
+.dot-btn.active::after {
   width: 28px;
   background: var(--accent);
 }
@@ -532,7 +533,7 @@ body.landing-body {
     transition: none !important;
   }
 
-  .dot-btn {
+  .dot-btn::after {
     transition: none !important;
   }
 
