@@ -24,6 +24,7 @@ def auth_client(client):
     """Create an authenticated test client with a fresh user."""
     client.post('/register', data={'username': 'insight_tester', 'pin': '1234'})
     client.post('/login', data={'username': 'insight_tester', 'pin': '1234'})
+    client.post('/onboarding', data={'display_name': 'insight_tester', 'profile_emoji': '🏃🏻'})
     return client
 
 

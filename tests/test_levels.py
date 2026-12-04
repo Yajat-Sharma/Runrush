@@ -14,6 +14,7 @@ def login_as(client, username, pin='1234'):
     client.get('/logout')
     client.post('/register', data={'username': username, 'pin': pin})
     client.post('/login', data={'username': username, 'pin': pin})
+    client.post('/onboarding', data={'display_name': username, 'profile_emoji': '🏃🏻'})
 
 
 def log_run(client, distance, time_min):

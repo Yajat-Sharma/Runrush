@@ -284,6 +284,7 @@ class TestChallengesAPI:
         with flask_app.test_client() as c:
             c.post("/register", data={"username": "api_ch_user", "pin": "1234"})
             c.post("/login", data={"username": "api_ch_user", "pin": "1234"})
+            c.post("/onboarding", data={"display_name": "api_ch_user", "profile_emoji": "🏃🏻"})
             resp = c.get("/api/challenges")
             assert resp.status_code == 200
             data = resp.get_json()

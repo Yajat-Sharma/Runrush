@@ -68,18 +68,26 @@ def runner(app):
 
 @pytest.fixture
 def auth_client(client):
-    """Create an authenticated test client."""
+    """Create an authenticated, fully onboarded test client."""
     # Register and login a test user
     client.post('/register', data={
         'username': 'testuser',
         'pin': '1234'
     })
-    
+
     client.post('/login', data={
         'username': 'testuser',
         'pin': '1234'
     })
-    
+
+    # Complete onboarding so the pending_onboarding session gate (set on
+    # fresh registration) doesn't redirect every other request this client
+    # makes in tests that aren't themselves testing the onboarding flow.
+    client.post('/onboarding', data={
+        'display_name': 'Test User',
+        'profile_emoji': '🏃🏻',
+    })
+
     return client
 
 

@@ -12,8 +12,12 @@ def setup_db(app, client):
         conn.commit()
         
         client.post('/register', data={'username': 'user1', 'pin': '1234'})
+        client.post('/onboarding', data={'display_name': 'user1', 'profile_emoji': '🏃🏻'})
+        client.post('/logout')
         client.post('/register', data={'username': 'user2', 'pin': '1234'})
-        
+        client.post('/onboarding', data={'display_name': 'user2', 'profile_emoji': '🏃🏻'})
+        client.post('/logout')
+
         user1 = conn.execute("SELECT id FROM users WHERE username = 'user1'").fetchone()['id']
         user2 = conn.execute("SELECT id FROM users WHERE username = 'user2'").fetchone()['id']
         

@@ -24,6 +24,8 @@ def login_as(client, username, pin='1234'):
         "primary_goal = 'fitness' WHERE username = ?", (username, username))
     conn.commit()
     conn.close()
+    with client.session_transaction() as sess:
+        sess.pop('pending_onboarding', None)
 
 
 def log_run(client, distance, time_min):

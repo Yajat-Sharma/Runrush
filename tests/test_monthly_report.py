@@ -10,6 +10,7 @@ from services.monthly_report_service import build_monthly_report
 
 def _user(client, username):
     client.post("/register", data={"username": username, "pin": "1234"})
+    client.post("/onboarding", data={"display_name": username, "profile_emoji": "🏃🏻"})
     with client.application.app_context():
         return get_db().execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()["id"]
 

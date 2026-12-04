@@ -19,6 +19,7 @@ def setup_user(app, client):
         conn.commit()
 
         client.post('/register', data={'username': 'eu1', 'pin': '1234'})
+        client.post('/onboarding', data={'display_name': 'eu1', 'profile_emoji': '🏃🏻'})
         uid = conn.execute("SELECT id FROM users WHERE username = 'eu1'").fetchone()['id']
         conn.execute("UPDATE users SET email = 'eu1@example.com', email_monthly_summary = 1 WHERE id = ?", (uid,))
         conn.execute(
@@ -80,6 +81,7 @@ def test_admin_session_auth_succeeds(client, app, setup_user, no_op_send, monkey
         conn.execute("DELETE FROM users WHERE username = 'mm_admin'")
         conn.commit()
     client.post('/register', data={'username': 'mm_admin', 'pin': '9999'})
+    client.post('/onboarding', data={'display_name': 'mm_admin', 'profile_emoji': '🏃🏻'})
     with app.app_context():
         conn = get_db()
         conn.execute("UPDATE users SET role = 'admin' WHERE username = 'mm_admin'")
@@ -117,6 +119,7 @@ def test_non_admin_session_is_forbidden(client, app, setup_user, no_op_send, mon
         conn.commit()
     client.post('/register', data={'username': 'mm_plain', 'pin': '9999'})
     client.post('/login', data={'username': 'mm_plain', 'pin': '9999'})
+    client.post('/onboarding', data={'display_name': 'mm_plain', 'profile_emoji': '🏃🏻'})
 
     res = client.post('/api/trigger-monthly-emails', json={"year": 2026, "month": 5})
     assert res.status_code == 403
@@ -191,6 +194,7 @@ def test_settings_email_form_persists_monthly_opt_in(app, client):
         conn.commit()
     client.post('/register', data={'username': 'settings_u', 'pin': '1234'})
     client.post('/login', data={'username': 'settings_u', 'pin': '1234'})
+    client.post('/onboarding', data={'display_name': 'settings_u', 'profile_emoji': '🏃🏻'})
 
     res = client.post('/settings/email', data={
         'email': 'settings_u@example.com',
@@ -220,6 +224,7 @@ def test_settings_email_form_unchecking_monthly_box_opts_out(app, client):
         conn.commit()
     client.post('/register', data={'username': 'settings_u2', 'pin': '1234'})
     client.post('/login', data={'username': 'settings_u2', 'pin': '1234'})
+    client.post('/onboarding', data={'display_name': 'settings_u2', 'profile_emoji': '🏃🏻'})
 
     # Submit WITHOUT email_monthly_summary in the form -> unchecked checkbox -> opt out (0)
     client.post('/settings/email', data={

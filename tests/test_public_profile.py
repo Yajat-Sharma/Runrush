@@ -15,6 +15,7 @@ from db import get_db
 def register_and_login(client, username='alice', pin='1234'):
     client.post('/register', data={'username': username, 'pin': pin})
     client.post('/login',    data={'username': username, 'pin': pin})
+    client.post('/onboarding', data={'display_name': username, 'profile_emoji': '🏃🏻'})
 
 
 def make_minimal_png():

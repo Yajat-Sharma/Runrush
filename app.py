@@ -1429,6 +1429,13 @@ def check_pin_setup():
             if user and not user['pin']:
                 return redirect(url_for('set_pin'))
 
+        # A freshly-registered account (manual or Google) must finish /onboarding
+        # before reaching any other page. The flag is set only at the moment of
+        # registration, so existing users' sessions are never affected by this.
+        onboarding_exempt = allowed_endpoints + ['onboarding', 'register', 'login']
+        if session.get("pending_onboarding") and request.endpoint not in onboarding_exempt:
+            return redirect(url_for('onboarding'))
+
 
 
 def is_onboarding_complete(user):
@@ -5811,6 +5818,7 @@ def register():
 
         session["user_id"] = user["id"]
         session["username"] = username
+        session["pending_onboarding"] = True
         return redirect(url_for("onboarding"))
 
     return render_template("register.html", show_db_notice=date.today() < ANNOUNCEMENT_EXPIRES)
@@ -5901,6 +5909,7 @@ def onboarding():
     conn.commit()
     conn.close()
 
+    session.pop("pending_onboarding", None)
     return redirect(url_for("index", tour="1"))
 
 @app.route("/dev-login", methods=["POST"])
@@ -6185,9 +6194,10 @@ def google_auth():
         session["user_id"] = new_user["id"]
         session["username"] = username
         session["just_logged_in"] = True
+        session["pending_onboarding"] = True
         log_activity(new_user["id"], "REGISTER", "User registered via Google")
         conn.close()
-        
+
         return redirect(url_for("set_pin"))
         
     except IntegrityError:
