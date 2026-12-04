@@ -6029,8 +6029,21 @@ def login():
             log_activity(user["id"], "LOGIN", "User logged in")
         except Exception:
             pass # Non-critical if fails
-        
-        
+
+        # An existing account that never finished onboarding (e.g. abandoned
+        # it after registering) must still finish it before using the app.
+        # Deliberately not is_onboarding_complete() here: that also requires
+        # experience/primary_goal, which the onboarding form itself treats
+        # as optional, so using it would re-prompt an already-onboarded user
+        # forever. display_name + profile_emoji is exactly what the
+        # onboarding POST enforces before it clears this same gate.
+        # Setting the session flag (not just a one-time redirect) means the
+        # gate holds even if the user navigates straight to another URL
+        # instead of following this redirect.
+        if not (user["display_name"] and user["profile_emoji"]):
+            session["pending_onboarding"] = True
+            return redirect(url_for("onboarding"))
+
         return redirect(url_for("index"))
 
     return render_template("login.html", show_db_notice=date.today() < ANNOUNCEMENT_EXPIRES)

@@ -14,8 +14,8 @@ def auth_client(client, app):
         conn = get_db()
         hashed_pin = bcrypt.generate_password_hash("123456")
         conn.execute(
-            "INSERT INTO users (username, pin, failed_login_attempts) VALUES (?, ?, ?)",
-            ("testuser", hashed_pin, 0)
+            "INSERT INTO users (username, pin, failed_login_attempts, display_name) VALUES (?, ?, ?, ?)",
+            ("testuser", hashed_pin, 0, "testuser")
         )
         conn.commit()
     return client

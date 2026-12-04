@@ -107,7 +107,7 @@ def test_gps_route_data_integrity_preserved(client, app):
     with app.app_context():
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
-        conn.execute("INSERT OR IGNORE INTO users (username, pin) VALUES ('integrityRunner', ?)", (hashed_pin,))
+        conn.execute("INSERT OR IGNORE INTO users (username, pin, display_name) VALUES ('integrityRunner', ?, 'integrityRunner')", (hashed_pin,))
         user_row = conn.execute("SELECT id FROM users WHERE username='integrityRunner'").fetchone()
         user_id = user_row['id']
 

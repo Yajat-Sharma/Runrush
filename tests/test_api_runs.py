@@ -14,7 +14,7 @@ def test_api_runs_data_isolation(client, app):
         from app import get_db
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
-        conn.execute("INSERT INTO users (username, pin) VALUES ('userA', ?), ('userB', ?)", (hashed_pin, hashed_pin))
+        conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('userA', ?, 'userA'), ('userB', ?, 'userB')", (hashed_pin, hashed_pin))
         user_a = conn.execute("SELECT id FROM users WHERE username='userA'").fetchone()['id']
         user_b = conn.execute("SELECT id FROM users WHERE username='userB'").fetchone()['id']
         conn.execute("INSERT INTO runs (user_id, distance_km, time_min, pace, calories, date) VALUES (?, 5, 30, 6, 300, '2026-09-01')", (user_a,))
@@ -34,7 +34,7 @@ def test_api_runs_pagination(client, app):
         from app import get_db
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
-        conn.execute("INSERT INTO users (username, pin) VALUES ('userC', ?)", (hashed_pin,))
+        conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('userC', ?, 'userC')", (hashed_pin,))
         user_c = conn.execute("SELECT id FROM users WHERE username='userC'").fetchone()['id']
         for i in range(35):
             date_str = (datetime(2026, 9, 1) + timedelta(days=i)).strftime('%Y-%m-%d')
@@ -70,7 +70,7 @@ def test_api_runs_invalid_params(client, app):
         from app import get_db
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
-        conn.execute("INSERT INTO users (username, pin) VALUES ('userD', ?)", (hashed_pin,))
+        conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('userD', ?, 'userD')", (hashed_pin,))
         conn.commit()
     
     client.post('/login', data={'username': 'userD', 'pin': '1234'})
@@ -87,7 +87,7 @@ def test_api_runs_filter_sort(client, app):
         from app import get_db
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
-        conn.execute("INSERT INTO users (username, pin) VALUES ('userE', ?)", (hashed_pin,))
+        conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('userE', ?, 'userE')", (hashed_pin,))
         user_e = conn.execute("SELECT id FROM users WHERE username='userE'").fetchone()['id']
         
         conn.execute("INSERT INTO runs (user_id, distance_km, time_min, pace, calories, date) VALUES (?, 10, 60, 6, 600, '2026-09-01')", (user_e,))
@@ -110,7 +110,7 @@ def test_api_runs_can_retrieve_all(client, app):
         from app import get_db
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
-        conn.execute("INSERT INTO users (username, pin) VALUES ('userF', ?)", (hashed_pin,))
+        conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('userF', ?, 'userF')", (hashed_pin,))
         user_f = conn.execute("SELECT id FROM users WHERE username='userF'").fetchone()['id']
         for i in range(100):
             conn.execute("INSERT INTO runs (user_id, distance_km, time_min, pace, calories, date) VALUES (?, 5, 30, 6, 300, '2026-09-01')", (user_f,))

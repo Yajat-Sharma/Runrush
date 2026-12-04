@@ -222,3 +222,49 @@ class TestAuthRoutes:
 
         assert response.status_code == 200
         assert b'Invalid username or PIN' in response.data
+
+    def test_login_redirects_existing_user_with_unfinished_onboarding(self, app, client):
+        """
+        An existing account that never finished /onboarding (e.g. abandoned it
+        right after registering, then came back later to log in) must be sent
+        back to /onboarding, not straight into the dashboard.
+        """
+        from db import get_db
+        with app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO users (username, pin) VALUES (?, ?)",
+                ("never_onboarded", User.hash_pin('1234')),
+            )
+            conn.commit()
+            conn.close()
+
+        response = client.post('/login', data={
+            'username': 'never_onboarded',
+            'pin': '1234'
+        })
+
+        assert response.status_code == 302
+        assert response.headers['Location'].endswith('/onboarding')
+
+        # And it stays gated on the next request too, not just the one redirect.
+        dashboard = client.get('/dashboard')
+        assert dashboard.status_code == 302
+        assert dashboard.headers['Location'].endswith('/onboarding')
+
+    def test_login_does_not_regate_an_already_onboarded_user(self, app, client):
+        """An existing user who already completed onboarding logs straight in."""
+        client.post('/register', data={'username': 'already_onboarded', 'pin': '1234'})
+        client.post('/onboarding', data={
+            'display_name': 'Already Onboarded',
+            'profile_emoji': '🏃🏻',
+        })
+        client.post('/logout')
+
+        response = client.post('/login', data={
+            'username': 'already_onboarded',
+            'pin': '1234'
+        })
+
+        assert response.status_code == 302
+        assert response.headers['Location'].endswith('/dashboard')

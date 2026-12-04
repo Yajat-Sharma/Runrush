@@ -15,7 +15,7 @@ def test_save_and_get_run_route(client, app):
     with app.app_context():
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
-        conn.execute("INSERT INTO users (username, pin) VALUES ('routeRunner', ?)", (hashed_pin,))
+        conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('routeRunner', ?, 'routeRunner')", (hashed_pin,))
         user_id = conn.execute("SELECT id FROM users WHERE username='routeRunner'").fetchone()['id']
         conn.execute(
             "INSERT INTO runs (user_id, distance_km, time_min, pace, calories, date) VALUES (?, 5.0, 30.0, 6.0, 300, '2026-09-01')",
@@ -52,7 +52,7 @@ def test_route_isolation_between_users(client, app):
     with app.app_context():
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
-        conn.execute("INSERT INTO users (username, pin) VALUES ('runnerA', ?), ('runnerB', ?)", (hashed_pin, hashed_pin))
+        conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('runnerA', ?, 'runnerA'), ('runnerB', ?, 'runnerB')", (hashed_pin, hashed_pin))
         user_a = conn.execute("SELECT id FROM users WHERE username='runnerA'").fetchone()['id']
         user_b = conn.execute("SELECT id FROM users WHERE username='runnerB'").fetchone()['id']
         conn.execute(
@@ -77,7 +77,7 @@ def test_add_run_saves_route_json_directly(client, app):
     with app.app_context():
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
-        conn.execute("INSERT INTO users (username, pin) VALUES ('autoRouteRunner', ?)", (hashed_pin,))
+        conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('autoRouteRunner', ?, 'autoRouteRunner')", (hashed_pin,))
         conn.commit()
 
     client.post('/login', data={'username': 'autoRouteRunner', 'pin': '1234'})

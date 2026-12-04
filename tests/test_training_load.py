@@ -239,7 +239,7 @@ def test_training_load_data_isolation(client, app):
         from models.user import User
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
-        conn.execute("INSERT INTO users (username, pin) VALUES ('userA', ?), ('userB', ?)", (hashed_pin, hashed_pin))
+        conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('userA', ?, 'userA'), ('userB', ?, 'userB')", (hashed_pin, hashed_pin))
         user_a = conn.execute("SELECT id FROM users WHERE username='userA'").fetchone()['id']
         user_b = conn.execute("SELECT id FROM users WHERE username='userB'").fetchone()['id']
         # User B has a run, user A has none
