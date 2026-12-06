@@ -2108,10 +2108,23 @@
         redirect: 'follow'
       });
 
-      // Extract run ID from redirect URL query param `open`
+      // Extract run ID from redirect URL query param `open`. /add only ever
+      // redirects with `?open=<id>` when the run actually saved; every
+      // validation failure (bad pace, future date, zero distance, etc.)
+      // flashes a message and redirects back with no `open` param. A missing
+      // runId here means the run was rejected server-side and never saved —
+      // treat it as a failure instead of claiming success, otherwise the
+      // runner sees "Run saved!" for a run that silently never made it in.
       const finalUrl = addResp.url || '';
       const openMatch = finalUrl.match(/[?&]open=(\d+)/);
       const runId = openMatch ? parseInt(openMatch[1]) : null;
+
+      if (!addResp.ok || !runId) {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk me-2"></i>Save Run to Log';
+        alert("Your run couldn't be saved — the distance, pace or date was rejected. Check the values below and try again.");
+        return;
+      }
 
       // 2. Also ensure route endpoint is synced
       if (runId && routePoints.length > 1) {

@@ -41,7 +41,15 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=365)
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config['SESSION_COOKIE_SECURE'] = True
+# Secure cookies are only ever sent back by the browser over HTTPS (localhost
+# is exempted as a "secure context", but a phone reached over plain HTTP via
+# a LAN IP like http://192.168.x.x is not). Forcing this True unconditionally
+# meant the session cookie set on /login was silently dropped by the browser
+# on every later request when testing over plain HTTP from another device —
+# login appeared to work once, then every subsequent request looked logged
+# out, and a POST to /add from such a session never reached a logged-in user.
+# Only require Secure outside explicit local development.
+app.config['SESSION_COOKIE_SECURE'] = os.environ.get("FLASK_ENV") != "development"
 app.config['WTF_CSRF_TIME_LIMIT'] = None  # No expiration for CSRF tokens; tied to session lifetime
 
 # Content Security Policy (Report-Only) inventory
@@ -1426,7 +1434,20 @@ def check_pin_setup():
             conn = get_db()
             user = conn.execute("SELECT pin FROM users WHERE id = ?", (session["user_id"],)).fetchone()
             conn.close()
-            if user and not user['pin']:
+            if not user:
+                # The session's user_id no longer exists (account deleted —
+                # self-service /delete-account, admin removal, or a stale
+                # dev/test session). Every route assumes get_current_user()
+                # returns a real row once require_login() is true; routes
+                # that skip the `if not user` guard (api/notifications,
+                # api/beacon/active, settings/safety, ...) crashed with
+                # "'NoneType' object is not subscriptable". Clearing the
+                # session here makes require_login() correctly report "not
+                # logged in" for the rest of this request, so each route's
+                # own existing not-logged-in handling (JSON 401 vs redirect)
+                # runs normally instead of 500ing.
+                session.clear()
+            elif not user['pin']:
                 return redirect(url_for('set_pin'))
 
         # A freshly-registered account (manual or Google) must finish /onboarding
