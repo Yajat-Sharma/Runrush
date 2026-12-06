@@ -920,6 +920,63 @@
       color: var(--text-secondary) !important;
     }
 
+    /* ── LOG RUN MODAL (modernized) ── */
+    .rr-modal-header-icon {
+      width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--accent-soft); color: var(--cyan-accent); font-size: 1rem;
+    }
+    .rr-modal-eyebrow { font-size: 0.78rem; color: var(--text-secondary); font-weight: 500; }
+
+    .rr-field-icon {
+      width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.74rem; background: var(--accent-soft); color: var(--cyan-accent);
+    }
+    .rr-field-icon.rr-ic-lime     { background: rgba(176,255,79,0.15); color: #8fd63f; }
+    .rr-field-icon.rr-ic-purple   { background: rgba(180,100,255,0.15); color: #a855f7; }
+    .rr-field-icon.rr-ic-amber    { background: rgba(255,180,0,0.15); color: #e6a100; }
+    .rr-field-icon.rr-ic-muted    { background: var(--border-subtle); color: var(--text-tertiary); }
+    .rr-field-row { margin-bottom: 1.1rem; }
+    .rr-field-row .form-label { margin-bottom: 0.55rem; }
+
+    .rr-run-type-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .rr-run-type-group .run-type-badge {
+      padding: 0.42rem 0.95rem; font-size: 0.78rem; border-radius: 999px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .rr-run-type-group .run-type-badge:active { transform: scale(0.96); }
+    .rr-run-type-group .run-type-badge:has(input:checked) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      border-width: 1.5px;
+    }
+
+    .rr-duration-row { display: flex; gap: 0.6rem; align-items: stretch; }
+    .rr-duration-row .rr-minutes-col { flex: 1 1 55%; }
+    .rr-pace-tile {
+      flex: 1 1 45%; border-radius: 12px; padding: 0.5rem 0.75rem;
+      background: radial-gradient(ellipse 100% 100% at 0% 0%, var(--accent-soft) 0%, transparent 70%), var(--bg-input);
+      border: 1px solid var(--border-color);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .rr-pace-tile small { font-size: 0.68rem; letter-spacing: 0.03em; }
+
+    .rr-privacy-card {
+      display: flex; align-items: flex-start; gap: 0.7rem;
+      padding: 0.85rem 0.9rem; border-radius: 14px;
+      background: var(--bg-input); border: 1px solid var(--border-color);
+    }
+    .rr-privacy-card .rr-field-icon { margin-top: 0.1rem; }
+    .rr-privacy-card .form-check-input {
+      width: 2.6em; height: 1.4em; cursor: pointer; flex-shrink: 0;
+    }
+
+    #addRunModal .modal-footer .btn-glass { min-width: 92px; }
+    #addRunModal .modal-footer .btn-warning {
+      flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+    }
+
     /* ── Table text (override Bootstrap's text-light / table-dark conflicts) ── */
     #runsTable td,
     #runsTable strong {
@@ -4480,16 +4537,22 @@
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass text-light">
           <div class="modal-header border-secondary">
-            <h5 class="modal-title">Log Your Run</h5>
+            <div class="d-flex align-items-center gap-2">
+              <span class="rr-modal-header-icon"><i class="fas fa-route"></i></span>
+              <div>
+                <h5 class="modal-title mb-0">Log Your Run</h5>
+                <div class="rr-modal-eyebrow">Add today's effort to your log</div>
+              </div>
+            </div>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
           </div>
 
           <form action="/add" method="post" id="addRunForm">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="modal-body">
-              <div class="mb-3">
+              <div class="rr-field-row">
                 <label class="form-label d-flex align-items-center gap-2">
-                  <span style="font-size: 1.2rem;">📅</span>
+                  <span class="rr-field-icon"><i class="fas fa-calendar-day"></i></span>
                   <span>When did you run?</span>
                 </label>
                 <input type="date" name="date" id="dateInput" class="form-control" max="{{ today }}" required>
@@ -4498,9 +4561,9 @@
                 </div>
               </div>
 
-              <div class="mb-3">
+              <div class="rr-field-row">
                 <label class="form-label d-flex align-items-center gap-2">
-                  <span style="font-size: 1.2rem;">📍</span>
+                  <span class="rr-field-icon rr-ic-lime"><i class="fas fa-location-dot"></i></span>
                   <span>Distance (km)</span>
                 </label>
                 <div class="input-group">
@@ -4512,12 +4575,12 @@
               </div>
 
               <!-- RUN TYPE -->
-              <div class="mb-3">
+              <div class="rr-field-row">
                 <label class="form-label d-flex align-items-center gap-2">
-                  <span style="font-size: 1.2rem;">🏷️</span>
+                  <span class="rr-field-icon rr-ic-purple"><i class="fas fa-tag"></i></span>
                   <span>Run Type</span>
                 </label>
-                <div class="d-flex flex-wrap gap-2" id="runTypeSelector">
+                <div class="rr-run-type-group" id="runTypeSelector">
                   <label class="run-type-badge rt-easy" style="cursor:pointer;">
                     <input type="radio" name="run_type" value="easy" checked style="display:none;"> Easy
                   </label>
@@ -4538,24 +4601,22 @@
               </div>
 
               <!-- LIVE STOPWATCH -->
-              <div class="mb-3">
+              <div class="rr-field-row">
                 <label class="form-label d-flex align-items-center gap-2">
-                  <span style="font-size: 1.2rem;">⏱</span>
+                  <span class="rr-field-icon"><i class="fas fa-stopwatch"></i></span>
                   <span>Duration</span>
-                  <button type="button" class="btn btn-sm btn-glass btn-primary-soft ms-auto" id="swToggleBtn" data-action="toggleStopwatch">
-                    ▶ Start Timer
+                  <button type="button" class="btn btn-sm btn-glass btn-primary-soft ms-auto d-flex align-items-center gap-1" id="swToggleBtn" data-action="toggleStopwatch">
+                    <i class="fas fa-play"></i> <span>Start Timer</span>
                   </button>
                 </label>
-                <div class="row g-2 align-items-center">
-                  <div class="col-6">
+                <div class="rr-duration-row">
+                  <div class="rr-minutes-col">
                     <input type="number" id="minutes" name="time" class="form-control" placeholder="30" min="0.1" step="any" required>
                     <small class="text-muted">minutes</small>
                   </div>
-                  <div class="col-6">
-                    <div class="glass p-2 text-center">
-                      <small class="text-muted d-block">Pace</small>
-                      <div class="h5 mb-0" id="paceDisplay">--:-- min/km</div>
-                    </div>
+                  <div class="rr-pace-tile">
+                    <small class="text-muted d-block">Pace</small>
+                    <div class="h5 mb-0" id="paceDisplay">--:-- min/km</div>
                   </div>
                 </div>
                 <!-- Stopwatch display -->
@@ -4565,25 +4626,29 @@
                 </div>
               </div>
 
-              <div class="mb-2">
+              <div class="rr-field-row mb-2">
                 <label class="form-label d-flex align-items-center gap-2">
-                  <span style="font-size: 1.2rem;">📝</span>
+                  <span class="rr-field-icon rr-ic-muted"><i class="fas fa-pen"></i></span>
                   <span>Notes (optional)</span>
                 </label>
-                <textarea name="notes" class="form-control"
+                <textarea name="notes" class="form-control" rows="2"
                   placeholder="How did it feel? Weather, mood, etc."></textarea>
               </div>
 
-              <div class="mb-3">
-                <div class="form-check form-switch">
-                  <input type="hidden" name="privacy_submitted" value="1">
-                  <input class="form-check-input" type="checkbox" name="is_private" id="isPrivateInput" value="1" checked>
-                  <label class="form-check-label d-flex align-items-center gap-1" for="isPrivateInput">
-                    <span>🔒</span>
-                    <span>Private run (only visible to you)</span>
-                  </label>
+              <div class="rr-field-row mb-3">
+                <div class="rr-privacy-card">
+                  <span class="rr-field-icon rr-ic-amber"><i class="fas fa-lock"></i></span>
+                  <div class="flex-grow-1">
+                    <div class="form-check form-switch mb-0">
+                      <input type="hidden" name="privacy_submitted" value="1">
+                      <input class="form-check-input" type="checkbox" name="is_private" id="isPrivateInput" value="1" checked>
+                      <label class="form-check-label fw-semibold" for="isPrivateInput">
+                        Private run (only visible to you)
+                      </label>
+                    </div>
+                    <small class="text-muted d-block mt-1">Runs default to private for your privacy and safety.</small>
+                  </div>
                 </div>
-                <small class="text-muted">Runs default to private for your privacy and safety.</small>
               </div>
 
               <div id="formError" class="alert alert-danger" role="alert" style="display: none;"></div>
@@ -4597,8 +4662,8 @@
             </div>
 
             <div class="modal-footer border-secondary">
-              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="addRunCancelBtn">Cancel</button>
-              <button type="submit" class="btn btn-warning" id="addRunSubmitBtn">Log Run</button>
+              <button type="button" class="btn btn-glass" data-bs-dismiss="modal" id="addRunCancelBtn">Cancel</button>
+              <button type="submit" class="btn btn-warning" id="addRunSubmitBtn"><i class="fas fa-circle-check"></i> Log Run</button>
             </div>
           </form>
         </div>
@@ -6058,14 +6123,10 @@
       }
     }
     // ── RUN TYPE SELECTOR HIGHLIGHT ──
+    // (selected look is driven by :has(input:checked) in CSS, which tracks
+    // the radio's native state through programmatic changes and form.reset())
     document.querySelectorAll('#runTypeSelector label').forEach(label => {
-      label.addEventListener('click', () => {
-        document.querySelectorAll('#runTypeSelector label').forEach(l => l.style.outline = '');
-        label.style.outline = '2px solid white';
-        label.style.outlineOffset = '2px';
-        // Suggest run type based on pace
-        suggestRunType();
-      });
+      label.addEventListener('click', suggestRunType);
     });
 
     function suggestRunType() {
@@ -6867,7 +6928,7 @@
       swRunning = true;
       swSeconds = 0;
       panel.style.display = 'block';
-      btn.textContent = 'Stop Timer';
+      btn.innerHTML = '<i class="fas fa-stop"></i> <span>Stop Timer</span>';
       btn.style.borderColor = 'rgba(255,107,107,0.5)';
       btn.style.color = '#ff6b6b';
       swInterval = setInterval(() => {
@@ -6880,7 +6941,7 @@
       // Stop
       swRunning = false;
       clearInterval(swInterval);
-      btn.textContent = 'Start Timer';
+      btn.innerHTML = '<i class="fas fa-play"></i> <span>Start Timer</span>';
       btn.style.borderColor = '';
       btn.style.color = '';
       // Auto-fill minutes field
@@ -11465,7 +11526,7 @@
 <script src="{{ url_for('static', filename='js/running_plan.js', v='plan-v5') }}"></script>
 <script src="{{ url_for('static', filename='js/voice_quick_log.js', v='voice-v3') }}"></script>
 <script src="{{ url_for('static', filename='js/monthly-report.js', v='report-v1') }}"></script>
-<script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v12') }}"></script>
+<script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v13') }}"></script>
 <script src="{{ url_for('static', filename='js/challenges.js', v='ch-v5') }}"></script>
 </body>
 
