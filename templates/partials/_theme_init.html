@@ -15,7 +15,8 @@
   injected by app.inject_account_theme) -> explicit stored preference on
   this device -> server-rendered `theme` template variable -> "system" ->
   resolved against prefers-color-scheme when the preference is "system"
-  (dark only if the device asks for dark; otherwise light).
+  (light only if the device explicitly asks for light; dark otherwise,
+  including when the device reports no preference at all).
 #}
 <script nonce="{{ csp_nonce() }}">
   (function () {
@@ -37,7 +38,7 @@
     if (VALID.indexOf(preference) === -1) preference = 'system';
 
     var resolved = preference === 'system'
-      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')  // no device preference -> light
+      ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')  // no device preference -> dark
       : preference;
 
     var root = document.documentElement;

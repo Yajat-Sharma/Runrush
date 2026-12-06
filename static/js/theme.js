@@ -28,8 +28,9 @@
 
   function resolve(preference) {
     if (preference === 'system') {
-      // Dark only when the device explicitly asks for it; otherwise light
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      // Light only when the device explicitly asks for it; dark otherwise,
+      // including when the device reports no preference at all.
+      return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     }
     return preference;
   }

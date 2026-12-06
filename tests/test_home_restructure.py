@@ -202,7 +202,7 @@ class TestThemeFollowsAccount:
 
 
 class TestDefaultTheme:
-    """No saved choice -> follow the device; no device preference -> light."""
+    """No saved choice -> follow the device; no device preference -> dark."""
 
     def test_user_without_theme_gets_system_not_dark(self, client):
         login_as(client, 'theme_default')
@@ -214,13 +214,13 @@ class TestDefaultTheme:
         assert 'var serverTheme = "system";' in page
         assert 'var accountTheme = null;' in page
 
-    def test_system_resolves_to_light_unless_device_prefers_dark(self, client):
+    def test_system_resolves_to_dark_unless_device_prefers_light(self, client):
         root = os.path.join(os.path.dirname(__file__), '..')
         init = open(os.path.join(root, 'templates/partials/_theme_init.html'), encoding='utf-8').read()
         js = open(os.path.join(root, 'static/js/theme.js'), encoding='utf-8').read()
         for src in (init, js):
-            assert "matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'" in src
-            assert "(prefers-color-scheme: light)').matches ? 'light' : 'dark'" not in src
+            assert "matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'" in src
+            assert "(prefers-color-scheme: dark)').matches ? 'dark' : 'light'" not in src
 
     def test_logged_out_profile_defaults_to_system(self, client):
         login_as(client, 'theme_public')
