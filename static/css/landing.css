@@ -441,13 +441,15 @@ body.landing-body {
   pointer-events: auto;
 }
 
-/* Reserved space for "Sign in" row (Fixed height on ALL slides -> 0 layout jump) */
+/* Reserved space for "Sign in" / "Continue as guest" rows (Fixed height on ALL slides -> 0 layout jump) */
 .secondary-action-row {
-  height: 38px;
-  min-height: 38px;
+  height: 68px;
+  min-height: 68px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   margin-top: var(--space-2);
   opacity: 0;
   visibility: hidden;

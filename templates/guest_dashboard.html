@@ -1,0 +1,81 @@
+{% from "_icons.html" import icon %}
+<!doctype html>
+<html lang="en" class="guest-html" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>RunRush – Browsing as Guest</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#07090C">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/inter.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css') }}?v=4">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/guest_dashboard.css') }}?v=1">
+</head>
+
+<body class="guest-body">
+
+  <header class="guest-header">
+    <a href="{{ url_for('home_redirect') }}" class="guest-brand">
+      <span class="brand-icon-wrap" aria-hidden="true">{{ icon('bolt', width=18, height=18) }}</span>
+      RunRush
+    </a>
+    <div class="guest-header-actions">
+      <a href="{{ url_for('login') }}" class="guest-btn">Sign In</a>
+      <a href="{{ url_for('register') }}" class="guest-btn guest-btn-primary">Sign Up</a>
+    </div>
+  </header>
+
+  <main class="guest-main">
+
+    <section class="guest-banner">
+      <h1>You're browsing as a guest</h1>
+      <p>Look around freely. Create a free account whenever you're ready to log runs, build a streak, and show up on the leaderboard.</p>
+    </section>
+
+    <section class="guest-card">
+      <h2>Track &amp; Log</h2>
+      <p class="guest-card-subtitle">Sign in to start recording — it takes a few seconds.</p>
+      <div class="guest-log-actions">
+        <a href="{{ url_for('login', prompt='log_run') }}" class="guest-log-action">
+          {{ icon('bolt', width=18, height=18) }}
+          <span class="action-title">Start Live Run</span>
+          <span class="action-sub">GPS tracking</span>
+        </a>
+        <a href="{{ url_for('login', prompt='log_run') }}" class="guest-log-action">
+          {{ icon('trophy', width=18, height=18) }}
+          <span class="action-title">Log Manually</span>
+          <span class="action-sub">Enter run details</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="guest-card">
+      <h2>Top Runners</h2>
+      <p class="guest-card-subtitle">All-time most active community members.</p>
+      {% if top_runners %}
+        {% for runner in top_runners %}
+        <div class="guest-runner-row">
+          <span class="guest-runner-rank">{{ loop.index }}</span>
+          <span class="guest-runner-name">{{ runner.display_name }}</span>
+          <span class="guest-runner-dist">{{ runner.total_dist }} km</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="guest-empty-note">No runs logged yet — be the first!</p>
+      {% endif %}
+    </section>
+
+    <div class="guest-footer-cta">
+      <p>Ready to track your own runs?</p>
+      <a href="{{ url_for('register') }}" class="guest-btn guest-btn-primary">Create Free Account</a>
+    </div>
+
+  </main>
+
+  <script src="{{ url_for('static', filename='js/pwa-register.js') }}"></script>
+</body>
+</html>

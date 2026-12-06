@@ -1,0 +1,201 @@
+/* RunRush — Guest (no-account) dashboard preview. Self-contained page,
+   consumes the shared design tokens, not index.html's dashboard CSS. */
+
+.guest-body {
+  background: var(--bg-body);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, sans-serif;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.guest-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-5) var(--space-5);
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.guest-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-decoration: none;
+  color: var(--text-primary);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-h3);
+}
+
+.guest-brand .brand-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.guest-header-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.guest-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.guest-btn:hover {
+  border-color: var(--border-strong);
+}
+
+.guest-btn-primary {
+  background: var(--accent);
+  color: var(--text-on-accent);
+  border-color: transparent;
+}
+
+.guest-btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.guest-main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 var(--space-5) var(--space-16);
+}
+
+.guest-banner {
+  background: var(--accent-soft);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+
+.guest-banner h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+}
+
+.guest-banner p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-body-sm);
+  line-height: 1.5;
+}
+
+.guest-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+.guest-card h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-semibold);
+}
+
+.guest-card .guest-card-subtitle {
+  margin: 0 0 var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--fs-body-sm);
+}
+
+.guest-log-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.guest-log-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  text-decoration: none;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.guest-log-action:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.guest-log-action .action-title {
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-body-sm);
+}
+
+.guest-log-action .action-sub {
+  color: var(--text-tertiary);
+  font-size: var(--fs-caption);
+}
+
+.guest-runner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--fs-body-sm);
+}
+
+.guest-runner-row:last-child {
+  border-bottom: none;
+}
+
+.guest-runner-rank {
+  color: var(--text-tertiary);
+  font-weight: var(--fw-semibold);
+  width: 1.5rem;
+  display: inline-block;
+}
+
+.guest-runner-name {
+  flex: 1;
+  font-weight: var(--fw-medium);
+}
+
+.guest-runner-dist {
+  color: var(--accent);
+  font-weight: var(--fw-semibold);
+}
+
+.guest-empty-note {
+  color: var(--text-tertiary);
+  font-size: var(--fs-body-sm);
+}
+
+.guest-footer-cta {
+  text-align: center;
+  padding-top: var(--space-4);
+}
+
+.guest-footer-cta p {
+  color: var(--text-secondary);
+  font-size: var(--fs-body-sm);
+  margin-bottom: var(--space-3);
+}

@@ -1857,8 +1857,21 @@ def resync_user_stats_command(apply_changes):
 @app.route("/")
 @app.route("/landing")
 def home_redirect():
+    if request.path != "/landing" and not require_login() and session.get("guest"):
+        return redirect(url_for("index"))
     if request.path == "/landing" or not require_login():
         return render_template("landing.html")
+    return redirect(url_for("index"))
+
+
+@app.route("/guest")
+def guest_mode():
+    """Let a visitor browse RunRush without an account. No user_id is ever
+    set, so every existing @require_login()-gated route (including /add)
+    still redirects a guest to /login untouched — this only has to get them
+    past the landing page into a read-only view of the app."""
+    session.clear()
+    session["guest"] = True
     return redirect(url_for("index"))
 
 
@@ -1876,9 +1889,37 @@ def serve_sw():
     return response
 
 
+def render_guest_dashboard():
+    """Read-only preview of the app for a visitor with no account. Deliberately
+    a separate, self-contained template rather than reusing index.html: that
+    view is built entirely around a real logged-in user (streaks, personal
+    goals, weight/height, per-user queries throughout), and threading a guest
+    fallback through all of it would risk breaking it for real users for
+    comparatively little benefit here."""
+    conn = get_db()
+    rows = conn.execute("""
+        SELECT u.username, u.display_name, COALESCE(SUM(r.distance_km), 0) AS total_dist
+        FROM users u
+        LEFT JOIN runs r ON u.id = r.user_id
+        WHERE COALESCE(u.status, 'active') != 'blocked'
+        GROUP BY u.id
+        HAVING COALESCE(SUM(r.distance_km), 0) >= 1.0
+        ORDER BY total_dist DESC
+        LIMIT 5
+    """).fetchall()
+    conn.close()
+    top_runners = [
+        {"display_name": r["display_name"] or r["username"], "total_dist": round(r["total_dist"], 1)}
+        for r in rows
+    ]
+    return render_template("guest_dashboard.html", top_runners=top_runners)
+
+
 @app.route("/dashboard", methods=["GET"])
 def index():
     if not require_login():
+        if session.get("guest"):
+            return render_guest_dashboard()
         return redirect(url_for("login"))
 
     user = get_current_user()
@@ -5837,6 +5878,7 @@ def register():
         user = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
         conn.close()
 
+        session.pop("guest", None)
         session["user_id"] = user["id"]
         session["username"] = username
         session["pending_onboarding"] = True
@@ -6029,6 +6071,7 @@ def login():
         conn.commit()
         conn.close()
 
+        session.pop("guest", None)
         session.permanent = True
         session["user_id"] = user["id"]
         session["username"] = user["username"]
@@ -6067,6 +6110,8 @@ def login():
 
         return redirect(url_for("index"))
 
+    if request.args.get("prompt") == "log_run":
+        flash("Sign in to log your run.", "info")
     return render_template("login.html", show_db_notice=date.today() < ANNOUNCEMENT_EXPIRES)
 
 
