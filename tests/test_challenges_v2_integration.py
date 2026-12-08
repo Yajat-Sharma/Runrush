@@ -200,8 +200,12 @@ def test_challenges_section_html_contains_v2_elements(client):
     # 4. Announcement Modal V2 (Removed)
     assert 'challengesUpdateAnnouncementModal' not in html, "Announcement modal should be removed"
 
-    # 5. Crossed-swords navigation icon preserved
-    assert '⚔️' in html, "Navigation should display crossed swords icon"
+    # 5. Crossed-swords navigation icon preserved in the mobile bottom tab bar.
+    # Scoped to that <nav> because other parts of the page also contain swords.
+    bottom_nav = re.search(r'<nav class="bottom-tab-nav.*?</nav>', html, re.DOTALL)
+    assert bottom_nav, "Dashboard should render the mobile bottom tab bar"
+    assert 'feather-swords' in bottom_nav.group(0), "Challenges tab should use the crossed-swords SVG icon"
+    assert '⚔' not in bottom_nav.group(0), "Bottom tab bar should use SVG icons, not emoji"
 
 
 def test_responsive_css_viewports_and_tokens():
