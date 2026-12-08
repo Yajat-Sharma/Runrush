@@ -10,7 +10,7 @@ Covers:
 
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import pytest
 from app import app
 from db import get_db
@@ -47,6 +47,12 @@ def create_user(username, display_name):
     return user_id
 
 
+def open_window():
+    """Start/end dates for a challenge that is still open, so tests don't expire."""
+    today = datetime.now(timezone.utc).date()
+    return today.isoformat(), (today + timedelta(days=6)).isoformat()
+
+
 def test_unauthenticated_api_endpoints_denied(client):
     """Verify all friendly challenge endpoints enforce authentication."""
     endpoints = [
@@ -76,7 +82,7 @@ def test_idor_protection_for_details_and_progress(client):
     u2 = create_user("bob", "Bob")
     u3 = create_user("charlie_eavesdropper", "Charlie")
 
-    chal_id = create_challenge(u1, u2, "DISTANCE", "2026-12-01", "2026-12-07")
+    chal_id = create_challenge(u1, u2, "DISTANCE", *open_window())
 
     # Charlie tries to view challenge details
     with client.session_transaction() as sess:
@@ -97,7 +103,7 @@ def test_idor_protection_for_invitation_actions(client):
     u2 = create_user("bob_inv", "Bob")
     u3 = create_user("charlie_intruder", "Charlie")
 
-    chal_id = create_challenge(u1, u2, "DISTANCE", "2026-12-01", "2026-12-07")
+    chal_id = create_challenge(u1, u2, "DISTANCE", *open_window())
 
     with client.session_transaction() as sess:
         sess["user_id"] = u3
@@ -161,7 +167,7 @@ def test_concurrent_invitation_acceptance(client):
     u1 = create_user("alice_race", "Alice")
     u2 = create_user("bob_race", "Bob")
 
-    chal_id = create_challenge(u1, u2, "DISTANCE", "2026-12-01", "2026-12-07")
+    chal_id = create_challenge(u1, u2, "DISTANCE", *open_window())
 
     results = []
 
