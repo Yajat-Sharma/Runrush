@@ -1,13 +1,13 @@
 import pytest
-import os
-from app import app
 import db
 
 @pytest.fixture
-def client_app():
-    app.config["TESTING"] = True
-    app.config["WTF_CSRF_ENABLED"] = False
-    
+def client_app(app):
+    # Depend on conftest's `app` fixture: it points db.DATABASE_URL at a fresh
+    # in-memory SQLite DB and runs init_db(). Without it this module talks to
+    # whatever DATABASE_URL happens to be set (an empty test_runs.db in CI,
+    # since it is collected first), and setup fails with "no such table".
+
     with app.test_client() as client:
         with app.app_context():
             conn = db.get_db()
