@@ -6,6 +6,7 @@ import math
 import hashlib
 import click
 import json
+from urllib.parse import urlparse
 
 try:
     from dotenv import load_dotenv
@@ -239,7 +240,31 @@ from flask import jsonify
 
 @app.errorhandler(CSRFError)
 def handle_csrf_error(e):
-    return jsonify({"error": e.description}), 400
+    # fetch()/XHR callers parse this JSON and refresh their token (e.g. challenges.js).
+    # Compare qualities rather than using accept_mimetypes.best: Chrome's navigation
+    # header lists "application/signed-exchange;v=b3", which Werkzeug ranks as "best".
+    accept = request.accept_mimetypes
+    is_page_navigation = (
+        accept["text/html"] > accept["application/json"]
+        and not request.is_json
+        and request.headers.get("X-Requested-With") != "XMLHttpRequest"
+        and not request.path.startswith("/api/")
+    )
+    if not is_page_navigation:
+        return jsonify({"error": e.description}), 400
+
+    # A full-page form POST (Log Run, Edit Run, Settings...) carrying a token from an
+    # older session. Returning JSON here replaced the whole app with a bare error page
+    # that has no navigation — on the installed mobile app the user was stuck on a
+    # blank screen. Send them back into the app instead; the reloaded page carries a
+    # fresh token, so trying again works.
+    flash("Your session was refreshed, so that wasn't saved. Please try again.", "warning")
+    back = request.referrer
+    if back:
+        ref = urlparse(back)
+        if ref.netloc == request.host and ref.scheme in ("http", "https"):
+            return redirect(back)
+    return redirect(url_for("index"))
 
 
 @app.route("/api/csrf-token", methods=["GET"])
