@@ -310,7 +310,8 @@
       border-bottom: 2px dashed var(--border-color, rgba(255, 255, 255, 0.2));
     }
     .run-saving-runner {
-      position: absolute; bottom: 2px; left: -40px; font-size: 2rem; line-height: 1;
+      position: absolute; bottom: 2px; left: -40px; width: 34px; height: 34px;
+      color: var(--cyan-accent);
       animation: runAcross 1.4s linear infinite, runBob 0.35s ease-in-out infinite alternate;
     }
     @keyframes runAcross { from { left: -40px; } to { left: 150px; } }
@@ -940,20 +941,6 @@
     .rr-field-row { margin-bottom: 1.1rem; }
     .rr-field-row .form-label { margin-bottom: 0.55rem; }
 
-    .rr-run-type-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .rr-run-type-group .run-type-badge {
-      padding: 0.42rem 0.95rem; font-size: 0.78rem; border-radius: 999px;
-      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-    }
-    .rr-run-type-group .run-type-badge:active { transform: scale(0.96); }
-    .rr-run-type-group .run-type-badge:has(input:checked) {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-      border-width: 1.5px;
-    }
-
-    .rr-duration-row { display: flex; gap: 0.6rem; align-items: stretch; }
-    .rr-duration-row .rr-minutes-col { flex: 1 1 55%; }
     .rr-pace-tile {
       flex: 1 1 45%; border-radius: 12px; padding: 0.5rem 0.75rem;
       background: radial-gradient(ellipse 100% 100% at 0% 0%, var(--accent-soft) 0%, transparent 70%), var(--bg-input);
@@ -970,6 +957,118 @@
     .rr-privacy-card .rr-field-icon { margin-top: 0.1rem; }
     .rr-privacy-card .form-check-input {
       width: 2.6em; height: 1.4em; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* ── LOG RUN: step-by-step slides ── */
+    .rr-wiz-progress { list-style: none; display: flex; gap: 0.45rem; padding: 0; margin: 0 0 1.15rem; }
+    .rr-wiz-progress li { flex: 1 1 0; min-width: 0; }
+    .rr-wiz-dot {
+      width: 100%; background: none; border: 0; padding: 0; text-align: center;
+      cursor: pointer; color: var(--text-tertiary);
+    }
+    .rr-wiz-dot:disabled { cursor: default; }
+    .rr-wiz-bar {
+      display: block; height: 4px; border-radius: 99px; position: relative; overflow: hidden;
+      background: var(--border-color);
+    }
+    .rr-wiz-bar::after {
+      content: ''; position: absolute; inset: 0; background: var(--cyan-accent);
+      transform: scaleX(0); transform-origin: left; transition: transform 0.35s ease;
+    }
+    .rr-wiz-dot.is-active .rr-wiz-bar::after,
+    .rr-wiz-dot.is-done .rr-wiz-bar::after { transform: scaleX(1); }
+    .rr-wiz-label {
+      display: block; margin-top: 0.35rem; font-size: 0.66rem; font-weight: 800;
+      letter-spacing: 0.07em; text-transform: uppercase;
+    }
+    .rr-wiz-dot.is-active { color: var(--cyan-accent); }
+    .rr-wiz-dot.is-done { color: var(--text-secondary); }
+
+    .rr-slides { min-height: 290px; overflow-x: hidden; }
+    .rr-slide[hidden] { display: none; }
+    .rr-slide.rr-in-fwd { animation: rrSlideFwd 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .rr-slide.rr-in-back { animation: rrSlideBack 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    @keyframes rrSlideFwd { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+    @keyframes rrSlideBack { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+    @keyframes rrShake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    .rr-shake { animation: rrShake 0.3s ease; }
+
+    .rr-slide-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.1rem; }
+    .rr-field-icon.rr-slide-ic { width: 42px; height: 42px; border-radius: 13px; font-size: 1.05rem; }
+    .rr-slide-title { margin: 0; font-weight: 800; font-size: 1.2rem; color: var(--text-primary); }
+    .rr-slide-sub { font-size: 0.8rem; color: var(--text-secondary); }
+
+    .rr-chip-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.9rem 0 0.2rem; }
+    .rr-chip {
+      border-radius: 999px; padding: 0.45rem 1rem; font-size: 0.84rem; font-weight: 700;
+      background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary);
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .rr-chip:active { transform: scale(0.95); }
+    .rr-chip.is-on { background: var(--accent-soft); border-color: var(--cyan-accent); color: var(--cyan-accent); }
+
+    .rr-date-input { font-size: 1.05rem; padding: 0.7rem 0.9rem; }
+    .rr-readout {
+      margin-top: 0.85rem; text-align: center; font-weight: 800; font-size: 1.05rem;
+      color: var(--text-tertiary); min-height: 1.6rem;
+    }
+    .rr-readout.is-set { color: var(--text-primary); }
+
+    .rr-stepper { display: flex; align-items: center; justify-content: center; gap: 0.9rem; margin: 0.5rem 0 0.4rem; }
+    .rr-step-btn {
+      width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; font-size: 0.95rem;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary);
+      transition: transform 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .rr-step-btn:hover { border-color: var(--cyan-accent); color: var(--cyan-accent); }
+    .rr-step-btn:active { transform: scale(0.92); }
+    .rr-bigfield {
+      display: flex; align-items: baseline; justify-content: center; gap: 0.4rem;
+      flex: 1 1 auto; min-width: 0; padding-bottom: 0.15rem;
+      border-bottom: 2px solid var(--border-color); transition: border-color 0.2s ease;
+    }
+    .rr-bigfield:focus-within { border-color: var(--cyan-accent); }
+    .rr-bigfield-input {
+      width: 6.5ch; max-width: 100%; text-align: center; font-size: 2.7rem; font-weight: 800;
+      background: transparent; border: 0; outline: 0; padding: 0; color: var(--text-primary);
+      font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield;
+    }
+    .rr-bigfield-input::-webkit-outer-spin-button,
+    .rr-bigfield-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .rr-bigfield-input::placeholder { color: var(--text-tertiary); opacity: 0.6; }
+    .rr-bigfield-unit { font-weight: 700; font-size: 0.95rem; color: var(--text-secondary); }
+    .rr-hint { text-align: center; min-height: 1.3rem; margin-top: 0.7rem; }
+
+    .rr-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    .rr-type-tile {
+      position: relative; display: flex !important; flex-direction: column; gap: 0.1rem;
+      padding: 0.8rem 0.9rem !important; border-radius: 14px !important; cursor: pointer;
+      text-align: left; font-size: 0.8rem !important; letter-spacing: 0 !important;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .rr-type-tile:last-child { grid-column: 1 / -1; }
+    .rr-type-tile:active { transform: scale(0.97); }
+    .rr-type-tile input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .rr-type-name { font-weight: 800; font-size: 1rem; }
+    .rr-type-desc { font-size: 0.72rem; font-weight: 500; opacity: 0.85; }
+    .rr-type-tile:has(input:checked) { transform: translateY(-1px); box-shadow: 0 0 0 2px currentColor, 0 6px 18px rgba(0, 0, 0, 0.3); }
+    .rr-type-tile:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+
+    .rr-recap { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.9rem; }
+    .rr-recap-chip {
+      display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 999px;
+      padding: 0.3rem 0.75rem; font-size: 0.76rem; font-weight: 700;
+      background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-secondary);
+    }
+    .rr-recap-chip i { font-size: 0.62rem; opacity: 0.7; }
+    .rr-recap-chip:hover { border-color: var(--cyan-accent); color: var(--cyan-accent); }
+    .rr-pace-wide { margin-top: 0.9rem; flex-direction: column; }
+    .rr-warn { margin-top: 0.6rem; font-size: 0.8rem; text-align: center; color: #ffbb33; }
+    .rr-warn[hidden] { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .rr-slide.rr-in-fwd, .rr-slide.rr-in-back, .rr-shake { animation: none; }
+      .rr-wiz-bar::after { transition: none; }
     }
 
     #addRunModal .modal-footer .btn-glass { min-width: 92px; }
@@ -1320,15 +1419,6 @@
     .pz-3 { background:var(--accent-soft); color:var(--cyan-accent); border:1px solid var(--accent-soft); }
     .pz-4 { background:rgba(255,180,0,0.12); color:#ffbb33; border:1px solid rgba(255,180,0,0.28); }
     .pz-5 { background:rgba(255,80,80,0.12); color:#ff5858; border:1px solid rgba(255,80,80,0.3); }
-
-    /* ── STOPWATCH ── */
-    .stopwatch-display {
-      font-size: 1.6rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      color: var(--accent);
-      letter-spacing: 0.05em;
-    }
 
     /* ── HEATMAP ── */
     .heatmap-scroll-container {
@@ -2333,9 +2423,6 @@
       background: var(--accent-soft) !important;
     }
 
-    /* ── Stopwatch ── */
-    html:not([data-theme="light"]) body .stopwatch-display { color: var(--accent); }
-
     /* ── Stat card hover glow ── */
     html:not([data-theme="light"]) body .stat-card:hover {
       border-color: var(--accent);
@@ -2583,9 +2670,6 @@
   };
   window.RR_ACTIONS.openLiveRunTracker = function() {
     if (typeof openLiveRunTracker === 'function') return openLiveRunTracker();
-  };
-  window.RR_ACTIONS.toggleStopwatch = function() {
-    if (typeof toggleStopwatch === 'function') return toggleStopwatch();
   };
   window.RR_ACTIONS.triggerWpTake = function() {
     var el = document.getElementById('wpTakeInput');
@@ -4537,121 +4621,157 @@
 
           <form action="/add" method="post" id="addRunForm">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <!-- The privacy switch left this popup; keep the old default (private) until runs default elsewhere -->
+            <input type="hidden" name="privacy_submitted" value="1">
+            <input type="hidden" name="is_private" value="1">
             <div class="modal-body">
-              <div class="rr-field-row">
-                <label class="form-label d-flex align-items-center gap-2">
-                  <span class="rr-field-icon"><i class="fas fa-calendar-day"></i></span>
-                  <span>When did you run?</span>
-                </label>
-                <input type="date" name="date" id="dateInput" class="form-control" max="{{ today }}" required>
-                <small class="text-muted">You cannot log runs for future dates</small>
-                <div id="dateError" class="text-danger mt-1" style="display: none;">Future dates are not allowed
-                </div>
-              </div>
+              <div class="rr-wizard" id="runWizard">
+                <ol class="rr-wiz-progress" id="wizProgress" aria-label="Steps">
+                  <li><button type="button" class="rr-wiz-dot is-active" data-goto="1"><span class="rr-wiz-bar"></span><span class="rr-wiz-label">When</span></button></li>
+                  <li><button type="button" class="rr-wiz-dot" data-goto="2"><span class="rr-wiz-bar"></span><span class="rr-wiz-label">Distance</span></button></li>
+                  <li><button type="button" class="rr-wiz-dot" data-goto="3"><span class="rr-wiz-bar"></span><span class="rr-wiz-label">Type</span></button></li>
+                  <li><button type="button" class="rr-wiz-dot" data-goto="4"><span class="rr-wiz-bar"></span><span class="rr-wiz-label">Time</span></button></li>
+                </ol>
 
-              <div class="rr-field-row">
-                <label class="form-label d-flex align-items-center gap-2">
-                  <span class="rr-field-icon rr-ic-lime"><i class="fas fa-location-dot"></i></span>
-                  <span>Distance (km)</span>
-                </label>
-                <div class="input-group">
-                  <input type="number" step="0.01" name="distance" id="distanceInput" class="form-control"
-                    placeholder="5.0" min="0.1" required>
-                  <span class="input-group-text bg-transparent border-start-0">km</span>
-                </div>
-                <div class="form-text mt-1" id="distanceHint"></div>
-              </div>
+                <div class="rr-slides">
+                  <!-- 1 · WHEN -->
+                  <section class="rr-slide" data-step="1" aria-labelledby="wizT1">
+                    <div class="rr-slide-head">
+                      <span class="rr-field-icon rr-slide-ic"><i class="fas fa-calendar-day"></i></span>
+                      <div>
+                        <h6 class="rr-slide-title" id="wizT1">When did you run?</h6>
+                        <div class="rr-slide-sub">Tap a day, or pick a date below.</div>
+                      </div>
+                    </div>
+                    <div class="rr-chip-row" role="group" aria-label="Quick dates">
+                      <button type="button" class="rr-chip" data-date-offset="0">Today</button>
+                      <button type="button" class="rr-chip" data-date-offset="1">Yesterday</button>
+                      <button type="button" class="rr-chip" data-date-offset="2">2 days ago</button>
+                    </div>
+                    <input type="date" name="date" id="dateInput" class="form-control rr-date-input mt-2" max="{{ today }}" required aria-label="Run date">
+                    <div class="rr-readout" id="dateReadout">No day picked yet</div>
+                    <div id="dateError" class="text-danger mt-1 text-center" style="display: none;">Future dates are not allowed</div>
+                  </section>
 
-              <!-- RUN TYPE -->
-              <div class="rr-field-row">
-                <label class="form-label d-flex align-items-center gap-2">
-                  <span class="rr-field-icon rr-ic-purple"><i class="fas fa-tag"></i></span>
-                  <span>Run Type</span>
-                </label>
-                <div class="rr-run-type-group" id="runTypeSelector">
-                  <label class="run-type-badge rt-easy" style="cursor:pointer;">
-                    <input type="radio" name="run_type" value="easy" checked style="display:none;"> Easy
-                  </label>
-                  <label class="run-type-badge rt-tempo" style="cursor:pointer;">
-                    <input type="radio" name="run_type" value="tempo" style="display:none;"> Tempo
-                  </label>
-                  <label class="run-type-badge rt-long" style="cursor:pointer;">
-                    <input type="radio" name="run_type" value="long" style="display:none;"> Long Run
-                  </label>
-                  <label class="run-type-badge rt-interval" style="cursor:pointer;">
-                    <input type="radio" name="run_type" value="interval" style="display:none;"> Interval
-                  </label>
-                  <label class="run-type-badge rt-race" style="cursor:pointer;">
-                    <input type="radio" name="run_type" value="race" style="display:none;"> Race
-                  </label>
-                </div>
-                <small class="text-muted d-block mt-1" id="runTypePaceSuggestion"></small>
-              </div>
+                  <!-- 2 · DISTANCE -->
+                  <section class="rr-slide" data-step="2" aria-labelledby="wizT2" hidden>
+                    <div class="rr-slide-head">
+                      <span class="rr-field-icon rr-slide-ic rr-ic-lime"><i class="fas fa-location-dot"></i></span>
+                      <div>
+                        <h6 class="rr-slide-title" id="wizT2">How far did you go?</h6>
+                        <div class="rr-slide-sub">Type it, nudge it, or tap a common distance.</div>
+                      </div>
+                    </div>
+                    <div class="rr-stepper">
+                      <button type="button" class="rr-step-btn" data-nudge="distanceInput" data-delta="-0.5" data-start="5" aria-label="Less distance"><i class="fas fa-minus"></i></button>
+                      <div class="rr-bigfield">
+                        <input type="number" step="0.01" name="distance" id="distanceInput" class="rr-bigfield-input"
+                          placeholder="0.0" min="0.1" inputmode="decimal" required aria-label="Distance in kilometres">
+                        <span class="rr-bigfield-unit">km</span>
+                      </div>
+                      <button type="button" class="rr-step-btn" data-nudge="distanceInput" data-delta="0.5" data-start="5" aria-label="More distance"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <div class="rr-chip-row justify-content-center" data-chip-target="distanceInput" role="group" aria-label="Common distances">
+                      <button type="button" class="rr-chip" data-set="3">3 km</button>
+                      <button type="button" class="rr-chip" data-set="5">5 km</button>
+                      <button type="button" class="rr-chip" data-set="10">10 km</button>
+                      <button type="button" class="rr-chip" data-set="21.1">21.1 km</button>
+                    </div>
+                    <div class="form-text rr-hint" id="distanceHint"></div>
+                  </section>
 
-              <!-- LIVE STOPWATCH -->
-              <div class="rr-field-row">
-                <label class="form-label d-flex align-items-center gap-2">
-                  <span class="rr-field-icon"><i class="fas fa-stopwatch"></i></span>
-                  <span>Duration</span>
-                  <button type="button" class="btn btn-sm btn-glass btn-primary-soft ms-auto d-flex align-items-center gap-1" id="swToggleBtn" data-action="toggleStopwatch">
-                    <i class="fas fa-play"></i> <span>Start Timer</span>
-                  </button>
-                </label>
-                <div class="rr-duration-row">
-                  <div class="rr-minutes-col">
-                    <input type="number" id="minutes" name="time" class="form-control" placeholder="30" min="0.1" step="any" required>
-                    <small class="text-muted">minutes</small>
-                  </div>
-                  <div class="rr-pace-tile">
-                    <small class="text-muted d-block">Pace</small>
-                    <div class="h5 mb-0" id="paceDisplay">--:-- min/km</div>
-                  </div>
-                </div>
-                <!-- Stopwatch display -->
-                <div id="swPanel" class="text-center mt-2" style="display:none;">
-                  <div class="stopwatch-display" id="swDisplay">00:00</div>
-                  <small class="text-muted">Running timer — stop to auto-fill duration</small>
-                </div>
-              </div>
-
-              <div class="rr-field-row mb-2">
-                <label class="form-label d-flex align-items-center gap-2">
-                  <span class="rr-field-icon rr-ic-muted"><i class="fas fa-pen"></i></span>
-                  <span>Notes (optional)</span>
-                </label>
-                <textarea name="notes" class="form-control" rows="2"
-                  placeholder="How did it feel? Weather, mood, etc."></textarea>
-              </div>
-
-              <div class="rr-field-row mb-3">
-                <div class="rr-privacy-card">
-                  <span class="rr-field-icon rr-ic-amber"><i class="fas fa-lock"></i></span>
-                  <div class="flex-grow-1">
-                    <div class="form-check form-switch mb-0">
-                      <input type="hidden" name="privacy_submitted" value="1">
-                      <input class="form-check-input" type="checkbox" name="is_private" id="isPrivateInput" value="1" checked>
-                      <label class="form-check-label fw-semibold" for="isPrivateInput">
-                        Private run (only visible to you)
+                  <!-- 3 · RUN TYPE -->
+                  <section class="rr-slide" data-step="3" aria-labelledby="wizT3" hidden>
+                    <div class="rr-slide-head">
+                      <span class="rr-field-icon rr-slide-ic rr-ic-purple"><i class="fas fa-tag"></i></span>
+                      <div>
+                        <h6 class="rr-slide-title" id="wizT3">What kind of run was it?</h6>
+                        <div class="rr-slide-sub">Pick the one that fits best.</div>
+                      </div>
+                    </div>
+                    <div class="rr-type-grid" id="runTypeSelector" role="radiogroup" aria-labelledby="wizT3">
+                      <label class="rr-type-tile run-type-badge rt-easy">
+                        <input type="radio" name="run_type" value="easy">
+                        <span class="rr-type-name">Easy</span><span class="rr-type-desc">Relaxed, you could chat</span>
+                      </label>
+                      <label class="rr-type-tile run-type-badge rt-tempo">
+                        <input type="radio" name="run_type" value="tempo">
+                        <span class="rr-type-name">Tempo</span><span class="rr-type-desc">Comfortably hard</span>
+                      </label>
+                      <label class="rr-type-tile run-type-badge rt-long">
+                        <input type="radio" name="run_type" value="long">
+                        <span class="rr-type-name">Long Run</span><span class="rr-type-desc">Steady and far</span>
+                      </label>
+                      <label class="rr-type-tile run-type-badge rt-interval">
+                        <input type="radio" name="run_type" value="interval">
+                        <span class="rr-type-name">Interval</span><span class="rr-type-desc">Fast reps, short rests</span>
+                      </label>
+                      <label class="rr-type-tile run-type-badge rt-race">
+                        <input type="radio" name="run_type" value="race">
+                        <span class="rr-type-name">Race</span><span class="rr-type-desc">Full effort on race day</span>
                       </label>
                     </div>
-                    <small class="text-muted d-block mt-1">Runs default to private for your privacy and safety.</small>
-                  </div>
-                </div>
-              </div>
+                  </section>
 
-              <div id="formError" class="alert alert-danger" role="alert" style="display: none;"></div>
+                  <!-- 4 · DURATION -->
+                  <section class="rr-slide" data-step="4" aria-labelledby="wizT4" hidden>
+                    <div class="rr-slide-head">
+                      <span class="rr-field-icon rr-slide-ic"><i class="fas fa-stopwatch"></i></span>
+                      <div>
+                        <h6 class="rr-slide-title" id="wizT4">How long did it take?</h6>
+                        <div class="rr-slide-sub">Total time in minutes.</div>
+                      </div>
+                    </div>
+                    <div class="rr-recap" id="wizRecap" aria-label="Your answers so far"></div>
+                    <div class="rr-stepper">
+                      <button type="button" class="rr-step-btn" data-nudge="minutes" data-delta="-5" data-start="30" aria-label="Less time"><i class="fas fa-minus"></i></button>
+                      <div class="rr-bigfield">
+                        <input type="number" id="minutes" name="time" class="rr-bigfield-input" placeholder="30"
+                          min="0.1" step="any" inputmode="decimal" required aria-label="Duration in minutes">
+                        <span class="rr-bigfield-unit">min</span>
+                      </div>
+                      <button type="button" class="rr-step-btn" data-nudge="minutes" data-delta="5" data-start="30" aria-label="More time"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <div class="rr-chip-row justify-content-center" data-chip-target="minutes" role="group" aria-label="Common durations">
+                      <button type="button" class="rr-chip" data-set="20">20</button>
+                      <button type="button" class="rr-chip" data-set="30">30</button>
+                      <button type="button" class="rr-chip" data-set="45">45</button>
+                      <button type="button" class="rr-chip" data-set="60">60</button>
+                      <button type="button" class="rr-chip" data-set="90">90</button>
+                    </div>
+                    <div class="rr-pace-tile rr-pace-wide">
+                      <small class="text-muted d-block">Your pace</small>
+                      <div class="h5 mb-0" id="paceDisplay">--:-- min/km</div>
+                    </div>
+                    <div class="rr-warn" id="paceWarn" role="status" hidden></div>
+                  </section>
+                </div>
+
+                <div id="formError" class="alert alert-danger mt-3 mb-0" role="alert" style="display: none;"></div>
+              </div>
             </div>
 
             <!-- Shown while the run is being saved (blocks double taps) -->
             <div class="run-saving" id="runSavingOverlay" aria-live="polite" hidden>
-              <div class="run-saving-track"><span class="run-saving-runner">🏃</span></div>
+              <div class="run-saving-track">
+                <svg class="run-saving-runner" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="21" cy="6" r="2.6" fill="currentColor" stroke="none"/>
+                  <path d="M19 11.5 15 19.5"/>
+                  <path d="M18.5 12.5 24 15.5 27 13.5"/>
+                  <path d="M18.5 12.5 13.5 11.5 10.5 14.5"/>
+                  <path d="M15 19.5 20 23 19 29.5"/>
+                  <path d="M15 19.5 10.5 24 5.5 24.5"/>
+                </svg>
+              </div>
               <div class="run-saving-text">Logging your run…</div>
               <div class="run-saving-sub">Hang tight, this takes a few seconds.</div>
             </div>
 
             <div class="modal-footer border-secondary">
               <button type="button" class="btn btn-glass" data-bs-dismiss="modal" id="addRunCancelBtn">Cancel</button>
-              <button type="submit" class="btn btn-warning" id="addRunSubmitBtn"><i class="fas fa-circle-check"></i> Log Run</button>
+              <button type="button" class="btn btn-glass d-none" id="wizBackBtn"><i class="fas fa-arrow-left"></i> Back</button>
+              <button type="button" class="btn btn-warning" id="wizNextBtn" disabled>Next <i class="fas fa-arrow-right"></i></button>
+              <button type="submit" class="btn btn-warning d-none" id="addRunSubmitBtn"><i class="fas fa-circle-check"></i> Log Run</button>
             </div>
           </form>
         </div>
@@ -5932,6 +6052,8 @@
         const seconds = Math.round((pace - minutes) * 60);
         document.getElementById('paceDisplay').textContent =
           `${minutes}:${String(seconds).padStart(2, '0')} min/km`;
+      } else {
+        document.getElementById('paceDisplay').textContent = '--:-- min/km';
       }
     }
 
@@ -5965,8 +6087,14 @@
         const dateInput = document.getElementById('dateInput');
         const distanceInput = document.getElementById('distanceInput');
         const minutesInput = document.getElementById('minutes');
-        const notesInput = document.querySelector('textarea[name="notes"]');
         const formError = document.getElementById('formError');
+
+        // Every slide has to be filled in before anything is sent
+        if (window.RRRunWizard && !window.RRRunWizard.isComplete()) {
+          e.preventDefault();
+          window.RRRunWizard.goToFirstIncomplete();
+          return;
+        }
 
         // Get today's date in YYYY-MM-DD format
         const today = new Date();
@@ -6026,9 +6154,8 @@
         if (!navigator.onLine) {
           e.preventDefault();
           const date = dateInput?.value || todayStr;
-          const notes = notesInput?.value || '';
           try {
-            await saveOfflineRun({ date: date, distance: distance, time: duration, notes: notes });
+            await saveOfflineRun({ date: date, distance: distance, time: duration, notes: '' });
             formError.className = 'alert alert-success';
             formError.textContent = 'Run saved offline. Will sync when online.';
             formError.style.display = 'block';
@@ -6075,11 +6202,8 @@
       const runDateInput = document.getElementById('dateInput');
       if (runDateInput) runDateInput.max = getLocalToday();
       document.getElementById('addRunModal').addEventListener('show.bs.modal', function () {
-        const currentToday = getLocalToday();
-        if (runDateInput) {
-          runDateInput.max = currentToday;
-          if (!runDateInput.value) runDateInput.value = currentToday;
-        }
+        // The slides start blank on purpose: every answer is picked by the runner
+        if (runDateInput) runDateInput.max = getLocalToday();
       });
 
       // Coming back via the browser's Back button: reset the saving state
@@ -6110,29 +6234,6 @@
         });
       }
     }
-    // ── RUN TYPE SELECTOR HIGHLIGHT ──
-    // (selected look is driven by :has(input:checked) in CSS, which tracks
-    // the radio's native state through programmatic changes and form.reset())
-    document.querySelectorAll('#runTypeSelector label').forEach(label => {
-      label.addEventListener('click', suggestRunType);
-    });
-
-    function suggestRunType() {
-      const d = parseFloat(document.getElementById('distanceInput')?.value);
-      const t = parseFloat(document.getElementById('minutes')?.value);
-      const hint = document.getElementById('runTypePaceSuggestion');
-      if (!isNaN(d) && d > 0 && !isNaN(t) && t > 0) {
-        const pace = t / d;
-        let suggestion = '';
-        if (pace < 4)        suggestion = 'Elite speed pace — Race or Interval?';
-        else if (pace < 4.5) suggestion = 'Threshold pace — Tempo or Race?';
-        else if (pace < 5.5) suggestion = 'Solid pace — Tempo or Long Run?';
-        else if (pace < 7)   suggestion = 'Aerobic pace — Easy or Long Run?';
-        else                 suggestion = 'Recovery pace — Easy day?';
-        if (hint) hint.textContent = suggestion;
-      }
-    }
-
     // ── PACE ZONE BADGES ──
     function getPaceZone(pace) {
       if (pace <= 0) return null;
@@ -6871,85 +6972,6 @@
        ══════════════════════════════════════════ -->
   <script nonce="{{ csp_nonce() }}">
   // ──────────────────────────────────────────────
-  // FEATURE 6: LIVE STOPWATCH
-  // ──────────────────────────────────────────────
-  let swInterval = null;
-  let swRunning = false;
-  let swSeconds = 0;
-
-  async function toggleRunPrivacy(runId, btn) {
-    btn.disabled = true;
-    try {
-      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-      const resp = await fetch(`/api/run/${runId}/privacy`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': csrfToken
-        }
-      });
-      const res = await resp.json();
-      if (resp.ok && res.success) {
-        if (res.is_private) {
-          btn.innerHTML = '<i class="fas fa-lock text-warning"></i> <span>Private</span>';
-        } else {
-          btn.innerHTML = '<i class="fas fa-globe text-success"></i> <span>Public</span>';
-        }
-        if (typeof showToast === 'function') {
-          showToast(res.is_private ? 'Run marked private 🔒' : 'Run marked public 🌍');
-        }
-      }
-    } catch (err) {
-      console.error('Privacy toggle error:', err);
-    } finally {
-      btn.disabled = false;
-    }
-  }
-
-  function toggleStopwatch() {
-    const btn = document.getElementById('swToggleBtn');
-    const panel = document.getElementById('swPanel');
-    const minutesInput = document.getElementById('minutes');
-
-    if (!swRunning) {
-      // Start
-      swRunning = true;
-      swSeconds = 0;
-      panel.style.display = 'block';
-      btn.innerHTML = '<i class="fas fa-stop"></i> <span>Stop Timer</span>';
-      btn.style.borderColor = 'rgba(255,107,107,0.5)';
-      btn.style.color = '#ff6b6b';
-      swInterval = setInterval(() => {
-        swSeconds++;
-        const mm = String(Math.floor(swSeconds / 60)).padStart(2, '0');
-        const ss = String(swSeconds % 60).padStart(2, '0');
-        document.getElementById('swDisplay').textContent = mm + ':' + ss;
-      }, 1000);
-    } else {
-      // Stop
-      swRunning = false;
-      clearInterval(swInterval);
-      btn.innerHTML = '<i class="fas fa-play"></i> <span>Start Timer</span>';
-      btn.style.borderColor = '';
-      btn.style.color = '';
-      // Auto-fill minutes field
-      const mins = (swSeconds / 60).toFixed(2);
-      if (minutesInput) {
-        minutesInput.value = mins;
-        minutesInput.dispatchEvent(new Event('input'));
-      }
-    }
-  }
-
-  // Reset stopwatch when modal closes
-  document.getElementById('addRunModal')?.addEventListener('hidden.bs.modal', () => {
-    if (swRunning) toggleStopwatch();
-    swSeconds = 0;
-    document.getElementById('swDisplay').textContent = '00:00';
-    document.getElementById('swPanel').style.display = 'none';
-  });
-
-  // ──────────────────────────────────────────────
   // FEATURE 4: GITHUB-STYLE HEATMAP
   // ──────────────────────────────────────────────
   function buildHeatmap(days) {
@@ -7323,14 +7345,13 @@
       const dateInput = document.getElementById('dateInput');
       const distanceInput = document.getElementById('distanceInput');
       const minutesInput = document.getElementById('minutes');
-      const notesInput = document.querySelector('textarea[name="notes"]');
       const formError = document.getElementById('formError');
 
       // Get values
       const date = dateInput?.value || new Date().toISOString().split('T')[0];
       const distance = parseFloat(distanceInput?.value);
       const time = parseFloat(minutesInput?.value);
-      const notes = notesInput?.value || '';
+      const notes = '';
 
       // Client-side validation (same as before)
       const today = new Date();
@@ -7415,6 +7436,185 @@
     }
   </script>
 
+
+  <!-- ══════════════════════════════════════════
+       LOG RUN: STEP-BY-STEP SLIDES
+       ══════════════════════════════════════════ -->
+  <script nonce="{{ csp_nonce() }}">
+  (function () {
+    const wiz = document.getElementById('runWizard');
+    const form = document.getElementById('addRunForm');
+    const modalEl = document.getElementById('addRunModal');
+    if (!wiz || !form || !modalEl) return;
+
+    const $ = (id) => document.getElementById(id);
+    const slides = Array.from(wiz.querySelectorAll('.rr-slide'));
+    const dots = Array.from(wiz.querySelectorAll('.rr-wiz-dot'));
+    const dateEl = $('dateInput'), distEl = $('distanceInput'), minEl = $('minutes');
+    const backBtn = $('wizBackBtn'), nextBtn = $('wizNextBtn');
+    const submitBtn = $('addRunSubmitBtn'), cancelBtn = $('addRunCancelBtn');
+    const formError = $('formError'), paceWarn = $('paceWarn');
+    const TOTAL = slides.length;
+    let step = 1;
+
+    const pad = (n) => String(n).padStart(2, '0');
+    const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const isoDaysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+    const niceDate = (v, long) => new Date(v + 'T00:00:00').toLocaleDateString(undefined,
+      long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
+    const typeInput = () => form.querySelector('input[name="run_type"]:checked');
+    const fire = (el) => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+
+    function paceOf() {
+      const d = parseFloat(distEl.value), t = parseFloat(minEl.value);
+      return d > 0 && t > 0 ? t / d : NaN;
+    }
+    const checks = {
+      1: () => !!dateEl.value && dateEl.value <= isoDaysAgo(0),
+      2: () => parseFloat(distEl.value) >= 0.1,
+      3: () => !!typeInput(),
+      4: () => { const p = paceOf(); return p >= 2 && p <= 30; }
+    };
+    const firstIncomplete = () => { for (let i = 1; i <= TOTAL; i++) if (!checks[i]()) return i; return 0; };
+    const canReach = (n) => { for (let i = 1; i < n; i++) if (!checks[i]()) return false; return true; };
+
+    function refreshRecap() {
+      const box = $('wizRecap');
+      box.textContent = '';
+      const items = [];
+      if (dateEl.value) items.push([1, niceDate(dateEl.value, false)]);
+      if (parseFloat(distEl.value) > 0) items.push([2, Number(parseFloat(distEl.value).toFixed(2)) + ' km']);
+      const t = typeInput();
+      if (t) items.push([3, t.parentElement.querySelector('.rr-type-name').textContent]);
+      items.forEach(([n, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'rr-recap-chip'; b.dataset.goto = String(n);
+        b.setAttribute('aria-label', 'Change: ' + label);
+        b.append(label + ' ');
+        const i = document.createElement('i'); i.className = 'fas fa-pen'; b.append(i);
+        box.append(b);
+      });
+    }
+
+    function refresh() {
+      // Quick-pick highlights
+      wiz.querySelectorAll('[data-date-offset]').forEach((c) =>
+        c.classList.toggle('is-on', dateEl.value === isoDaysAgo(+c.dataset.dateOffset)));
+      wiz.querySelectorAll('[data-chip-target]').forEach((row) => {
+        const v = parseFloat($(row.dataset.chipTarget).value);
+        row.querySelectorAll('[data-set]').forEach((c) => c.classList.toggle('is-on', v === parseFloat(c.dataset.set)));
+      });
+      // Date readout
+      const ro = $('dateReadout');
+      const okDate = checks[1]();
+      ro.textContent = okDate ? niceDate(dateEl.value, true) : 'No day picked yet';
+      ro.classList.toggle('is-set', okDate);
+      // Pace guidance on the last slide
+      const p = paceOf();
+      if (p < 2) { paceWarn.textContent = 'That pace looks too fast. Check the distance and time.'; paceWarn.hidden = false; }
+      else if (p > 30) { paceWarn.textContent = 'That pace looks too slow. Check the distance and time.'; paceWarn.hidden = false; }
+      else paceWarn.hidden = true;
+      // Buttons
+      nextBtn.disabled = !checks[step]();
+      if (form.dataset.submitting !== 'true') submitBtn.disabled = !checks[4]();
+      dots.forEach((d, i) => {
+        d.classList.toggle('is-active', i + 1 === step);
+        d.classList.toggle('is-done', i + 1 < step && checks[i + 1]());
+        d.disabled = !(i + 1 === step || (i + 1 < step) || canReach(i + 1));
+      });
+    }
+
+    function show(n, dir) {
+      step = n;
+      slides.forEach((s) => {
+        const on = +s.dataset.step === n;
+        s.hidden = !on;
+        s.classList.remove('rr-in-fwd', 'rr-in-back');
+        if (on && dir) { void s.offsetWidth; s.classList.add(dir > 0 ? 'rr-in-fwd' : 'rr-in-back'); }
+      });
+      backBtn.classList.toggle('d-none', n === 1);
+      cancelBtn.classList.toggle('d-none', n !== 1);
+      nextBtn.classList.toggle('d-none', n === TOTAL);
+      submitBtn.classList.toggle('d-none', n !== TOTAL);
+      formError.style.display = 'none';
+      if (n === TOTAL) refreshRecap();
+      refresh();
+      if (dir && window.matchMedia('(pointer: fine)').matches) {
+        const f = n === 2 ? distEl : n === 4 ? minEl : null;
+        if (f) setTimeout(() => f.focus(), 120);
+      }
+    }
+
+    function shake(el) { el.classList.remove('rr-shake'); void el.offsetWidth; el.classList.add('rr-shake'); }
+    function next() {
+      if (step >= TOTAL) return;
+      if (!checks[step]()) { shake(slides[step - 1]); return; }
+      show(step + 1, 1);
+    }
+    function back() { if (step > 1) show(step - 1, -1); }
+    function goto(n) {
+      if (n === step) return;
+      if (n > step && !canReach(n)) { shake(slides[step - 1]); return; }
+      show(n, n > step ? 1 : -1);
+    }
+
+    // Clicks: nudge buttons, quick picks, progress bar, recap chips
+    wiz.addEventListener('click', (e) => {
+      const nudge = e.target.closest('[data-nudge]');
+      if (nudge) {
+        const el = $(nudge.dataset.nudge);
+        const cur = parseFloat(el.value);
+        const delta = parseFloat(nudge.dataset.delta);
+        const v = isNaN(cur) ? parseFloat(nudge.dataset.start) : Math.max(0.5, cur + delta);
+        el.value = Number(v.toFixed(2));
+        fire(el); return;
+      }
+      const chip = e.target.closest('.rr-chip');
+      if (chip) {
+        if (chip.dataset.dateOffset !== undefined) {
+          dateEl.value = isoDaysAgo(+chip.dataset.dateOffset); fire(dateEl);
+        } else if (chip.dataset.set !== undefined) {
+          const el = $(chip.closest('[data-chip-target]').dataset.chipTarget);
+          el.value = chip.dataset.set; fire(el);
+        }
+        return;
+      }
+      const go = e.target.closest('[data-goto]');
+      if (go) goto(+go.dataset.goto);
+    });
+    nextBtn.addEventListener('click', next);
+    backBtn.addEventListener('click', back);
+
+    // Enter moves forward instead of submitting half a form
+    form.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.target.tagName === 'BUTTON') return;
+      e.preventDefault();
+      if (step < TOTAL) next();
+      else if (checks[4]() && !submitBtn.disabled) submitBtn.click();
+    });
+
+    [dateEl, distEl, minEl].forEach((el) => {
+      el.addEventListener('input', refresh);
+      el.addEventListener('change', refresh);
+    });
+    form.querySelectorAll('input[name="run_type"]').forEach((r) => r.addEventListener('change', refresh));
+
+    // Fresh slides every time the popup opens
+    modalEl.addEventListener('show.bs.modal', () => {
+      form.reset();
+      $('paceDisplay').textContent = '--:-- min/km';
+      $('distanceHint').textContent = '';
+      $('dateError').style.display = 'none';
+      show(1, 0);
+    });
+
+    window.RRRunWizard = {
+      isComplete: () => firstIncomplete() === 0,
+      goToFirstIncomplete: () => { const n = firstIncomplete(); if (n) show(n, n < step ? -1 : 1); }
+    };
+    show(1, 0);
+  })();
+  </script>
 
   <!-- ══════════════════════════════════════════
        FEATURE: @MENTION AUTOCOMPLETE
