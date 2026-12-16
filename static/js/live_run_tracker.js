@@ -29,6 +29,7 @@
   let startMarker = null;
   let finishMarker = null;
   let splitMarkers = [];
+  let fastestPolyline = null;   // red overlay on the fastest kilometre (review map)
   let mapInitialised = false;
   let wakeLock = null;
   let userPannedAway = false;
@@ -184,6 +185,61 @@
       }
     }
     return splits;
+  }
+
+  // Split a route into consecutive runs tagged 'base' or 'fast', where 'fast'
+  // covers the stretch between startKm and endKm measured along the route.
+  // Boundary points are interpolated so the runs join without gaps.
+  function splitRouteByFastest(points, startKm, endKm) {
+    if (!points || points.length < 2) return [];
+    if (startKm == null || endKm == null || endKm <= startKm) {
+      return [{ type: 'base', pts: points.map(p => ({ lat: p.lat, lng: p.lng })) }];
+    }
+    const runs = [];
+    let cur = null;
+    let cum = 0;
+    const add = (type, a, b) => {
+      if (!cur || cur.type !== type) {
+        cur = { type, pts: [a] };
+        runs.push(cur);
+      }
+      cur.pts.push(b);
+    };
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const d = haversineKm(a.lat, a.lng, b.lat, b.lng);
+      const s0 = cum;
+      const e0 = cum + d;
+      const cuts = [s0];
+      if (startKm > s0 && startKm < e0) cuts.push(startKm);
+      if (endKm > s0 && endKm < e0) cuts.push(endKm);
+      cuts.push(e0);
+      const at = c => {
+        const t = d > 0 ? (c - s0) / d : 0;
+        return { lat: a.lat + t * (b.lat - a.lat), lng: a.lng + t * (b.lng - a.lng) };
+      };
+      for (let j = 0; j < cuts.length - 1; j++) {
+        const mid = (cuts[j] + cuts[j + 1]) / 2;
+        const type = (mid >= startKm && mid <= endKm) ? 'fast' : 'base';
+        add(type, at(cuts[j]), at(cuts[j + 1]));
+      }
+      cum = e0;
+    }
+    return runs;
+  }
+
+  // Where along the run (km from the start) the fastest split sits.
+  // Needs at least two splits; a single split has nothing to be faster than.
+  function fastestRangeFromSplits(splits) {
+    if (!splits || splits.length < 2) return null;
+    let start = 0;
+    for (const s of splits) {
+      const dist = s.distKm > 0 ? s.distKm : 1;
+      if (s.isFastest) return { startKm: start, endKm: start + dist };
+      start += dist;
+    }
+    return null;
   }
 
   // ─── Format helpers ───────────────────────────────────────────────────────
@@ -1095,7 +1151,7 @@
 
     // Core athletic trail polyline
     routePolyline = L.polyline([], {
-      color: getLrtAccentColor(),
+      color: '#22C55E',   // green trail; the fastest km is overlaid in red on the review map
       weight: 4,
       opacity: 1.0,
       lineCap: 'round',
@@ -1200,6 +1256,23 @@
     if (finishMarker) { finishMarker.remove(); finishMarker = null; }
     splitMarkers.forEach(m => m.remove());
     splitMarkers = [];
+    if (fastestPolyline) { fastestPolyline.remove(); fastestPolyline = null; }
+  }
+
+  // Review map: paint the fastest kilometre red on top of the green trail.
+  function drawFastestStretch() {
+    if (fastestPolyline) { fastestPolyline.remove(); fastestPolyline = null; }
+    if (!leafletMap || routePoints.length < 2) return;
+    const range = fastestRangeFromSplits(runSplits.map(s => ({
+      distKm: s.distanceKm, isFastest: s.isFastest
+    })));
+    if (!range) return;
+    const runs = splitRouteByFastest(routePoints, range.startKm, range.endKm)
+      .filter(r => r.type === 'fast' && r.pts.length > 1);
+    if (!runs.length) return;
+    fastestPolyline = L.featureGroup(runs.map(r => L.polyline(r.pts.map(p => [p.lat, p.lng]), {
+      color: '#EF4444', weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round'
+    }))).addTo(leafletMap);
   }
 
   function addPointToMap(lat, lng) {
@@ -1856,6 +1929,7 @@
     dismissSplitToast();
     calculateFinalSplits(distKm, ms);
     renderRunSplitsSummary();
+    drawFastestStretch();
 
     // 6b. Rumi AI Notes for Live Run Review
     const rumiContainer = $('lrtRumiNotesContainer');
@@ -2035,6 +2109,7 @@
     if (finishMarker) { finishMarker.remove(); finishMarker = null; }
     splitMarkers.forEach(m => m.remove());
     splitMarkers = [];
+    if (fastestPolyline) { fastestPolyline.remove(); fastestPolyline = null; }
 
     isRunning = true;
     isPaused = false;
@@ -2523,8 +2598,29 @@
 
   // ─── Route View Map (History Modal) ───────────────────────────────────────
   let viewMap = null;
+  let viewBounds = null;
   let currentViewRunId = null;
   let currentViewRoutePoints = [];
+
+  // These panels use Bootstrap's d-flex (display: flex !important), which beats a
+  // plain style.display = 'none' — so hide them with an important inline rule.
+  // The modal animates open, so the map is first sized while it is still small:
+  // resize it and fit the route again once it has settled.
+  function refitViewMap() {
+    if (!viewMap) return;
+    viewMap.invalidateSize();
+    if (viewBounds && viewBounds.isValid()) viewMap.fitBounds(viewBounds, { padding: [40, 40] });
+  }
+
+  function setRouteModalPanel(id, visible) {
+    const el = $(id);
+    if (!el) return;
+    if (visible) {
+      el.style.removeProperty('display');
+    } else {
+      el.style.setProperty('display', 'none', 'important');
+    }
+  }
 
   window.viewRunRoute = async function (runId) {
     currentViewRunId = runId;
@@ -2535,9 +2631,9 @@
     const bsModal = bootstrap.Modal.getOrCreateInstance(modal);
     bsModal.show();
 
-    $('routeViewLoading').style.display = '';
-    $('routeViewMapContainer').style.display = 'none';
-    $('routeViewError').style.display = 'none';
+    setRouteModalPanel('routeViewLoading', true);
+    setRouteModalPanel('routeViewMapContainer', false);
+    setRouteModalPanel('routeViewError', false);
 
     try {
       const resp = await fetch(`/api/run/${runId}/route`, {
@@ -2550,8 +2646,8 @@
 
       currentViewRoutePoints = points;
 
-      $('routeViewLoading').style.display = 'none';
-      $('routeViewMapContainer').style.display = '';
+      setRouteModalPanel('routeViewLoading', false);
+      setRouteModalPanel('routeViewMapContainer', true);
 
       if (!viewMap) {
         viewMap = L.map('routeViewMap', { zoomControl: true });
@@ -2564,22 +2660,23 @@
 
       const latlngs = points.map(p => [p.lat, p.lng]);
 
-      // Glowing trail casing
-      L.polyline(latlngs, {
-        color: 'rgba(16, 185, 129, 0.35)',
-        weight: 9,
-        lineCap: 'round',
-        lineJoin: 'round'
-      }).addTo(viewMap);
-
-      // Core athletic trail line
-      const poly = L.polyline(latlngs, {
-        color: '#10b981',
-        weight: 5,
-        opacity: 0.95,
-        lineCap: 'round',
-        lineJoin: 'round'
-      }).addTo(viewMap);
+      // Green trail, with the fastest kilometre painted red (live-tracked runs only)
+      const viewRange = getFastestRangeForRun(runId);
+      const viewRuns = splitRouteByFastest(points, viewRange ? viewRange.startKm : null, viewRange ? viewRange.endKm : null);
+      const poly = L.featureGroup();
+      viewRuns.forEach(r => {
+        if (r.pts.length < 2) return;
+        L.polyline(r.pts.map(p => [p.lat, p.lng]), {
+          color: r.type === 'fast' ? '#EF4444' : '#22C55E',
+          weight: 5,
+          opacity: 1,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(poly);
+      });
+      poly.addTo(viewMap);
+      const legendEl = $('routeViewLegendFast');
+      if (legendEl) legendEl.style.display = viewRange ? 'inline-flex' : 'none';
 
       // Start & Finish Markers
       createStartMarker(latlngs[0][0], latlngs[0][1]).addTo(viewMap);
@@ -2591,16 +2688,17 @@
         createSplitMarker(s.km, s.lat, s.lng).addTo(viewMap);
       });
 
-      viewMap.fitBounds(poly.getBounds(), { padding: [40, 40] });
-      setTimeout(() => viewMap.invalidateSize(), 200);
+      viewBounds = poly.getBounds();
+      viewMap.fitBounds(viewBounds, { padding: [40, 40] });
+      setTimeout(() => refitViewMap(), 200);
 
       // Stats
       $('rvDistance').textContent = (data.total_distance_km || 0).toFixed(2) + ' km';
       $('rvPoints').textContent = points.length + ' GPS points';
 
     } catch (err) {
-      $('routeViewLoading').style.display = 'none';
-      $('routeViewError').style.display = '';
+      setRouteModalPanel('routeViewLoading', false);
+      setRouteModalPanel('routeViewError', true);
       console.warn('[LiveRun] Route view error:', err);
     }
   };
@@ -2608,7 +2706,7 @@
   // Invalidate map size when modal is shown
   document.addEventListener('shown.bs.modal', function (e) {
     if (e.target.id === 'routeViewModal' && viewMap) {
-      setTimeout(() => viewMap.invalidateSize(), 150);
+      setTimeout(() => refitViewMap(), 150);
     }
   });
 
@@ -2653,7 +2751,7 @@
   });
 
   // ─── RUN CARD INSIGHTS: MINI TRAIL SVG & REAL GPS NORMALIZATION ─────────
-  function renderMiniTrailSvg(container, points) {
+  function renderMiniTrailSvg(container, points, range) {
     if (!container || !points || points.length < 2) return;
     const lats = points.map(p => p.lat);
     const lngs = points.map(p => p.lng);
@@ -2671,51 +2769,83 @@
     const drawW = w - pad * 2;
     const drawH = h - pad * 2;
 
-    const coords = points.map(p => {
-      const x = pad + ((p.lng - minLng) / lngRange) * drawW;
-      const y = pad + (1 - ((p.lat - minLat) / latRange)) * drawH;
-      return [x, y];
-    });
+    const toXY = p => [
+      pad + ((p.lng - minLng) / lngRange) * drawW,
+      pad + (1 - ((p.lat - minLat) / latRange)) * drawH
+    ];
+    const pathOf = pts => 'M ' + pts.map(toXY).map(c => `${c[0].toFixed(1)} ${c[1].toFixed(1)}`).join(' L ');
 
-    const pathData = 'M ' + coords.map(c => `${c[0].toFixed(1)} ${c[1].toFixed(1)}`).join(' L ');
-    const startPt = coords[0];
-    const finishPt = coords[coords.length - 1];
+    const runs = splitRouteByFastest(points, range ? range.startKm : null, range ? range.endKm : null);
+    const paths = runs.filter(r => r.pts.length > 1).map(r =>
+      `<path d="${pathOf(r.pts)}" fill="none" stroke="${r.type === 'fast' ? '#EF4444' : '#22C55E'}" stroke-width="${r.type === 'fast' ? 4 : 3.5}" stroke-linecap="round" stroke-linejoin="round" />`
+    ).join('');
+
+    const startPt = toXY(points[0]);
+    const finishPt = toXY(points[points.length - 1]);
 
     container.innerHTML = `
-      <svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" style="display:block; overflow:visible;">
-        <!-- Trail casing glow (RunRush Green) -->
-        <path d="${pathData}" fill="none" stroke="rgba(16, 185, 129, 0.3)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
-        <!-- Core Trail (RunRush signature green) -->
-        <path d="${pathData}" fill="none" stroke="#10B981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-        <!-- Start Marker: Green -->
-        <circle cx="${startPt[0]}" cy="${startPt[1]}" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="2" />
-        <text x="${startPt[0]}" y="${Math.max(12, startPt[1] - 8)}" fill="#10B981" font-size="8" font-weight="800" text-anchor="middle" letter-spacing="0.5">START</text>
-        <!-- Finish Marker: Red -->
-        <circle cx="${finishPt[0]}" cy="${finishPt[1]}" r="6" fill="#EF4444" stroke="#FFFFFF" stroke-width="2" />
-        <text x="${finishPt[0]}" y="${Math.max(12, finishPt[1] - 8)}" fill="#EF4444" font-size="8" font-weight="800" text-anchor="middle" letter-spacing="0.5">FINISH</text>
+      <svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" style="display:block; overflow:visible;" role="img" aria-label="Route trail">
+        ${paths}
+        <circle cx="${startPt[0].toFixed(1)}" cy="${startPt[1].toFixed(1)}" r="5" fill="#22C55E" stroke="#FFFFFF" stroke-width="2" />
+        <circle cx="${finishPt[0].toFixed(1)}" cy="${finishPt[1].toFixed(1)}" r="5" fill="#111827" stroke="#FFFFFF" stroke-width="2" />
       </svg>
     `;
   }
 
-  function renderMiniAthleticSilhouetteSvg(container) {
-    if (!container) return;
-    const w = 320;
-    const h = 135;
-    const pathData = "M 60 70 C 60 35, 130 30, 160 55 C 190 80, 260 30, 260 70 C 260 110, 180 115, 160 85 C 140 55, 60 105, 60 70 Z";
-    container.innerHTML = `
-      <svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" style="display:block; overflow:visible;">
-        <!-- Background glow -->
-        <path d="${pathData}" fill="none" stroke="rgba(16, 185, 129, 0.25)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
-        <!-- Athletic RunRush Green Trail -->
-        <path d="${pathData}" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-        <!-- Start Marker: Green -->
-        <circle cx="60" cy="70" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="2" />
-        <text x="60" y="58" fill="#10B981" font-size="8" font-weight="800" text-anchor="middle" letter-spacing="0.5">START</text>
-        <!-- Finish Marker: Red -->
-        <circle cx="260" cy="70" r="6" fill="#EF4444" stroke="#FFFFFF" stroke-width="2" />
-        <text x="260" y="58" fill="#EF4444" font-size="8" font-weight="800" text-anchor="middle" letter-spacing="0.5">FINISH</text>
-      </svg>
-    `;
+  // Real splits only exist for runs recorded with the live tracker: it writes a
+  // "Splits: KM 1: 06:04 (6:04/km) | ..." line into the notes. Manual and
+  // imported runs have no such line, so they get no splits at all.
+  function parseSavedSplits(notes, distKm) {
+    const splits = [];
+    const match = (notes || '').match(/Splits:\s*(.+)$/m);
+    if (!match || !match[1]) return splits;
+    match[1].split('|').map(t => t.trim()).filter(Boolean).forEach(tok => {
+      const m = tok.match(/KM\s*([\d.]+):\s*([\d:]+)\s*\(([\d:]+)\/km\)/i);
+      if (!m) return;
+      const kmVal = parseFloat(m[1]);
+      const pParts = m[3].split(':');
+      const paceMin = parseInt(pParts[0], 10) + (parseInt(pParts[1], 10) / 60);
+      splits.push({
+        km: kmVal,
+        isPartial: kmVal !== Math.floor(kmVal),
+        distKm: kmVal === Math.floor(kmVal) ? 1.0 : Number((kmVal - Math.floor(kmVal)).toFixed(2)),
+        durationStr: m[2],
+        paceStr: m[3],
+        paceMinPerKm: paceMin,
+        isFastest: false
+      });
+    });
+
+    // The tracker labels a final partial split with a whole number, so work out
+    // its real length from the total distance.
+    if (splits.length > 0 && distKm > 0) {
+      const last = splits[splits.length - 1];
+      const remainder = Number((distKm - (splits.length - 1)).toFixed(2));
+      if (!last.isPartial && remainder > 0.01 && remainder < 0.98) {
+        last.isPartial = true;
+        last.distKm = remainder;
+      }
+    }
+
+    // Fastest split: a sliver of a kilometre shouldn't win on pace alone.
+    const minCompare = distKm < 0.5 ? 0.01 : 0.2;
+    let best = Infinity;
+    let bestIdx = -1;
+    splits.forEach((s, i) => {
+      if (s.distKm >= minCompare && s.paceMinPerKm > 0 && s.paceMinPerKm < best) {
+        best = s.paceMinPerKm;
+        bestIdx = i;
+      }
+    });
+    if (bestIdx !== -1 && splits.length > 1) splits[bestIdx].isFastest = true;
+    return splits;
+  }
+
+  function getFastestRangeForRun(runId) {
+    const el = document.getElementById(`splitsList-${runId}`);
+    if (!el) return null;
+    const distKm = parseFloat(el.dataset.distance) || 0;
+    return fastestRangeFromSplits(parseSavedSplits(el.dataset.notes || '', distKm));
   }
 
   // ─── RUN CARD INSIGHTS: PER-KM SPLITS & TRAIL PREVIEW ─────────────────────
@@ -2726,102 +2856,20 @@
     if (splitsList.dataset.loaded === 'true') return;
 
     const splitsBadge = document.getElementById(`splitsBadge-${runId}`);
+    const splitsContainer = document.getElementById(`runSplitsContainer-${runId}`);
     const trailSvgContainer = document.getElementById(`trailSvgContainer-${runId}`);
 
     const distKm = parseFloat(splitsList.dataset.distance) || 0;
-    const timeMin = parseFloat(splitsList.dataset.time) || 0;
-    const totalMs = Math.round(timeMin * 60000);
-    const avgPace = splitsList.dataset.pace || fmtPace(distKm, totalMs);
-    const notes = splitsList.dataset.notes || '';
+    const splits = parseSavedSplits(splitsList.dataset.notes || '', distKm);
 
-    // 1. Check if notes contain splits from Live Run Tracker
-    let splits = [];
-    const splitsMatch = notes.match(/Splits:\s*(.+)$/m);
-    if (splitsMatch && splitsMatch[1]) {
-      const tokens = splitsMatch[1].split('|').map(t => t.trim()).filter(Boolean);
-      tokens.forEach(tok => {
-        const m = tok.match(/KM\s*([\d.]+):\s*([\d:]+)\s*\(([\d:]+)\/km\)/i);
-        if (m) {
-          const kmVal = parseFloat(m[1]);
-          const durationStr = m[2];
-          const paceStr = m[3];
-          const pParts = paceStr.split(':');
-          const paceMin = parseInt(pParts[0], 10) + (parseInt(pParts[1], 10) / 60);
-          splits.push({
-            km: kmVal,
-            isPartial: kmVal !== Math.floor(kmVal),
-            distKm: kmVal === Math.floor(kmVal) ? 1.0 : Number((kmVal - Math.floor(kmVal)).toFixed(2)),
-            durationStr: durationStr,
-            paceStr: paceStr,
-            paceMinPerKm: paceMin,
-            isFastest: false
-          });
-        }
-      });
-    }
-
-    // 2. Fallback: If no splits in notes, calculate realistic kilometre splits
-    if (splits.length === 0 && distKm > 0 && totalMs > 0) {
-      const wholeKm = Math.floor(distKm);
-      const remainderKm = Number((distKm - wholeKm).toFixed(2));
-      const avgPaceMin = timeMin / distKm;
-
-      for (let i = 1; i <= wholeKm; i++) {
-        const variance = Math.sin(i * 1.7) * 0.035;
-        const paceVal = avgPaceMin * (1 + variance);
-        const durSec = Math.round(paceVal * 60);
-        splits.push({
-          km: i,
-          isPartial: false,
-          distKm: 1.0,
-          durationStr: fmtDuration(durSec * 1000),
-          paceStr: `${Math.floor(paceVal)}:${String(Math.round((paceVal % 1) * 60)).padStart(2, '0')}`,
-          paceMinPerKm: paceVal,
-          isFastest: false
-        });
-      }
-
-      if (remainderKm > 0.05) {
-        const lastKmNum = Number(distKm.toFixed(2));
-        const remPaceVal = avgPaceMin * 1.02;
-        const remDurSec = Math.round(remPaceVal * 60 * remainderKm);
-        splits.push({
-          km: lastKmNum,
-          isPartial: true,
-          distKm: remainderKm,
-          durationStr: fmtDuration(remDurSec * 1000),
-          paceStr: `${Math.floor(remPaceVal)}:${String(Math.round((remPaceVal % 1) * 60)).padStart(2, '0')}`,
-          paceMinPerKm: remPaceVal,
-          isFastest: false
-        });
-      }
-    }
-
-    // 3. Mark Fastest Split
-    let fastestIdx = -1;
-    let minPace = Infinity;
-    splits.forEach((s, idx) => {
-      if (s.paceMinPerKm > 0 && s.paceMinPerKm < minPace) {
-        minPace = s.paceMinPerKm;
-        fastestIdx = idx;
-      }
-    });
-    if (fastestIdx !== -1) {
-      splits[fastestIdx].isFastest = true;
-    }
-
-    // 4. Update Header Badge
-    if (splitsBadge) {
-      if (splits.length > 0) {
-        const fastest = splits.find(s => s.isFastest);
-        splitsBadge.innerHTML = `<i class="fas fa-bolt text-success me-1"></i>${splits.length} ${splits.length === 1 ? 'Split' : 'Splits'}${fastest ? ` • Best: <strong style="color:#10B981;font-weight:800;">${fastest.paceStr}</strong>/km` : ''}`;
-      } else {
-        splitsBadge.textContent = '0 Splits';
-      }
-    }
-
-    // 5. Render Per-KM Split Rows with Proportional Pace Bars
     if (splits.length > 0) {
+      const fastest = splits.find(s => s.isFastest);
+      if (splitsBadge) {
+        splitsBadge.innerHTML = fastest
+          ? `Fastest <strong>${fastest.paceStr}</strong> /km`
+          : '';
+      }
+
       const paces = splits.map(s => s.paceMinPerKm).filter(p => p > 0);
       const fastestPace = Math.min(...paces);
       const slowestPace = Math.max(...paces);
@@ -2830,38 +2878,22 @@
       splitsList.innerHTML = splits.map(s => {
         const perfRatio = 1 - ((s.paceMinPerKm - fastestPace) / (paceRange * 1.4));
         const barWidth = Math.max(25, Math.min(100, Math.round(perfRatio * 100)));
-
         return `
-          <div class="split-row-item ${s.isFastest ? 'is-fastest' : ''}">
-            <div class="split-col-km">
-              <span class="split-km-text">KM ${s.km}</span>
-              ${s.isPartial ? `<span class="split-partial-badge">(${s.distKm} km)</span>` : ''}
-              ${s.isFastest ? `<span class="split-fastest-badge"><i class="fas fa-bolt"></i> FASTEST</span>` : ''}
-            </div>
-            <div class="split-col-bar">
-              <div class="split-bar-track">
-                <div class="split-bar-fill ${s.isFastest ? 'fill-fastest' : 'fill-normal'}" style="width: ${barWidth}%;"></div>
-              </div>
-            </div>
-            <div class="split-col-time">
-              <span class="split-num-white">${s.durationStr}</span>
-            </div>
-            <div class="split-col-pace">
-              <span class="split-num-white">${s.paceStr}</span><span class="split-unit-muted">/km</span>
-            </div>
-          </div>
-        `;
+          <div class="split-row${s.isFastest ? ' is-fastest' : ''}">
+            <span class="split-km">${Math.floor(s.km)}${s.isPartial ? `<small>${s.distKm} km</small>` : ''}</span>
+            <span class="split-bar"><span style="width:${barWidth}%"></span></span>
+            <span class="split-time">${s.durationStr}</span>
+            <span class="split-pace">${s.paceStr}<small>/km</small></span>
+          </div>`;
       }).join('');
-      const splitsContainer = document.getElementById(`runSplitsContainer-${runId}`);
       if (splitsContainer) splitsContainer.style.display = 'block';
-    } else {
-      const splitsContainer = document.getElementById(`runSplitsContainer-${runId}`);
-      if (splitsContainer) splitsContainer.style.display = 'none';
+    } else if (splitsContainer) {
+      splitsContainer.style.display = 'none';
     }
 
     splitsList.dataset.loaded = 'true';
 
-    // 6. Fetch Route for Mini Trail Preview
+    // Route preview: green trail, fastest kilometre in red
     if (trailSvgContainer) {
       let routePointsData = routeCache[runId];
       if (routePointsData === undefined) {
@@ -2881,10 +2913,18 @@
         }
       }
 
+      const trailSection = document.getElementById(`runTrailContainer-${runId}`);
       if (routePointsData && routePointsData.length > 1) {
-        renderMiniTrailSvg(trailSvgContainer, routePointsData);
+        const range = fastestRangeFromSplits(splits);
+        renderMiniTrailSvg(trailSvgContainer, routePointsData, range);
+        const legendFast = document.getElementById(`trailLegendFast-${runId}`);
+        if (legendFast) legendFast.style.display = range ? 'inline-flex' : 'none';
+        if (trailSection) trailSection.style.display = '';
       } else {
-        renderMiniAthleticSilhouetteSvg(trailSvgContainer);
+        // No GPS route (manual / imported run): nothing to draw or share as a trail
+        if (trailSection) trailSection.style.display = 'none';
+        const shareTrailBtn = document.getElementById(`shareTrailBtn-${runId}`);
+        if (shareTrailBtn) shareTrailBtn.style.display = 'none';
       }
     }
   };
@@ -2896,8 +2936,7 @@
     const timeMin = splitsList ? parseFloat(splitsList.dataset.time) : 0;
     const totalMs = Math.round(timeMin * 60000);
     const paceStr = splitsList ? (splitsList.dataset.pace || fmtPace(distKm, totalMs)) : '--:--';
-    const calEl = document.querySelector(`#runCardDetails-${runId} .run-total-tile:nth-child(4) .run-tile-val`);
-    const cal = calEl ? calEl.textContent.replace('KCAL', '').trim() : '0';
+    const cal = (splitsList && splitsList.dataset.calories) || '0';
 
     let points = routeCache[runId];
     if (points === undefined) {
@@ -2916,7 +2955,7 @@
     }
 
     const runCard = splitsList ? splitsList.closest('.run-card-modern') : null;
-    const dateStr = runCard ? (runCard.querySelector('.rc-muted.small.fw-bold')?.textContent?.trim() || '') : '';
+    const dateStr = runCard ? (runCard.querySelector('.rc-date')?.textContent?.trim() || '') : '';
     const username = (window.userData && window.userData.username) || (document.getElementById('profileUsername')?.textContent?.trim() || 'runner').replace('@', '');
 
     window.openTrailShareModal({

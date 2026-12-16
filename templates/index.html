@@ -393,39 +393,23 @@
     .run-likes-btn.has-likes { color: #ff4d6d; border-color: rgba(255, 77, 109, 0.35); background: rgba(255, 77, 109, 0.08); }
     .run-likes-btn:hover { filter: brightness(1.1); }
 
-    .run-card-modern {
-      background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.12) 0%, transparent 60%),
-                  linear-gradient(160deg, #161926 0%, #0e1017 100%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.09) !important;
-      border-radius: 20px !important;
-      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.08),
-                  inset 0 0 0 1px rgba(0, 210, 255, 0.03) !important;
-      transition: transform var(--duration-fast) var(--ease-out),
-                  border-color var(--duration-normal) var(--ease-standard),
-                  box-shadow var(--duration-normal) var(--ease-standard);
+    /* ── RUN CARD: flat, quiet surface (see the "RUN CARDS" block below) ── */
+    .glass.run-card-modern,
+    html:not([data-theme="light"]) body .glass.run-card-modern {
+      background: var(--bg-card) !important;
+      border: 1px solid var(--border-color) !important;
+      border-radius: 14px !important;
+      box-shadow: none !important;
       overflow: hidden;
+      cursor: pointer;
+      transition: border-color var(--duration-fast, 0.15s) ease;
     }
-    .run-card-modern:hover {
-      border-color: rgba(0, 210, 255, 0.32) !important;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55),
-                  0 0 20px rgba(0, 210, 255, 0.1),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-    }
-    .run-card-modern:active {
-      transform: scale(0.985);
-    }
-    .run-card-modern > .position-absolute.start-0 {
-      border-radius: 20px 0 0 20px !important;
-    }
-    [data-theme="light"] .run-card-modern {
+    .glass.run-card-modern:hover { border-color: var(--border-strong) !important; }
+    [data-theme="light"] .glass.run-card-modern {
       background: #FFFFFF !important;
-      border: 1px solid rgba(0, 0, 0, 0.04) !important;
-      border-radius: 22px !important;
-      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.03) !important;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .run-card-modern:active { transform: none; }
+      border: 1px solid rgba(0, 0, 0, 0.08) !important;
+      border-radius: 14px !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
     }
 
     /* ── CHIPS & BADGES ── */
@@ -5289,345 +5273,137 @@
     
 
 
-    /* ─── RUN CARDS: TACTILE BULGY INSIGHTS PILL & METRICS ─── */
+    /* ─── RUN CARDS ─── */
+    .run-card-modern { --rc-fast: #EF4444; --rc-route: #22C55E; }
+    [data-theme="light"] .run-card-modern { --rc-fast: #DC2626; --rc-route: #16A34A; }
+
+    .rc-body { padding: 14px 16px 12px; }
+    .rc-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .rc-row-mid { margin-top: 6px; align-items: center; }
+    .rc-row-foot { margin-top: 10px; align-items: center; }
+
+    .rc-date { font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); }
+    .rc-dist {
+      font-size: 1.75rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums; color: var(--text-primary);
+    }
+    .rc-dist small, .rc-pace small, .rc-stat b small {
+      font-size: 0.78rem; font-weight: 500; letter-spacing: 0; color: var(--text-secondary); margin-left: 3px;
+    }
+    .rc-tags { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .rc-type {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 0.85rem; font-weight: 600; color: var(--text-primary);
+    }
+    .rc-type::before {
+      content: ""; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--rt, var(--success));
+    }
+    .run-card-modern .pz-badge {
+      /* !important: theme blocks elsewhere in this file colour every .pz-N badge */
+      background: none !important; border: 0 !important; padding: 0 !important; border-radius: 0;
+      font-size: 0.8rem; font-weight: 500; letter-spacing: 0; color: var(--text-secondary) !important;
+    }
+    .rc-private { font-size: 0.75rem; color: var(--text-secondary); }
+    .rc-pace { font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+    .rc-sub { display: flex; align-items: center; font-size: 0.82rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .rc-sub span + span { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--border-strong); line-height: 1; }
+    .rc-foot-actions { display: flex; align-items: center; gap: 6px; }
+
     .run-insights-pill-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(16, 185, 129, 0.09) 100%);
-      border: 1px solid rgba(16, 185, 129, 0.45);
-      border-radius: 9999px;
-      padding: 0.32rem 0.8rem;
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: #FFFFFF !important;
-      letter-spacing: 0.03em;
-      text-decoration: none;
-      cursor: pointer;
-      outline: none;
-      position: relative;
-      overflow: hidden;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 10px rgba(16, 185, 129, 0.22);
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: none; border: 0; border-radius: 8px; padding: 5px 8px;
+      font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);
+      cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .run-insights-pill-btn:hover, .run-insights-pill-btn.is-open { background: var(--bg-card-hover); color: var(--text-primary); }
+    .run-insights-pill-btn:focus-visible, .rc-btn:focus-visible, .rc-link:focus-visible {
+      outline: 2px solid var(--accent, #3B82F6); outline-offset: 2px;
+    }
+    .run-insights-pill-btn .pill-chevron { font-size: 0.65rem; transition: transform 0.2s ease; }
+    .run-insights-pill-btn.is-open .pill-chevron { transform: rotate(180deg); }
+
+    /* Expanded details */
+    .rc-details-inner { border-top: 1px solid var(--border-color); margin-top: 12px; padding-top: 16px; cursor: default; }
+    .rc-stats { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .rc-stat { padding: 0 12px; border-left: 1px solid var(--border-color); min-width: 0; }
+    .rc-stat:first-child { padding-left: 0; border-left: 0; }
+    .rc-stat-label { display: block; font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 2px; }
+    .rc-stat b { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
+    .rc-weather { margin-top: 12px; font-size: 0.82rem; color: var(--text-secondary); }
+    @media (max-width: 480px) {
+      .rc-stats { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
+      .rc-stat:nth-child(3) { padding-left: 0; border-left: 0; }
     }
 
-    .run-insights-pill-btn:hover {
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.34) 0%, rgba(16, 185, 129, 0.16) 100%);
-      border-color: rgba(16, 185, 129, 0.7);
-      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 14px rgba(16, 185, 129, 0.45);
-      transform: translateY(-1.5px) scale(1.02);
-    }
+    .rc-section { margin-top: 20px; }
+    .rc-section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .rc-section-title { margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--text-primary); }
+    .rc-section-note { margin-left: auto; font-size: 0.78rem; color: var(--text-secondary); }
+    .rc-section-note strong { color: var(--rc-fast); font-weight: 700; font-variant-numeric: tabular-nums; }
 
-    .run-insights-pill-btn:active {
-      transform: translateY(1px) scale(0.97);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 2px 4px rgba(0, 0, 0, 0.4);
+    /* Splits table */
+    .splits-list-wrap { display: flex; flex-direction: column; }
+    .split-row {
+      display: grid; grid-template-columns: 52px 1fr 50px 64px; align-items: center; gap: 10px;
+      padding: 8px 0; border-top: 1px solid var(--border-subtle);
+      font-size: 0.85rem; font-variant-numeric: tabular-nums; color: var(--text-primary);
     }
+    .split-row:first-child { border-top: 0; }
+    .split-km { font-weight: 600; line-height: 1.1; }
+    .split-km small { display: block; font-size: 0.66rem; font-weight: 400; color: var(--text-secondary); white-space: nowrap; }
+    .split-bar { height: 4px; border-radius: 2px; background: var(--border-color); overflow: hidden; }
+    .split-bar span { display: block; height: 100%; border-radius: 2px; background: var(--text-tertiary); }
+    .split-time { text-align: right; color: var(--text-secondary); }
+    .split-pace { text-align: right; font-weight: 600; }
+    .split-pace small { font-size: 0.7rem; font-weight: 400; color: var(--text-secondary); margin-left: 1px; }
+    .split-row.is-fastest .split-bar span { background: var(--rc-fast); }
+    .split-row.is-fastest .split-pace, .split-row.is-fastest .split-km { color: var(--rc-fast); }
+    .split-row.is-fastest .split-pace small { color: var(--rc-fast); opacity: 0.8; }
 
-    .run-insights-pill-btn.is-open {
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.36) 0%, rgba(16, 185, 129, 0.18) 100%);
-      border-color: #10B981;
-      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    /* Route preview */
+    .rc-legend { display: inline-flex; gap: 12px; font-size: 0.75rem; color: var(--text-secondary); }
+    .rc-legend span { display: inline-flex; align-items: center; }
+    .rc-legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; }
+    .rc-link {
+      margin-left: auto; background: none; border: 0; padding: 2px 0;
+      font-size: 0.8rem; font-weight: 600; color: var(--accent, #3B82F6); cursor: pointer;
     }
-
-    .run-insights-pill-btn .live-pulse-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background-color: #10B981;
-      box-shadow: 0 0 8px #10B981;
-      display: inline-block;
-      animation: pulseGreenGlow 1.8s infinite ease-in-out;
-    }
-
-    @keyframes pulseGreenGlow {
-      0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 6px #10B981; }
-      50% { transform: scale(1.35); opacity: 0.8; box-shadow: 0 0 12px #10B981; }
-    }
-
-    .run-insights-pill-btn .pill-chevron {
-      font-size: 0.68rem;
-      color: #10B981;
-      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .run-insights-pill-btn.is-open .pill-chevron {
-      transform: rotate(180deg);
-    }
-
-    /* Total Metrics 2-column balanced grid */
-    .run-totals-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.55rem;
-    }
-
-    .run-total-tile {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      padding: 0.55rem 0.65rem;
-      text-align: center;
-    }
-
-    [data-theme="light"] .run-total-tile {
-      background: rgba(0, 0, 0, 0.025);
-      border: 1px solid rgba(0, 0, 0, 0.08);
-    }
-
-    [data-theme="light"] .run-tile-val {
-      color: #0F172A !important;
-    }
-
-    [data-theme="light"] .run-tile-unit {
-      color: #475569 !important;
-    }
-
-    [data-theme="light"] .run-tile-label {
-      color: #64748B !important;
-    }
-
-    .run-tile-label {
-      color: #9CA3AF;
-      font-size: 0.65rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      margin-bottom: 2px;
-    }
-
-    .run-tile-val {
-      color: #FFFFFF;
-      font-size: 1.12rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.2;
-    }
-
-    .run-tile-unit {
-      font-size: 0.72rem;
-      font-weight: 600;
-      opacity: 0.75;
-      color: #FFFFFF;
-    }
-
-    /* Splits Container & Rows */
-    .run-splits-section {
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 12px;
-      padding: 0.75rem 0.85rem;
-    }
-
-    [data-theme="light"] .run-splits-section {
-      background: rgba(0, 0, 0, 0.025);
-      border-color: rgba(0, 0, 0, 0.08);
-    }
-
-    .run-splits-count-badge {
-      background: rgba(16, 185, 129, 0.15) !important;
-      color: #10B981 !important;
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      font-size: 0.7rem;
-      font-weight: 700;
-    }
-
-    .splits-list-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .split-row-item {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      padding: 0.4rem 0.5rem;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid rgba(255, 255, 255, 0.04);
-      transition: background 0.15s ease;
-    }
-
-    [data-theme="light"] .split-row-item {
-      background: #FFFFFF;
-      border-color: rgba(0, 0, 0, 0.06);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-    }
-
-    [data-theme="light"] .split-km-text,
-    [data-theme="light"] .split-num-white {
-      color: #0F172A !important;
-    }
-
-    .split-row-item.is-fastest {
-      background: rgba(16, 185, 129, 0.08);
-      border-color: rgba(16, 185, 129, 0.3);
-    }
-
-    .split-col-km {
-      min-width: 80px;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .split-km-text {
-      color: #FFFFFF;
-      font-weight: 800;
-      font-size: 0.82rem;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .split-partial-badge {
-      font-size: 0.65rem;
-      color: #9CA3AF;
-    }
-
-    .split-fastest-badge {
-      font-size: 0.6rem;
-      font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: #10B981;
-      color: #064E3B;
-      letter-spacing: 0.04em;
-    }
-
-    .split-col-bar {
-      flex-grow: 1;
-      min-width: 60px;
-    }
-
-    .split-bar-track {
-      height: 6px;
-      background: rgba(255, 255, 255, 0.06);
-      border-radius: 3px;
-      overflow: hidden;
-    }
-
-    [data-theme="light"] .split-bar-track {
-      background: rgba(0, 0, 0, 0.08);
-    }
-
-    .split-bar-fill {
-      height: 100%;
-      border-radius: 3px;
-      transition: width 0.4s ease;
-    }
-
-    .split-bar-fill.fill-fastest {
-      background: #10B981;
-      box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
-    }
-
-    .split-bar-fill.fill-normal {
-      background: #06B6D4;
-    }
-
-    .split-col-time {
-      min-width: 50px;
-      text-align: right;
-    }
-
-    .split-col-pace {
-      min-width: 60px;
-      text-align: right;
-    }
-
-    .split-num-white {
-      color: #FFFFFF;
-      font-weight: 700;
-      font-size: 0.82rem;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .split-unit-muted {
-      color: #9CA3AF;
-      font-size: 0.68rem;
-      margin-left: 2px;
-    }
-
-    /* Trail Preview Container */
-    .run-trail-preview-section {
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 12px;
-      padding: 0.75rem 0.85rem;
-    }
-
-    [data-theme="light"] .run-trail-preview-section {
-      background: rgba(0, 0, 0, 0.025);
-      border-color: rgba(0, 0, 0, 0.08);
-    }
-
+    .rc-link:hover { text-decoration: underline; }
     .trail-mini-svg-container {
-      height: 140px;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(0, 0, 0, 0.35);
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      overflow: hidden;
-      position: relative;
+      height: 150px; width: 100%; display: flex; align-items: center; justify-content: center;
+      background: var(--bg-card-hover); border: 1px solid var(--border-color);
+      border-radius: 10px; overflow: hidden; position: relative;
     }
 
-    [data-theme="light"] .trail-mini-svg-container {
-      background: #F8FAFC;
-      border-color: rgba(0, 0, 0, 0.08);
+    /* Buttons */
+    .rc-actions { display: flex; gap: 8px; margin-top: 20px; }
+    .rc-actions form { display: flex; flex: 1; margin: 0; }
+    .rc-btn {
+      flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border-strong);
+      background: transparent; color: var(--text-primary);
+      font-size: 0.85rem; font-weight: 600; text-decoration: none; cursor: pointer;
+      transition: background-color 0.15s ease;
     }
+    .rc-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+    .rc-btn i { font-size: 0.8rem; color: var(--text-secondary); }
+    .rc-btn.danger { color: var(--rc-fast); border-color: rgba(239, 68, 68, 0.35); }
+    .rc-btn.danger i { color: inherit; }
+    .rc-btn.danger:hover { background: var(--danger-soft); }
+    .rc-btn.is-static { color: var(--text-secondary); cursor: default; }
+    .rc-btn.is-static:hover { background: transparent; }
+    .rc-footer { padding-top: 16px; border-top: 1px solid var(--border-color); }
 
-    /* Rumi AI Notes Card */
-    .run-rumi-card {
-      background: rgba(16, 185, 129, 0.04);
-      border: 1px solid rgba(16, 185, 129, 0.22);
-      border-left: 3px solid #10B981;
-      border-radius: 10px;
-      padding: 0.65rem 0.85rem;
-      margin-bottom: 0.85rem;
-    }
-
-    [data-theme="light"] .run-rumi-card {
-      background: rgba(16, 185, 129, 0.06);
-      border-color: rgba(16, 185, 129, 0.25);
-      border-left-color: #10B981;
-    }
-
-    .run-rumi-badge {
-      font-size: 0.68rem;
-      font-weight: 800;
-      color: #10B981;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-    }
-
-    .run-rumi-text {
-      color: #E5E7EB;
-      font-size: 0.82rem;
-      line-height: 1.45;
-    }
-
-    [data-theme="light"] .run-rumi-text {
-      color: #334155;
-    }
-
-    /* Share Your Trail Prominent Card */
-    .run-share-prominent-card {
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.12) 0%, rgba(16, 185, 129, 0.03) 100%);
-      border: 1px solid rgba(16, 185, 129, 0.28);
-      border-radius: 12px;
-      padding: 0.75rem 0.85rem;
-      margin-bottom: 0.85rem;
-    }
-
-    [data-theme="light"] .run-share-prominent-card {
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0.02) 100%);
-      border-color: rgba(16, 185, 129, 0.32);
-    }
+    /* Rumi note, plain notes */
+    .run-rumi-card { margin-top: 20px; padding-left: 12px; border-left: 2px solid var(--border-strong); }
+    .run-rumi-badge { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
+    .run-rumi-text { margin-top: 2px; font-size: 0.88rem; line-height: 1.5; color: var(--text-primary); }
+    .rc-note { margin-top: 16px; }
+    .rc-note-label { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 2px; }
+    .rc-note-text { font-size: 0.88rem; line-height: 1.5; color: var(--text-primary); white-space: pre-line; }
+    .rc-source { margin-top: 16px; font-size: 0.78rem; color: var(--text-secondary); }
 
     /* Mobile bottom navigation spacing fix */
     @media (max-width: 768px) {
@@ -5682,6 +5458,10 @@
             {% set source_text = 'Strava Import' %}
             {% set display_notes = '' %}
           {% endif %}
+          {# The live tracker's "Splits:" line is data for the splits table, not something to read #}
+          {% set kept_lines = [] %}
+          {% for ln in display_notes.split('\n') %}{% if not ln.strip().startswith('Splits:') %}{% set _ = kept_lines.append(ln) %}{% endif %}{% endfor %}
+          {% set display_notes = kept_lines|join('\n')|trim %}
         {% endif %}
 
         {# Month grouping logic (only if sorting by date) #}
@@ -5699,169 +5479,103 @@
         {% set rt = r['run_type']|lower if r['run_type'] else 'easy' %}
         {% set border_color = 'var(--success)' if rt == 'easy' else ('var(--info)' if rt == 'long' else ('var(--warning)' if rt == 'tempo' else ('var(--primary)' if rt == 'interval' else 'var(--secondary)'))) %}
 
-        <div class="card glass mb-3 border-0 position-relative run-card-modern" style="cursor: pointer; transition: 0.2s;" data-action="toggleRunCard" data-args='["{{ r["id"] }}"]'>
-          <div class="position-absolute top-0 bottom-0 start-0" style="width: 4px; background-color: {{ border_color }}; border-radius: 8px 0 0 8px;"></div>
-          
-          <div class="card-body py-3 py-md-2 px-3 ps-4">
-            <!-- Header: Date & Distance -->
-            <div class="d-flex justify-content-between align-items-start mb-2 mb-md-1">
+        <div class="card glass mb-3 border-0 run-card-modern" style="--rt: {{ border_color }};" data-action="toggleRunCard" data-args='["{{ r["id"] }}"]'>
+          <div class="rc-body">
+            <div class="rc-row">
               <div>
-                <div class="rc-muted small fw-bold text-uppercase">{{ (r['date']|string)[:10] }}</div>
+                <div class="rc-date">{{ (r['date']|string)[:10] }}</div>
                 {% if r['id'] in pb_run_ids %}
                   {% for pb_title in pb_run_ids[r['id']] %}
                     <span class="badge mt-1" style="background:rgba(255,215,0,0.15);color:var(--gold);border:1px solid rgba(255,215,0,0.3);font-size:0.65rem;" title="{{ pb_title }}">🏆 NEW PERSONAL BEST</span>
                   {% endfor %}
                 {% endif %}
               </div>
-              <div class="text-end">
-                <div class="fw-bold rc-primary" style="font-size: 1.75rem; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">{{ r['distance_km'] }} <span class="rc-primary" style="font-size: 0.85rem; opacity: 0.75; letter-spacing: 0.02em;">KM</span></div>
-                <div class="fw-bold rc-accent" style="font-size: 0.9rem; font-variant-numeric: tabular-nums; margin-top: 2px;">{{ r['pace'] }} <span class="rc-accent fw-normal" style="opacity: 0.75;">/km</span></div>
-              </div>
+              <div class="rc-dist">{{ r['distance_km'] }}<small>km</small></div>
             </div>
 
-            <!-- Footer: Time, Cal, Type & Bulgy Insights Button -->
-            <div class="d-flex align-items-center gap-2 mt-3 mt-md-2 rc-light flex-wrap" style="font-size: 0.85rem;">
-              <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span>{{ r['time_min'] }} min</span>
-                <span class="rc-muted">·</span>
-                <span>{{ r['calories']|int }} kcal</span>
-                <span class="rc-muted">·</span>
-                <span class="run-type-badge rt-{{ rt }} px-2 py-1" style="font-size: 0.7rem;">{{ rt|capitalize }}</span>
-                <span class="run-type-badge ms-1 pz-badge" data-pace="{{ r['pace'] }}" style="font-size: 0.7rem;"></span>
-                {% if r['is_private'] is defined and r['is_private'] == 0 %}
-                  <span class="badge bg-success bg-opacity-25 text-success border border-success px-2 py-1" style="font-size: 0.7rem;" title="Public run">
-                    <i class="fas fa-globe"></i>
-                  </span>
-                {% else %}
-                  <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary px-2 py-1" style="font-size: 0.7rem;" title="Private run — visible only to you">
-                    <i class="fas fa-lock"></i>
-                  </span>
+            <div class="rc-row rc-row-mid">
+              <div class="rc-tags">
+                <span class="rc-type">{{ rt|capitalize }}</span>
+                <span class="run-type-badge pz-badge" data-pace="{{ r['pace'] }}"></span>
+                {% if not (r['is_private'] is defined and r['is_private'] == 0) %}
+                <span class="rc-private" title="Private run — visible only to you"><i class="fas fa-lock"></i></span>
                 {% endif %}
               </div>
-              <div class="d-flex align-items-center gap-2 ms-auto">
+              <div class="rc-pace">{{ r['pace'] }}<small>/km</small></div>
+            </div>
+
+            <div class="rc-row rc-row-foot">
+              <div class="rc-sub">
+                <span>{{ r['time_min'] }} min</span>
+                <span>{{ r['calories']|int }} kcal</span>
+              </div>
+              <div class="rc-foot-actions">
                 {% set lc = run_like_counts.get(r['id'], 0) if run_like_counts else 0 %}
                 <button type="button" class="run-likes-btn{{ ' has-likes' if lc else '' }}" data-likers-run="{{ r['id'] }}"
                         data-action="stopPropagation" title="See who liked this run">
                   <i class="{{ 'fas' if lc else 'far' }} fa-heart"></i> {{ lc }}
                 </button>
-                <button type="button" class="run-insights-pill-btn" id="insightsBtn-{{ r['id'] }}" data-action="toggleRunCard" data-args='["{{ r["id"] }}"]' title="View Per-KM Splits & Route Insights">
-                  <span class="live-pulse-dot"></span>
-                  <span class="pill-text">⚡ Splits & Trail</span>
+                <button type="button" class="run-insights-pill-btn" id="insightsBtn-{{ r['id'] }}" data-action="toggleRunCard" data-args='["{{ r["id"] }}"]' aria-expanded="false" aria-controls="runCardDetails-{{ r['id'] }}">
+                  <span class="pill-text">Details</span>
                   <i class="fas fa-chevron-down pill-chevron" id="chevron-{{ r['id'] }}"></i>
                 </button>
               </div>
             </div>
 
-            <!-- Expanded Details -->
-            <div class="collapse mt-3 pt-3 border-top border-secondary" id="runCardDetails-{{ r['id'] }}" data-action="stopPropagation">
-              
-              <!-- 1. RUN HEADER (Compact) -->
-              <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary border-opacity-25 flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-2">
-                  <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.7rem; font-weight: 700;">
-                    {{ rt|upper }} RUN
-                  </span>
-                  <span class="rc-muted small fw-semibold" style="font-size: 0.75rem;">
-                    <i class="fa-regular fa-calendar me-1"></i>{{ (r['date']|string)[:10] }}
-                  </span>
-                </div>
-                <div class="d-flex align-items-center gap-2 ms-auto">
-                  {% if r['pace'] %}
-                  <span class="run-type-badge pz-badge" data-pace="{{ r['pace'] }}" style="font-size: 0.68rem;"></span>
-                  {% endif %}
-                  {% if r['weather_emoji'] and r['weather_temp'] is not none %}
-                  <span class="badge" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: var(--text-primary); font-size: 0.68rem;">
-                    {{ r['weather_emoji'] }} {{ r['weather_temp'] }}°C
-                  </span>
-                  {% endif %}
-                </div>
-              </div>
+            <!-- Expanded details -->
+            <div class="collapse" id="runCardDetails-{{ r['id'] }}" data-action="stopPropagation">
+              <div class="rc-details-inner">
 
-              <!-- 2. PERFORMANCE OVERVIEW (Balanced 2-Column Responsive Grid) -->
-              <div class="run-totals-grid mb-3">
-                <div class="run-total-tile">
-                  <div class="run-tile-label">TOTAL DISTANCE</div>
-                  <div class="run-tile-val">{{ r['distance_km'] }} <span class="run-tile-unit">KM</span></div>
+                <!-- Totals -->
+                <div class="rc-stats run-totals-grid">
+                  <div class="rc-stat"><span class="rc-stat-label">Distance</span><b>{{ r['distance_km'] }}<small>km</small></b></div>
+                  <div class="rc-stat"><span class="rc-stat-label">Time</span><b>{{ r['time_min'] }}<small>min</small></b></div>
+                  <div class="rc-stat"><span class="rc-stat-label">Avg pace</span><b>{{ r['pace'] }}<small>/km</small></b></div>
+                  <div class="rc-stat"><span class="rc-stat-label">Calories</span><b>{{ r['calories']|int }}<small>kcal</small></b></div>
                 </div>
-                <div class="run-total-tile">
-                  <div class="run-tile-label">DURATION</div>
-                  <div class="run-tile-val">{{ r['time_min'] }} <span class="run-tile-unit">MIN</span></div>
-                </div>
-                <div class="run-total-tile">
-                  <div class="run-tile-label">AVG PACE</div>
-                  <div class="run-tile-val">{{ r['pace'] }} <span class="run-tile-unit">/KM</span></div>
-                </div>
-                <div class="run-total-tile">
-                  <div class="run-tile-label">CALORIES</div>
-                  <div class="run-tile-val">{{ r['calories']|int }} <span class="run-tile-unit">KCAL</span></div>
-                </div>
-              </div>
+                {% if r['weather_emoji'] and r['weather_temp'] is not none %}
+                <div class="rc-weather">{{ r['weather_emoji'] }} {{ r['weather_temp'] }}°C</div>
+                {% endif %}
 
-              <!-- 3. KILOMETRE SPLITS (Hidden if unavailable) -->
-              <div class="run-splits-section mb-3" id="runSplitsContainer-{{ r['id'] }}" style="display: none;">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <div class="fw-bold text-uppercase d-flex align-items-center gap-2" style="font-size: 0.75rem; letter-spacing: 0.05em; color: #9CA3AF;">
-                    <i class="fas fa-bolt text-success"></i> Kilometre Splits
+                <!-- Kilometre splits: only filled in for runs recorded with the live tracker -->
+                <div class="rc-section run-splits-section" id="runSplitsContainer-{{ r['id'] }}" style="display: none;">
+                  <div class="rc-section-head">
+                    <h6 class="rc-section-title">Splits</h6>
+                    <span class="rc-section-note" id="splitsBadge-{{ r['id'] }}"></span>
                   </div>
-                  <span class="badge run-splits-count-badge" id="splitsBadge-{{ r['id'] }}">
-                    Splits
-                  </span>
-                </div>
-
-                <div class="splits-list-wrap" id="splitsList-{{ r['id'] }}"
-                     data-run-id="{{ r['id'] }}"
-                     data-distance="{{ r['distance_km'] }}"
-                     data-time="{{ r['time_min'] }}"
-                     data-pace="{{ r['pace'] }}"
-                     data-notes="{{ (r['notes'] or '')|e }}">
-                  <!-- Populated by window.renderRunCardInsights(runId) -->
-                </div>
-              </div>
-
-              <!-- 4. ROUTE TRAIL (Compact Preview with Start/Finish and Full Map Action) -->
-              <div class="run-trail-preview-section mb-3" id="runTrailContainer-{{ r['id'] }}">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <div class="fw-bold text-uppercase d-flex align-items-center gap-2" style="font-size: 0.75rem; letter-spacing: 0.05em; color: #9CA3AF;">
-                    <i class="fas fa-route text-success"></i> Route Trail
+                  <div class="splits-list-wrap" id="splitsList-{{ r['id'] }}"
+                       data-run-id="{{ r['id'] }}"
+                       data-distance="{{ r['distance_km'] }}"
+                       data-time="{{ r['time_min'] }}"
+                       data-pace="{{ r['pace'] }}"
+                       data-calories="{{ r['calories']|int }}"
+                       data-notes="{{ (r['notes'] or '')|e }}">
                   </div>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; font-size: 0.68rem; border: 1px solid rgba(16, 185, 129, 0.3);">
-                      <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#10B981; margin-right:4px;"></span> Start
-                    </span>
-                    <span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #EF4444; font-size: 0.68rem; border: 1px solid rgba(239, 68, 68, 0.3);">
-                      <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#EF4444; margin-right:4px;"></span> Finish
-                    </span>
-                    <button type="button" class="btn btn-sm btn-link text-info p-0 ms-1 text-decoration-none fw-bold run-map-btn"
-                            style="font-size: 0.75rem;"
-                            data-run-id="{{ r['id'] }}"
-                            data-action="viewRunRoute" data-args='["{{ r["id"] }}"]' title="Expand to interactive map">
-                      Full Map &rarr;
+                </div>
+
+                <!-- Route: green trail, fastest kilometre in red (hidden when there is no GPS route) -->
+                <div class="rc-section run-trail-preview-section" id="runTrailContainer-{{ r['id'] }}">
+                  <div class="rc-section-head">
+                    <h6 class="rc-section-title">Route</h6>
+                    <div class="rc-legend">
+                      <span><i style="background:var(--rc-route)"></i>Route</span>
+                      <span id="trailLegendFast-{{ r['id'] }}" style="display:none;"><i style="background:var(--rc-fast)"></i>Fastest km</span>
+                    </div>
+                    <button type="button" class="rc-link run-map-btn" data-run-id="{{ r['id'] }}"
+                            data-action="viewRunRoute" data-args='["{{ r["id"] }}"]' title="Open the interactive map">
+                      Full map
                     </button>
                   </div>
+                  <div class="trail-mini-svg-container" id="trailSvgContainer-{{ r['id'] }}"></div>
                 </div>
 
-                <div class="trail-mini-svg-container" id="trailSvgContainer-{{ r['id'] }}">
-                  <!-- Populated with glowing SVG trail -->
-                </div>
-              </div>
-
-              <!-- 5. SHARE YOUR RUN (Prominent Action Section) -->
-              <div class="run-share-prominent-card mb-3">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <div class="fw-bold text-uppercase d-flex align-items-center gap-1" style="font-size: 0.75rem; letter-spacing: 0.05em; color: #10B981;">
-                    <i class="fas fa-sparkles"></i> Share Your Trail
-                  </div>
-                  <span class="rc-muted" style="font-size: 0.68rem;">Stories & Transparent Stickers</span>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                  <button type="button" class="btn btn-glass flex-grow-1 d-flex align-items-center justify-content-center gap-2 py-2 text-white fw-bold shadow-sm"
-                    style="border: none; background: linear-gradient(135deg, #10B981 0%, #059669 100%); font-size: 0.85rem; border-radius: 10px;"
-                    data-action="openRunTrailStory" data-args='["{{ r["id"] }}"]' title="Share Trail Story or Transparent Sticker">
-                    <i class="fas fa-sparkles"></i> Share Trail Story ✨
+                <!-- Share -->
+                <div class="rc-actions">
+                  <button type="button" class="rc-btn" id="shareTrailBtn-{{ r['id'] }}"
+                    data-action="openRunTrailStory" data-args='["{{ r["id"] }}"]' title="Share your trail as a story or sticker">
+                    <i class="fas fa-route"></i> Share trail
                   </button>
-                  <button type="button" class="btn btn-glass d-flex align-items-center justify-content-center gap-1 py-2 px-3 text-white"
-                    style="border-color: rgba(22, 131, 247, 0.4); background: rgba(22, 131, 247, 0.12); font-size: 0.82rem; border-radius: 10px;"
-                    title="Share Classic Card"
+                  <button type="button" class="rc-btn" title="Share a summary card"
                     data-action="openShareCard" data-share='{{ {
                       "date": r["date"],
                       "distance_km": r["distance_km"],
@@ -5876,61 +5590,44 @@
                       "display_name": display_name,
                       "username": username
                     }|tojson|e }}'>
-                    <i class="fas fa-arrow-up-from-bracket text-info"></i> Card
+                    <i class="fas fa-arrow-up-from-bracket"></i> Share card
                   </button>
                 </div>
-              </div>
 
-              <!-- 6. RUMI AI NOTES (Placed below main performance & route sections) -->
-              {% if r['insight'] and not r['insight'].startswith('Imported from') %}
-              <div class="run-rumi-card" id="runRumiNotes-{{ r['id'] }}">
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <span style="font-size:0.75rem;background:#10b981;color:#111;width:17px;height:17px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;">⚡</span>
-                  <span class="run-rumi-badge">Rumi AI Notes</span>
+                {% if r['insight'] and not r['insight'].startswith('Imported from') %}
+                <div class="run-rumi-card" id="runRumiNotes-{{ r['id'] }}">
+                  <div class="run-rumi-badge">Rumi notes</div>
+                  <div class="run-rumi-text">{{ r['insight'] }}</div>
                 </div>
-                <div class="run-rumi-text">
-                  {{ r['insight'] }}
-                </div>
-              </div>
-              {% endif %}
-
-              {% if source_text %}
-              <div class="mb-2">
-                <span class="badge bg-secondary text-light" style="font-size: 0.72rem; font-weight: normal; background: rgba(255,255,255,0.08) !important;">
-                  <i class="fas fa-file-import me-1"></i> {{ source_text }}
-                </span>
-              </div>
-              {% endif %}
-
-              {% if display_notes %}
-              <div class="mb-2">
-                <div class="rc-muted small mb-1" style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase;">NOTES</div>
-                <div class="rc-light" style="font-size: 0.82rem;">{{ display_notes }}</div>
-              </div>
-              {% endif %}
-
-              <!-- Run Actions (Edit, Delete) -->
-              <div class="d-flex align-items-center gap-2 mt-3 pt-2 border-top border-secondary border-opacity-25">
-                {% if 'is_locked' in r.keys() and r['is_locked'] %}
-                <span class="btn btn-glass btn-secondary flex-grow-1 d-flex align-items-center justify-content-center gap-2 py-2" style="font-size: 0.8rem; border-radius: 8px;" title="Locked (>24h old)">
-                  <i class="fas fa-lock"></i> Locked
-                </span>
-                {% else %}
-                <a href="{{ url_for('edit_run', run_id=r['id']) }}" class="btn btn-glass btn-primary-soft flex-grow-1 d-flex align-items-center justify-content-center gap-2 py-2" style="font-size: 0.8rem; border-radius: 8px;">
-                  <i class="fas fa-pen text-primary"></i> Edit
-                </a>
                 {% endif %}
-                
-                <form action="{{ url_for('delete_run', run_id=r['id']) }}" method="post" style="display:inline; flex-grow: 1;">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="button" class="btn btn-glass w-100 d-flex align-items-center justify-content-center gap-2 py-2 delete-btn"
-                    style="border-color: rgba(220,53,69,0.5);background:rgba(220,53,69,0.1);font-size: 0.8rem; border-radius: 8px;"
-                    data-action="handleDeleteClick">
-                    <i class="fas fa-trash text-danger"></i> <span>Delete</span>
-                  </button>
-                </form>
-              </div>
 
+                {% if source_text %}
+                <div class="rc-source"><i class="fas fa-file-import me-1"></i> {{ source_text }}</div>
+                {% endif %}
+
+                {% if display_notes %}
+                <div class="rc-note">
+                  <div class="rc-note-label">Notes</div>
+                  <div class="rc-note-text">{{ display_notes }}</div>
+                </div>
+                {% endif %}
+
+                <!-- Run actions -->
+                <div class="rc-actions rc-footer">
+                  {% if 'is_locked' in r.keys() and r['is_locked'] %}
+                  <span class="rc-btn is-static" title="Locked (>24h old)"><i class="fas fa-lock"></i> Locked</span>
+                  {% else %}
+                  <a href="{{ url_for('edit_run', run_id=r['id']) }}" class="rc-btn"><i class="fas fa-pen"></i> Edit</a>
+                  {% endif %}
+                  <form action="{{ url_for('delete_run', run_id=r['id']) }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="button" class="rc-btn danger delete-btn" data-action="handleDeleteClick">
+                      <i class="fas fa-trash"></i> <span>Delete</span>
+                    </button>
+                  </form>
+                </div>
+
+              </div>
             </div>
           </div>
         </div>
@@ -9837,41 +9534,33 @@
             });
           }
           
+          // The live tracker's "Splits:" line is data for the splits table, not something to read
+          display_notes = display_notes.split('\n').filter(ln => !ln.trim().startsWith('Splits:')).join('\n').trim();
+          const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
           let notesHtml = '';
           if (display_notes) {
             notesHtml = `
-            <div class="mb-3">
-              <div class="rc-muted small mb-1">NOTES</div>
-              <div class="rc-light" style="font-size: 0.85rem;">${display_notes}</div>
+            <div class="rc-note">
+              <div class="rc-note-label">Notes</div>
+              <div class="rc-note-text">${esc(display_notes)}</div>
             </div>`;
           }
-          
+
           let sourceHtml = '';
           if (source_text) {
-            sourceHtml = `
-            <div class="mb-3">
-              <span class="badge bg-secondary text-light" style="font-size: 0.75rem; font-weight: normal; background: rgba(255,255,255,0.1) !important;">
-                <i class="fas fa-file-import me-1"></i> ${source_text}
-              </span>
-            </div>`;
+            sourceHtml = `<div class="rc-source"><i class="fas fa-file-import me-1"></i> ${esc(source_text)}</div>`;
           }
-          
+
           let weatherHtml = '';
           if (r.weather_emoji && r.weather_temp !== null && r.weather_temp !== 'null' && r.weather_temp !== '') {
-            weatherHtml = `
-                <div class="col-6 col-sm-4 mt-2 mt-sm-0">
-                  <div class="rc-muted small mb-1">WEATHER</div>
-                  <div class="fw-bold rc-light">${r.weather_emoji} ${r.weather_temp}°C</div>
-                </div>`;
+            weatherHtml = `<div class="rc-weather">${esc(r.weather_emoji)} ${esc(r.weather_temp)}°C</div>`;
           }
-          
-          let actionButtons = '';
-          if (r.is_locked) {
-            actionButtons += `<span class="btn btn-glass btn-secondary flex-grow-1 d-flex align-items-center justify-content-center gap-2 py-2" title="Locked (>24h old)"><i class="fas fa-lock"></i> Locked</span>`;
-          } else {
-            actionButtons += `<a href="/run/${r.id}/edit" class="btn btn-glass btn-primary-soft flex-grow-1 d-flex align-items-center justify-content-center gap-2 py-2"><i class="fas fa-pen text-primary"></i> Edit</a>`;
-          }
-          
+
+          const editOrLocked = r.is_locked
+            ? `<span class="rc-btn is-static" title="Locked (>24h old)"><i class="fas fa-lock"></i> Locked</span>`
+            : `<a href="/run/${r.id}/edit" class="rc-btn"><i class="fas fa-pen"></i> Edit</a>`;
+
           const shareData = {
             date: r.date, distance_km: r.distance_km, time_min: r.time_min, pace: r.pace, calories: r.calories,
             run_type: rt, weather_emoji: r.weather_emoji || "", weather_temp: (r.weather_temp !== null && r.weather_temp !== '') ? r.weather_temp : "",
@@ -9881,209 +9570,129 @@
           const shareJson = JSON.stringify(shareData).replace(/'/g, "&#39;");
 
           const card = document.createElement('div');
-          card.className = "card glass mb-3 border-0 position-relative run-card-modern";
-          card.style = "cursor: pointer; transition: 0.2s;";
+          card.className = "card glass mb-3 border-0 run-card-modern";
+          card.style.setProperty('--rt', border_color);
           card.dataset.action = "toggleRunCard";
           card.dataset.args = JSON.stringify([String(r.id)]);
           card.innerHTML = `
-            <div class="position-absolute top-0 bottom-0 start-0" style="width: 4px; background-color: ${border_color}; border-radius: 8px 0 0 8px;"></div>
-            <div class="card-body py-3 py-md-2 px-3 ps-4">
-              <div class="d-flex justify-content-between align-items-start mb-2 mb-md-1">
+            <div class="rc-body">
+              <div class="rc-row">
                 <div>
-                  <div class="rc-muted small fw-bold text-uppercase">${r.date}</div>
+                  <div class="rc-date">${r.date}</div>
                   ${pbBadges}
                 </div>
-                <div class="text-end">
-                  <div class="fw-bold rc-primary" style="font-size: 1.75rem; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">${r.distance_km} <span class="rc-primary" style="font-size: 0.85rem; opacity: 0.75; letter-spacing: 0.02em;">KM</span></div>
-                  <div class="fw-bold rc-accent" style="font-size: 0.9rem; font-variant-numeric: tabular-nums; margin-top: 2px;">${r.pace} <span class="rc-accent fw-normal" style="opacity: 0.75;">/km</span></div>
-                </div>
+                <div class="rc-dist">${r.distance_km}<small>km</small></div>
               </div>
-              
-              <div class="d-flex align-items-center gap-2 mt-3 mt-md-2 rc-light flex-wrap" style="font-size: 0.85rem;">
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                  <span>${r.time_min} min</span>
-                  <span class="rc-muted">·</span>
-                  <span>${r.calories} kcal</span>
-                  <span class="rc-muted">·</span>
-                  <span class="run-type-badge rt-${rt} px-2 py-1" style="font-size: 0.7rem;">${rt.charAt(0).toUpperCase() + rt.slice(1)}</span>
-                  <span class="run-type-badge ms-1 pz-badge" data-pace="${r.pace}" style="font-size: 0.7rem;"></span>
+
+              <div class="rc-row rc-row-mid">
+                <div class="rc-tags">
+                  <span class="rc-type">${rt.charAt(0).toUpperCase() + rt.slice(1)}</span>
+                  <span class="run-type-badge pz-badge" data-pace="${r.pace}"></span>
                 </div>
-                <div class="d-flex align-items-center gap-2 ms-auto">
+                <div class="rc-pace">${r.pace}<small>/km</small></div>
+              </div>
+
+              <div class="rc-row rc-row-foot">
+                <div class="rc-sub">
+                  <span>${r.time_min} min</span>
+                  <span>${r.calories} kcal</span>
+                </div>
+                <div class="rc-foot-actions">
                   <button type="button" class="run-likes-btn${r.like_count ? ' has-likes' : ''}" data-likers-run="${r.id}"
                           data-action="stopPropagation" title="See who liked this run">
                     <i class="${r.like_count ? 'fas' : 'far'} fa-heart"></i> ${r.like_count || 0}
                   </button>
-                  <button type="button" class="run-insights-pill-btn" id="insightsBtn-${r.id}" data-action="toggleRunCard" data-args='["${r.id}"]' title="View Per-KM Splits & Route Insights">
-                    <span class="live-pulse-dot"></span>
-                    <span class="pill-text">⚡ Splits & Trail</span>
+                  <button type="button" class="run-insights-pill-btn" id="insightsBtn-${r.id}" data-action="toggleRunCard" data-args='["${r.id}"]' aria-expanded="false" aria-controls="runCardDetails-${r.id}">
+                    <span class="pill-text">Details</span>
                     <i class="fas fa-chevron-down pill-chevron" id="chevron-${r.id}"></i>
                   </button>
                 </div>
               </div>
 
-              <div class="collapse mt-3 pt-3 border-top border-secondary" id="runCardDetails-${r.id}" data-action="stopPropagation">
-                <!-- 1. RUN HEADER (Compact) -->
-                <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary border-opacity-25 flex-wrap gap-2">
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.7rem; font-weight: 700;">
-                      ${rt.toUpperCase()} RUN
-                    </span>
-                    <span class="rc-muted small fw-semibold" style="font-size: 0.75rem;">
-                      <i class="fa-regular fa-calendar me-1"></i>${r.date}
-                    </span>
-                  </div>
-                  <div class="d-flex align-items-center gap-2 ms-auto">
-                    ${r.pace ? `<span class="run-type-badge pz-badge" data-pace="${r.pace}" style="font-size: 0.68rem;"></span>` : ''}
-                    ${weatherHtml}
-                  </div>
-                </div>
+              <div class="collapse" id="runCardDetails-${r.id}" data-action="stopPropagation">
+                <div class="rc-details-inner">
 
-                <!-- 2. PERFORMANCE OVERVIEW (Balanced 2-Column Responsive Grid) -->
-                <div class="run-totals-grid mb-3">
-                  <div class="run-total-tile">
-                    <div class="run-tile-label">TOTAL DISTANCE</div>
-                    <div class="run-tile-val">${r.distance_km} <span class="run-tile-unit">KM</span></div>
+                  <div class="rc-stats run-totals-grid">
+                    <div class="rc-stat"><span class="rc-stat-label">Distance</span><b>${r.distance_km}<small>km</small></b></div>
+                    <div class="rc-stat"><span class="rc-stat-label">Time</span><b>${r.time_min}<small>min</small></b></div>
+                    <div class="rc-stat"><span class="rc-stat-label">Avg pace</span><b>${r.pace}<small>/km</small></b></div>
+                    <div class="rc-stat"><span class="rc-stat-label">Calories</span><b>${r.calories}<small>kcal</small></b></div>
                   </div>
-                  <div class="run-total-tile">
-                    <div class="run-tile-label">DURATION</div>
-                    <div class="run-tile-val">${r.time_min} <span class="run-tile-unit">MIN</span></div>
-                  </div>
-                  <div class="run-total-tile">
-                    <div class="run-tile-label">AVG PACE</div>
-                    <div class="run-tile-val">${r.pace} <span class="run-tile-unit">/KM</span></div>
-                  </div>
-                  <div class="run-total-tile">
-                    <div class="run-tile-label">CALORIES</div>
-                    <div class="run-tile-val">${r.calories} <span class="run-tile-unit">KCAL</span></div>
-                  </div>
-                </div>
+                  ${weatherHtml}
 
-                <!-- 3. KILOMETRE SPLITS (Hidden if unavailable) -->
-                <div class="run-splits-section mb-3" id="runSplitsContainer-${r.id}" style="display: none;">
-                  <div class="d-flex align-items-center justify-content-between mb-2">
-                    <div class="fw-bold text-uppercase d-flex align-items-center gap-2" style="font-size: 0.75rem; letter-spacing: 0.05em; color: #9CA3AF;">
-                      <i class="fas fa-bolt text-success"></i> Kilometre Splits
+                  <div class="rc-section run-splits-section" id="runSplitsContainer-${r.id}" style="display: none;">
+                    <div class="rc-section-head">
+                      <h6 class="rc-section-title">Splits</h6>
+                      <span class="rc-section-note" id="splitsBadge-${r.id}"></span>
                     </div>
-                    <span class="badge run-splits-count-badge" id="splitsBadge-${r.id}">
-                      Splits
-                    </span>
-                  </div>
-
-                  <div class="splits-list-wrap" id="splitsList-${r.id}"
-                       data-run-id="${r.id}"
-                       data-distance="${r.distance_km}"
-                       data-time="${r.time_min}"
-                       data-pace="${r.pace}"
-                       data-notes="${(r.notes || '').replace(/"/g, '&quot;')}">
-                    <!-- Populated by window.renderRunCardInsights -->
-                  </div>
-                </div>
-
-                <!-- 4. ROUTE TRAIL (Compact Preview with Start/Finish and Full Map Action) -->
-                <div class="run-trail-preview-section mb-3" id="runTrailContainer-${r.id}">
-                  <div class="d-flex align-items-center justify-content-between mb-2">
-                    <div class="fw-bold text-uppercase d-flex align-items-center gap-2" style="font-size: 0.75rem; letter-spacing: 0.05em; color: #9CA3AF;">
-                      <i class="fas fa-route text-success"></i> Route Trail
+                    <div class="splits-list-wrap" id="splitsList-${r.id}"
+                         data-run-id="${r.id}"
+                         data-distance="${r.distance_km}"
+                         data-time="${r.time_min}"
+                         data-pace="${r.pace}"
+                         data-calories="${Math.round(r.calories || 0)}"
+                         data-notes="${esc(r.notes || '')}">
                     </div>
-                    <div class="d-flex align-items-center gap-2">
-                      <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; font-size: 0.68rem; border: 1px solid rgba(16, 185, 129, 0.3);">
-                        <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#10B981; margin-right:4px;"></span> Start
-                      </span>
-                      <span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #EF4444; font-size: 0.68rem; border: 1px solid rgba(239, 68, 68, 0.3);">
-                        <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#EF4444; margin-right:4px;"></span> Finish
-                      </span>
-                      <button type="button" class="btn btn-sm btn-link text-info p-0 ms-1 text-decoration-none fw-bold run-map-btn"
-                              style="font-size: 0.75rem;"
-                              data-run-id="${r.id}"
-                              data-action="viewRunRoute" data-args='["${r.id}"]' title="Expand to interactive map">
-                        Full Map &rarr;
+                  </div>
+
+                  <div class="rc-section run-trail-preview-section" id="runTrailContainer-${r.id}">
+                    <div class="rc-section-head">
+                      <h6 class="rc-section-title">Route</h6>
+                      <div class="rc-legend">
+                        <span><i style="background:var(--rc-route)"></i>Route</span>
+                        <span id="trailLegendFast-${r.id}" style="display:none;"><i style="background:var(--rc-fast)"></i>Fastest km</span>
+                      </div>
+                      <button type="button" class="rc-link run-map-btn" data-run-id="${r.id}"
+                              data-action="viewRunRoute" data-args='["${r.id}"]' title="Open the interactive map">
+                        Full map
                       </button>
                     </div>
+                    <div class="trail-mini-svg-container" id="trailSvgContainer-${r.id}"></div>
                   </div>
 
-                  <div class="trail-mini-svg-container" id="trailSvgContainer-${r.id}">
-                    <!-- Populated with glowing SVG trail -->
-                  </div>
-                </div>
-
-                <!-- 5. SHARE YOUR RUN (Prominent Action Section) -->
-                <div class="run-share-prominent-card mb-3">
-                  <div class="d-flex align-items-center justify-content-between mb-2">
-                    <div class="fw-bold text-uppercase d-flex align-items-center gap-1" style="font-size: 0.75rem; letter-spacing: 0.05em; color: #10B981;">
-                      <i class="fas fa-sparkles"></i> Share Your Trail
-                    </div>
-                    <span class="rc-muted" style="font-size: 0.68rem;">Stories & Transparent Stickers</span>
-                  </div>
-                  <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-glass flex-grow-1 d-flex align-items-center justify-content-center gap-2 py-2 text-white fw-bold shadow-sm"
-                      style="border: none; background: linear-gradient(135deg, #10B981 0%, #059669 100%); font-size: 0.85rem; border-radius: 10px;"
-                      data-action="openRunTrailStory" data-args='["${r.id}"]' title="Share Trail Story or Transparent Sticker">
-                      <i class="fas fa-sparkles"></i> Share Trail Story ✨
+                  <div class="rc-actions">
+                    <button type="button" class="rc-btn" id="shareTrailBtn-${r.id}"
+                      data-action="openRunTrailStory" data-args='["${r.id}"]' title="Share your trail as a story or sticker">
+                      <i class="fas fa-route"></i> Share trail
                     </button>
-                    <button type="button" class="btn btn-glass d-flex align-items-center justify-content-center gap-1 py-2 px-3 text-white"
-                      style="border-color: rgba(22, 131, 247, 0.4); background: rgba(22, 131, 247, 0.12); font-size: 0.82rem; border-radius: 10px;"
-                      title="Share Classic Card"
+                    <button type="button" class="rc-btn" title="Share a summary card"
                       data-action="openShareCard" data-share='${shareJson.replace(/'/g, "&#39;")}'>
-                      <i class="fas fa-arrow-up-from-bracket text-info"></i> Card
+                      <i class="fas fa-arrow-up-from-bracket"></i> Share card
                     </button>
                   </div>
-                </div>
 
-                <!-- 6. RUMI AI NOTES -->
-                ${r.insight && !r.insight.startsWith('Imported from') ? `
-                <div class="run-rumi-card" id="runRumiNotes-${r.id}">
-                  <div class="d-flex align-items-center gap-2 mb-1">
-                    <span style="font-size:0.75rem;background:#10b981;color:#111;width:17px;height:17px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;">⚡</span>
-                    <span class="run-rumi-badge">Rumi AI Notes</span>
+                  ${r.insight && !r.insight.startsWith('Imported from') ? `
+                  <div class="run-rumi-card" id="runRumiNotes-${r.id}">
+                    <div class="run-rumi-badge">Rumi notes</div>
+                    <div class="run-rumi-text">${esc(r.insight)}</div>
+                  </div>` : ''}
+
+                  ${sourceHtml}
+                  ${notesHtml}
+
+                  <div class="rc-actions rc-footer">
+                    ${editOrLocked}
+                    <form action="/run/${r.id}/delete" method="post">
+                      <input type="hidden" name="csrf_token" value="${window.userData.csrf_token}">
+                      <button type="button" class="rc-btn danger delete-btn" data-action="handleDeleteClick">
+                        <i class="fas fa-trash"></i> <span>Delete</span>
+                      </button>
+                    </form>
                   </div>
-                  <div class="run-rumi-text">${r.insight}</div>
-                </div>` : ''}
 
-                ${sourceHtml}
-                ${notesHtml}
-
-                <!-- Run Actions (Edit, Delete) -->
-                <div class="d-flex align-items-center gap-2 mt-3 pt-2 border-top border-secondary border-opacity-25">
-                  ${actionButtons}
-                  
-                  <form action="/run/${r.id}/delete" method="post" style="display:inline; flex-grow: 1;">
-                    <input type="hidden" name="csrf_token" value="${window.userData.csrf_token}">
-                    <button type="button" class="btn btn-glass w-100 d-flex align-items-center justify-content-center gap-2 py-2 delete-btn"
-                      style="border-color: rgba(220,53,69,0.5);background:rgba(220,53,69,0.1);font-size: 0.8rem; border-radius: 8px;"
-                      data-action="handleDeleteClick">
-                      <i class="fas fa-trash text-danger"></i> <span>Delete</span>
-                    </button>
-                  </form>
                 </div>
-              </div>
               </div>
             </div>
           `;
           container.appendChild(card);
           
           
-          // Populate pace zones for new cards
-          const paceStr = r.pace;
-          let [m, s] = paceStr.split(':');
-          let pace_sec = parseInt(m) * 60 + parseInt(s);
-          let zone = "Z2";
-          let color = "var(--success)";
-          if(pace_sec < 270) { zone = "Z5"; color = "var(--danger)"; }
-          else if(pace_sec < 300) { zone = "Z4"; color = "var(--warning)"; }
-          else if(pace_sec < 330) { zone = "Z3"; color = "var(--info)"; }
-          else if(pace_sec > 390) { zone = "Z1"; color = "var(--secondary)"; }
-          
-          const badge = card.querySelector('.pz-badge');
-          if(badge) {
-            badge.textContent = zone;
-            badge.style.backgroundColor = color;
-            badge.style.color = "#000";
-            if (zone === "Z1" || zone === "Z5") badge.style.color = "#fff";
-          }
-          const badgeText = card.querySelector('.pz-badge-text');
-          if(badgeText) {
-            badgeText.textContent = zone;
-            badgeText.style.color = color;
+          // Pace zone label (same thresholds as the server-rendered cards)
+          const zoneBadge = card.querySelector('.pz-badge');
+          if (zoneBadge) {
+            const paceVal = parseFloat(r.pace);
+            const zone = paceVal > 0 ? (paceVal < 4 ? 'Z5 Speed' : paceVal < 5 ? 'Z4 Threshold' : paceVal < 6 ? 'Z3 Tempo' : paceVal < 7 ? 'Z2 Aerobic' : 'Z1 Easy') : null;
+            if (zone) zoneBadge.textContent = zone; else zoneBadge.remove();
           }
         });
         
@@ -10731,12 +10340,12 @@
         const bsCollapse = bootstrap.Collapse.getInstance(details);
         if (bsCollapse) bsCollapse.hide();
         if (chevron) chevron.style.transform = 'rotate(0deg)';
-        if (pillBtn) pillBtn.classList.remove('is-open');
+        if (pillBtn) { pillBtn.classList.remove('is-open'); pillBtn.setAttribute('aria-expanded', 'false'); }
       } else {
         const bsCollapse = new bootstrap.Collapse(details) || bootstrap.Collapse.getInstance(details);
         bsCollapse.show();
         if (chevron) chevron.style.transform = 'rotate(180deg)';
-        if (pillBtn) pillBtn.classList.add('is-open');
+        if (pillBtn) { pillBtn.classList.add('is-open'); pillBtn.setAttribute('aria-expanded', 'true'); }
         if (window.renderRunCardInsights) {
           window.renderRunCardInsights(runId);
         }
@@ -11716,7 +11325,7 @@
 <script src="{{ url_for('static', filename='js/running_plan.js', v='plan-v5') }}"></script>
 <script src="{{ url_for('static', filename='js/voice_quick_log.js', v='voice-v3') }}"></script>
 <script src="{{ url_for('static', filename='js/monthly-report.js', v='report-v1') }}"></script>
-<script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v13') }}"></script>
+<script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v15') }}"></script>
 <script src="{{ url_for('static', filename='js/challenges.js', v='ch-v5') }}"></script>
 </body>
 

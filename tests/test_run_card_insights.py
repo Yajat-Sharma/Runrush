@@ -1,13 +1,11 @@
-"""Unit tests for RunRush Run Card Live Insights & Bulgy Splits Pill V1.
+"""Unit tests for the run card details (splits, route trail) on the Runs page.
 
 Verifies:
-1. Server-rendered run cards feature the tactile, bulgy `.run-insights-pill-btn` with live pulse dot.
-2. The bare chevron arrow is replaced by the interactive bulgy pill button.
-3. Expanded run details feature the 4-tile Total Metrics Grid (All numbers white, muted labels).
-4. Expanded run details feature the Per-KM Splits Breakdown container with fastest split badges and pace bars.
-5. Expanded run details feature the Trail Route Preview Box with Start (green) and Finish (red) badges.
-6. Quick action buttons feature "Share Trail Story ✨" and "Full Map".
-7. window.RR_ACTIONS.openRunTrailStory is properly registered and wired.
+1. Run cards use a quiet "Details" toggle (no glowing pill / emoji label).
+2. Expanded details show one stats row, a splits table and a route preview.
+3. Splits are real: parsed from the live tracker's notes line, never invented.
+4. The fastest kilometre is painted red on the route, the rest green.
+5. window.RR_ACTIONS.openRunTrailStory is properly registered and wired.
 """
 
 import re
@@ -17,43 +15,40 @@ TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 STATIC_JS_DIR = Path(__file__).resolve().parent.parent / "static" / "js"
 
 
-def test_index_template_has_bulgy_insights_pill_button():
-    """Verify that index.html contains the bulgy pill button for run insights."""
+def test_index_template_has_details_toggle():
+    """Verify that run cards have the plain Details toggle instead of the glowing pill."""
     content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
-    
+
     assert "run-insights-pill-btn" in content, "Missing .run-insights-pill-btn class in index.html"
-    assert "live-pulse-dot" in content, "Missing .live-pulse-dot in index.html"
-    assert "⚡ Splits & Trail" in content, "Missing '⚡ Splits & Trail' pill label in index.html"
     assert "pill-chevron" in content, "Missing .pill-chevron in index.html"
-    
-    # Verify bare chevron was replaced by the button
-    assert '<div><i class="fas fa-chevron-down rc-muted transition-transform" id="chevron-{{ r[\'id\'] }}"></i></div>' not in content, (
-        "Old bare chevron arrow still present in index.html!"
-    )
+    assert '<span class="pill-text">Details</span>' in content, "Missing 'Details' toggle label"
+    assert "live-pulse-dot" not in content, "Glowing pulse dot should be gone from run cards"
+    assert "⚡ Splits & Trail" not in content, "Old emoji pill label still present"
 
 
-def test_index_template_has_totals_grid_and_splits_section():
-    """Verify that index.html run card details include the Totals grid and Splits section."""
+def test_index_template_has_stats_row_and_splits_section():
+    """Verify that index.html run card details include the stats row and Splits section."""
     content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
-    
+
     assert "run-totals-grid" in content, "Missing .run-totals-grid in index.html"
-    assert "TOTAL DISTANCE" in content, "Missing TOTAL DISTANCE label in index.html"
-    assert "DURATION" in content, "Missing DURATION label in index.html"
-    assert "AVG PACE" in content, "Missing AVG PACE label in index.html"
-    assert "CALORIES" in content, "Missing CALORIES label in index.html"
-    
+    for label in ("Distance", "Avg pace", "Calories"):
+        assert f'<span class="rc-stat-label">{label}</span>' in content, f"Missing {label} stat"
+
     assert "run-splits-section" in content, "Missing .run-splits-section in index.html"
     assert "splitsBadge-{{ r['id'] }}" in content, "Missing splits badge element in index.html"
     assert "splitsList-{{ r['id'] }}" in content, "Missing splits list element in index.html"
+    # Hidden until the JS finds real splits in the run's notes
+    assert 'id="runSplitsContainer-{{ r[\'id\'] }}" style="display: none;"' in content
 
 
 def test_index_template_has_trail_preview_and_story_action():
-    """Verify that index.html includes the trail route preview and Share Trail Story button."""
+    """Verify that index.html includes the route preview, its legend and the Share trail button."""
     content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
-    
+
     assert "run-trail-preview-section" in content, "Missing .run-trail-preview-section in index.html"
     assert "trailSvgContainer-{{ r['id'] }}" in content, "Missing trailSvgContainer in index.html"
-    assert "Share Trail Story ✨" in content, "Missing Share Trail Story button in index.html"
+    assert "trailLegendFast-{{ r['id'] }}" in content, "Missing fastest-km legend in index.html"
+    assert "Share trail" in content, "Missing Share trail button in index.html"
     assert "openRunTrailStory" in content, "Missing openRunTrailStory action in index.html"
 
 
@@ -64,11 +59,11 @@ def test_live_run_tracker_js_defines_insights_and_story_functions():
     assert "window.renderRunCardInsights =" in js_content, "Missing window.renderRunCardInsights in live_run_tracker.js"
     assert "window.openRunTrailStory =" in js_content, "Missing window.openRunTrailStory in live_run_tracker.js"
     assert "renderMiniTrailSvg" in js_content, "Missing renderMiniTrailSvg in live_run_tracker.js"
-    assert "renderMiniAthleticSilhouetteSvg" in js_content, "Missing renderMiniAthleticSilhouetteSvg in live_run_tracker.js"
+    assert "renderMiniAthleticSilhouetteSvg" not in js_content, "Placeholder trail for runs without a route should be gone"
     assert "window.RR_ACTIONS.openRunTrailStory =" in js_content, "Missing RR_ACTIONS.openRunTrailStory registration"
 
 
-def test_live_run_modal_and_card_have_redesigned_6_sections():
+def test_live_run_modal_and_card_have_matching_sections():
     """Verify both Completed Run review drawer and Run Details card implement the 6-section hierarchy."""
     live_modal = (TEMPLATES_DIR / "partials" / "_live_run_modal.html").read_text(encoding="utf-8")
     index_html = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
@@ -76,7 +71,6 @@ def test_live_run_modal_and_card_have_redesigned_6_sections():
     # 1. RUN HEADER
     assert "lrtRevDateTime" in live_modal
     assert "lrtRevZoneBadge" in live_modal
-    assert "RUN HEADER" in index_html
     
     # 2. PERFORMANCE OVERVIEW
     assert "lrtReviewStatsGrid" in live_modal
@@ -92,14 +86,13 @@ def test_live_run_modal_and_card_have_redesigned_6_sections():
     
     # 5. SHARE YOUR RUN
     assert "lrtShareTrailCardBtn" in live_modal
-    assert "run-share-prominent-card" in index_html
     assert "Share Trail Story ✨" in live_modal
-    assert "Share Trail Story ✨" in index_html
+    assert "shareTrailBtn-{{ r['id'] }}" in index_html
     
     # 6. RUMI AI NOTES
     assert "lrtRumiNotesContainer" in live_modal
     assert "run-rumi-card" in index_html
-    assert "Rumi AI Notes" in index_html
+    assert "Rumi notes" in index_html
 
 
 def test_split_parser_regex_matches_live_tracker_splits():
@@ -155,3 +148,24 @@ def test_runs_view_tag_balance_and_containment():
     close_divs = loop_html.count('</div>')
     assert open_divs == close_divs, f"Unbalanced divs inside run loop: {open_divs} opened, {close_divs} closed"
 
+
+def test_splits_only_come_from_live_tracker_notes():
+    """Manual runs must not get made-up splits: the JS may only parse the notes line."""
+    js = (STATIC_JS_DIR / "live_run_tracker.js").read_text(encoding="utf-8")
+
+    assert "function parseSavedSplits(" in js
+    # The old fallback invented per-km paces with a sine wave when no splits were saved
+    assert "Math.sin(i * 1.7)" not in js, "Fake split generator is back"
+    assert "calculate realistic kilometre splits" not in js
+
+
+def test_fastest_stretch_is_red_and_route_is_green():
+    """The mini trail, full map and review map all colour the fastest km red, the rest green."""
+    js = (STATIC_JS_DIR / "live_run_tracker.js").read_text(encoding="utf-8")
+
+    assert "function splitRouteByFastest(" in js
+    assert "function fastestRangeFromSplits(" in js
+    assert "function drawFastestStretch(" in js
+    assert "'#EF4444'" in js and "'#22C55E'" in js
+    # The live trail line itself is green, not the theme accent
+    assert "color: '#22C55E',   // green trail" in js
