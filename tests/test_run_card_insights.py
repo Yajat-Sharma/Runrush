@@ -169,3 +169,43 @@ def test_fastest_stretch_is_red_and_route_is_green():
     assert "'#EF4444'" in js and "'#22C55E'" in js
     # The live trail line itself is green, not the theme accent
     assert "color: '#22C55E',   // green trail" in js
+
+
+# ─── SHARE CARD ───────────────────────────────────────────────────────────────
+
+def test_share_card_handler_reads_run_data_from_the_button():
+    """The action dispatcher passes the click Event first when a button has no
+    data-args. The handler must read the run from data-share, otherwise the
+    card renders blank (this was a real bug)."""
+    content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    handler = content[content.index("window.RR_ACTIONS.openShareCard"):]
+    handler = handler[:handler.index("};")]
+    assert "this.dataset.share" in handler
+    assert "data.distance_km !== undefined" in handler  # an Event is never mistaken for run data
+
+
+def test_share_card_is_the_flat_run_card_with_real_splits_only():
+    content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    js = (STATIC_JS_DIR / "live_run_tracker.js").read_text(encoding="utf-8")
+    render = content[content.index('id="shareCardRender"'):content.index("Notification Mobile Backdrop")]
+
+    # Same pieces as the run card: type dot + zone, stats, splits, Rumi note.
+    for marker in ('id="sc-runtype-dot"', 'id="sc-zone"', 'Avg pace', 'id="sc-splits"', 'Rumi notes'):
+        assert marker in render, marker
+    # The old neon look is gone.
+    assert "radial-gradient" not in render
+    assert "drop-shadow" not in render
+    assert "rgba(0,242,255" not in render
+
+    # Splits come from the live tracker's notes line, never invented.
+    assert "window.RRParseSavedSplits = parseSavedSplits" in js
+    assert "window.RRParseSavedSplits" in content
+    assert '"notes": r["notes"]' in content      # server-rendered cards
+    assert 'notes: r.notes || ""' in content     # "Load more" cards
+
+
+def test_share_card_always_shows_the_fastest_split_in_red():
+    content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    fn = content[content.index("function renderShareSplits"):content.index("function openShareCard")]
+    assert "#EF4444" in fn
+    assert "keep.add(f)" in fn  # a truncated table still includes the fastest km

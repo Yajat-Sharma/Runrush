@@ -2841,6 +2841,9 @@
     return splits;
   }
 
+  // Used by the share card (index.html) to show the same real splits as the run card.
+  window.RRParseSavedSplits = parseSavedSplits;
+
   function getFastestRangeForRun(runId) {
     const el = document.getElementById(`splitsList-${runId}`);
     if (!el) return null;

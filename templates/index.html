@@ -1843,52 +1843,57 @@
     .share-card-overlay.active { display: flex; }
 
     .share-card-preview {
-      border-radius: 18px;
+      border-radius: 20px;
       overflow: hidden;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
       max-width: 90vw;
       max-height: 70vh;
     }
     .share-card-preview canvas,
     .share-card-preview img {
-      width: 100%;
+      /* The card is a 9:16 story: fit it inside the box instead of cropping it */
+      width: auto;
+      max-width: 100%;
       height: auto;
+      max-height: 70vh;
       display: block;
+      margin: 0 auto;
     }
 
     .share-card-actions {
       display: flex;
-      gap: 0.75rem;
+      gap: 0.6rem;
       margin-top: 1.2rem;
     }
     .share-card-actions button {
-      padding: 0.7rem 1.8rem;
-      border-radius: 999px;
-      font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 0.65rem 1.3rem;
+      border-radius: 12px;
+      font-weight: 600;
       font-family: 'Inter', sans-serif;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
-      border: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      border: 1px solid transparent;
     }
-    .share-card-actions button:hover {
-      transform: translateY(-2px);
-    }
+    .share-card-actions button:focus-visible { outline: 2px solid var(--accent, #00D2FF); outline-offset: 2px; }
     .share-card-actions .btn-share-download {
-      background: var(--accent);
-      color: var(--text-on-accent);
-      box-shadow: 0 0 18px var(--accent-glow);
+      background: #F3F4F6;
+      color: #07090C;
     }
+    .share-card-actions .btn-share-download:hover { background: #FFFFFF; }
     .share-card-actions .btn-share-share {
-      background: rgba(255,255,255,0.1);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.2);
+      background: transparent;
+      color: #F3F4F6;
+      border-color: rgba(255,255,255,0.24);
     }
+    .share-card-actions .btn-share-share:hover { background: rgba(255,255,255,0.08); }
     .share-card-actions .btn-share-close {
       background: transparent;
-      color: rgba(255,255,255,0.5);
-      border: 1px solid rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.6);
     }
+    .share-card-actions .btn-share-close:hover { color: #fff; }
 
     .share-card-render {
       position: fixed;
@@ -2267,13 +2272,6 @@
     /* Nav hint — blue glow */
     html:not([data-theme="light"]) body .nav-hint {
       box-shadow: 0 4px 15px var(--accent-glow);
-    }
-
-    /* Share card download button */
-    html:not([data-theme="light"]) body .btn-share-download {
-      background: var(--accent) !important;
-      color: #fff !important;
-      box-shadow: 0 0 18px var(--accent-glow) !important;
     }
 
     /* Challenge progress */
@@ -2753,11 +2751,14 @@
     if (typeof shareShareCard === 'function') return shareShareCard();
   };
   window.RR_ACTIONS.openShareCard = function(data) {
-    var payload = data;
-    if (!payload && this.dataset && this.dataset.share) {
+    // The dispatcher passes the click Event first when a button has no data-args,
+    // so the run data has to come from the button's data-share attribute.
+    var payload = null;
+    if (this && this.dataset && this.dataset.share) {
       try { payload = JSON.parse(this.dataset.share); } catch (e) {}
     }
-    if (typeof openShareCard === 'function') return openShareCard(payload);
+    if (!payload && data && data.distance_km !== undefined) payload = data;
+    if (payload && typeof openShareCard === 'function') return openShareCard(payload);
   };
       </script>
   <div class="d-flex w-100" style="min-height: 100vh; background-color: var(--premium-bg);">
@@ -5587,6 +5588,7 @@
                       "weather_temp": r["weather_temp"] if r["weather_temp"] is not none else "",
                       "weather_condition": r["weather_condition"] if r["weather_condition"] else "",
                       "insight": r["insight"] if r["insight"] else "",
+                      "notes": r["notes"] if r["notes"] else "",
                       "display_name": display_name,
                       "username": username
                     }|tojson|e }}'>
@@ -9239,167 +9241,95 @@
     </div>
     <div class="share-card-actions" id="shareCardActions" style="display:none;">
       <button class="btn-share-download" data-action="downloadShareCard">
-        ⬇️ Download PNG
+        <i class="fas fa-download"></i> Download
       </button>
       <button class="btn-share-share" id="shareCardShareBtn" data-action="shareShareCard">
-        📤 Share
+        <i class="fas fa-arrow-up-from-bracket"></i> Share
       </button>
       <button class="btn-share-close" data-action="closeShareCard">
-        ✕ Close
+        Close
       </button>
     </div>
   </div>
 
-  <!-- Share Card Render Container (off-screen) -->
+  <!-- Share Card Render Container (off-screen).
+       Same flat card as the Runs page (date + distance, run type, stats, splits, Rumi note)
+       on the app's dark background, sized for a 1080x1920 story. The first child is what
+       html2canvas captures. -->
   <div class="share-card-render" id="shareCardRender">
-    <div style="
-      width: 1080px; height: 1920px;
-      background: #050a0e;
-      position: relative;
-      overflow: hidden;
-      font-family: 'Inter', sans-serif;
-      display: flex; align-items: center; justify-content: center;
-    ">
-      <!-- Background glow effects for the canvas -->
-      <div style="
-        position: absolute; top: -100px; right: -100px;
-        width: 1200px; height: 1200px;
-        background: radial-gradient(circle, rgba(0,242,255,0.6) 0%, transparent 60%);
-        border-radius: 50%;
-        pointer-events: none;
-      "></div>
-      <div style="
-        position: absolute; bottom: -100px; left: -100px;
-        width: 1200px; height: 1200px;
-        background: radial-gradient(circle, rgba(0,242,255,0.4) 0%, transparent 60%);
-        border-radius: 50%;
-        pointer-events: none;
-      "></div>
+    <div style="width:1080px; height:1920px; background:#07090C; position:relative; overflow:hidden;
+                font-family:'Inter',-apple-system,'Segoe UI',sans-serif; color:#F3F4F6;
+                display:flex; flex-direction:column; padding:104px 76px 92px; box-sizing:border-box;">
 
-      <!-- Inner Glass Card -->
-      <div style="
-        width: 920px; height: 1720px;
-        background: linear-gradient(180deg, rgba(20,25,30,0.85) 0%, rgba(10,15,20,0.95) 100%);
-        border: 1.5px solid rgba(255,255,255,0.06);
-        border-radius: 48px;
-        position: relative;
-        display: flex; flex-direction: column;
-        padding: 80px 64px;
-        box-shadow: 0 40px 100px rgba(0,0,0,0.9);
-      ">
-        <!-- Header -->
-        <div style="display:flex; align-items:center; gap:24px; margin-bottom:80px; justify-content: center;">
-          <!-- SVG Logo -->
-          <div style="position:relative; width:120px; height:120px; border-radius:50%; display:flex; align-items:center; justify-content:center;">
-            <!-- Outer Segmented Ring -->
-            <svg width="120" height="120" viewBox="0 0 120 120" style="position:absolute; inset:0; filter:drop-shadow(0 0 12px rgba(22,131,247,0.7));">
-              <circle cx="60" cy="60" r="54" fill="none" stroke="#1683F7" stroke-width="4" stroke-dasharray="80 15 30 15 150 15 15 15" stroke-linecap="round"/>
-            </svg>
-            <div style="font-size:56px; line-height:1; color:#1683F7; filter:drop-shadow(0 0 10px rgba(22,131,247,0.6));">⚡</div>
-          </div>
-          <div>
-            <div style="font-size:64px; font-weight:800; color:#fff; letter-spacing:-1px; line-height:1.1;">RunRush</div>
-            <div style="font-size:24px; color:#ff6e3a; font-weight:600; letter-spacing:1px; margin-top:4px;">Track. Improve. Repeat.</div>
-          </div>
+      <!-- Brand -->
+      <div style="display:flex; align-items:center; gap:24px;">
+        <div style="width:84px; height:84px; border-radius:24px; border:2px solid rgba(255,255,255,0.16); background:#0F1218; display:flex; align-items:center; justify-content:center;">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#00D2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         </div>
+        <div style="font-size:54px; font-weight:800; letter-spacing:-1px; line-height:1;">Run<span style="color:#00D2FF;">Rush</span></div>
+      </div>
 
-        <!-- 2x2 Grid -->
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:32px; margin-bottom:64px; flex:1;">
-          
-          <!-- Distance -->
-          <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:32px; position:relative; display:flex; flex-direction:column; justify-content:center; align-items:center; overflow:hidden;">
-            <!-- SVG Graphic -->
-            <svg width="100%" height="100%" viewBox="0 0 300 300" style="position:absolute; inset:0; opacity:0.6; filter:drop-shadow(0 0 10px rgba(0,242,255,0.7));">
-              <path d="M 40 200 C 80 160, 100 240, 160 220 C 220 200, 200 120, 240 100 C 280 80, 220 40, 180 60 C 140 80, 80 120, 120 160" fill="none" stroke="#00f2ff" stroke-width="6" stroke-linecap="round"/>
-              <text x="240" y="90" font-size="28" fill="#00f2ff">🏃</text>
-            </svg>
-            <div style="position:relative; z-index:2; text-align:center;">
-              <div style="font-size:72px; font-weight:800; color:#fff; line-height:1;"><span id="sc-distance">5.25</span><span style="font-size:36px; margin-left:6px;">km</span></div>
-              <div style="font-size:24px; color:rgba(255,255,255,0.5); margin-top:12px;">Distance</div>
+      <!-- Run card -->
+      <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+        <div style="background:#0F1218; border:2px solid rgba(255,255,255,0.08); border-radius:40px; padding:56px 56px 48px;">
+
+          <!-- Date + distance -->
+          <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <div id="sc-date" style="font-size:32px; font-weight:500; color:#9BA3AF;">16 Dec 2026</div>
+            <div style="font-weight:800; line-height:1; letter-spacing:-4px; white-space:nowrap;">
+              <span id="sc-distance" style="font-size:156px;">5.25</span><span style="font-size:44px; font-weight:500; letter-spacing:0; color:#9BA3AF; margin-left:10px;">km</span>
             </div>
           </div>
 
-          <!-- Duration -->
-          <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:32px; position:relative; display:flex; flex-direction:column; justify-content:center; align-items:center; overflow:hidden;">
-            <!-- SVG Graphic -->
-            <svg width="100%" height="100%" viewBox="0 0 300 300" style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 0 12px rgba(0,242,255,0.8));">
-              <circle cx="150" cy="150" r="100" fill="none" stroke="rgba(0,242,255,0.12)" stroke-width="20"/>
-              <circle cx="150" cy="150" r="100" fill="none" stroke="#00f2ff" stroke-width="20" stroke-dasharray="628" stroke-dashoffset="180" stroke-linecap="round" transform="rotate(-90 150 150)"/>
-            </svg>
-            <div style="position:relative; z-index:2; text-align:center;">
-              <div id="sc-duration" style="font-size:64px; font-weight:800; color:#fff; line-height:1;">28:30</div>
-              <div style="font-size:24px; color:rgba(255,255,255,0.5); margin-top:12px;">Duration</div>
+          <!-- Run type, zone, weather -->
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:26px;">
+            <div style="display:flex; align-items:center; gap:16px;">
+              <div id="sc-runtype-dot" style="width:22px; height:22px; border-radius:50%; background:#F59E0B;"></div>
+              <div id="sc-runtype-badge" style="font-size:40px; font-weight:600;">Tempo</div>
+              <div id="sc-zone" style="font-size:32px; font-weight:500; color:#9BA3AF; margin-left:6px;">Z3 Tempo</div>
+            </div>
+            <div id="sc-weather" style="font-size:32px; color:#9BA3AF; display:none;"></div>
+          </div>
+
+          <div style="height:2px; background:rgba(255,255,255,0.08); margin:48px 0 44px;"></div>
+
+          <!-- Stats -->
+          <div style="display:flex;">
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:26px; color:#9BA3AF; margin-bottom:8px;">Time</div>
+              <div style="white-space:nowrap;"><span id="sc-duration" style="font-size:58px; font-weight:700;">28:30</span><span style="font-size:28px; font-weight:500; color:#9BA3AF; margin-left:8px;">min</span></div>
+            </div>
+            <div style="flex:1; min-width:0; padding-left:44px; border-left:2px solid rgba(255,255,255,0.08);">
+              <div style="font-size:26px; color:#9BA3AF; margin-bottom:8px;">Avg pace</div>
+              <div style="white-space:nowrap;"><span id="sc-pace" style="font-size:58px; font-weight:700;">5.26</span><span style="font-size:28px; font-weight:500; color:#9BA3AF; margin-left:8px;">/km</span></div>
+            </div>
+            <div style="flex:1; min-width:0; padding-left:44px; border-left:2px solid rgba(255,255,255,0.08);">
+              <div style="font-size:26px; color:#9BA3AF; margin-bottom:8px;">Calories</div>
+              <div style="white-space:nowrap;"><span id="sc-calories" style="font-size:58px; font-weight:700;">368</span><span style="font-size:28px; font-weight:500; color:#9BA3AF; margin-left:8px;">kcal</span></div>
             </div>
           </div>
 
-          <!-- Pace -->
-          <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:32px; position:relative; display:flex; flex-direction:column; justify-content:center; align-items:center; overflow:hidden;">
-            <!-- SVG Graphic -->
-            <svg width="100%" height="100%" viewBox="0 0 300 300" style="position:absolute; bottom:0; left:0; filter:drop-shadow(0 0 10px rgba(0,242,255,0.7));">
-              <defs>
-                <linearGradient id="paceGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="rgba(0,242,255,0.4)"/>
-                  <stop offset="100%" stop-color="rgba(0,242,255,0)"/>
-                </linearGradient>
-              </defs>
-              <path d="M 20 230 L 80 180 L 140 200 L 220 140 L 280 160" fill="none" stroke="#00f2ff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M 20 230 L 80 180 L 140 200 L 220 140 L 280 160 L 280 300 L 20 300 Z" fill="url(#paceGrad)"/>
-            </svg>
-            <div style="position:relative; z-index:2; text-align:center; padding-bottom:40px;">
-              <div id="sc-pace" style="font-size:72px; font-weight:800; color:#fff; line-height:1;">5:26</div>
-              <div style="font-size:24px; color:rgba(255,255,255,0.5); margin-top:12px;">Pace</div>
+          <!-- Splits (only runs recorded with the live tracker have them) -->
+          <div id="sc-splits" style="display:none; margin-top:52px;">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px;">
+              <div style="font-size:34px; font-weight:600;">Splits</div>
+              <div id="sc-splits-fastest" style="font-size:28px; color:#9BA3AF;"></div>
             </div>
+            <div id="sc-splits-list"></div>
           </div>
 
-          <!-- Calories -->
-          <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:32px; position:relative; display:flex; flex-direction:column; justify-content:center; align-items:center; overflow:hidden;">
-            <div style="position:relative; z-index:2; text-align:center;">
-              <div id="sc-calories" style="font-size:72px; font-weight:800; color:#fff; line-height:1;">368</div>
-              <!-- Graphic inline -->
-              <div style="display:flex; align-items:center; justify-content:center; gap:16px; margin-top:28px;">
-                <div style="font-size:28px; color:#ff6e3a; filter:drop-shadow(0 0 12px rgba(255,110,58,0.8));">🔥</div>
-                <div style="width:160px; height:16px; background:rgba(255,255,255,0.08); border-radius:8px; position:relative; overflow:hidden;">
-                  <div style="position:absolute; top:0; left:0; height:100%; width:70%; background:linear-gradient(90deg, #00f2ff, #00c8d6); border-radius:8px; filter:drop-shadow(0 0 8px #00f2ff);"></div>
-                </div>
-              </div>
-              <div style="font-size:24px; color:rgba(255,255,255,0.5); margin-top:20px;">Calories</div>
-            </div>
+          <!-- Rumi note -->
+          <div id="sc-insight-wrap" style="display:none; margin-top:48px; padding-left:28px; border-left:6px solid rgba(255,255,255,0.16);">
+            <div style="font-size:26px; color:#9BA3AF; margin-bottom:6px;">Rumi notes</div>
+            <div id="sc-insight" style="font-size:34px; line-height:1.45;"></div>
           </div>
         </div>
+      </div>
 
-        <!-- Info Row -->
-        <div style="display:flex; align-items:center; justify-content:center; gap:36px; margin-bottom:48px;">
-          <div style="display:flex; align-items:center; gap:12px; color:#ff6e3a; font-size:28px; font-weight:700;">
-            🏃 <span id="sc-runtype-badge">Tempo Run</span>
-          </div>
-          <div id="sc-weather" style="display:flex; align-items:center; gap:12px; color:#fff; font-size:28px;">
-            ⛅ 22°C
-          </div>
-          <div id="sc-date" style="color:rgba(255,255,255,0.6); font-size:28px;">
-            27 Aug 2026
-          </div>
-        </div>
-
-        <!-- AI Insight -->
-        <div id="sc-insight" style="font-size:28px; font-style:italic; color:rgba(255,255,255,0.8); text-align:center; margin-bottom:72px;">
-          Great tempo session — you're building real speed.
-        </div>
-
-        <!-- Divider -->
-        <div style="height:2px; background:linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); margin-bottom:48px;"></div>
-
-        <!-- Footer -->
-        <div style="text-align:center; position:relative;">
-          <div id="sc-username" style="font-size:36px; font-weight:700; color:#fff; margin-bottom:12px;">@yajats</div>
-          <div style="font-size:26px; color:rgba(255,255,255,0.3); letter-spacing:1px;">runrush.app</div>
-        </div>
-        
-        <!-- Sparkle -->
-        <div style="position:absolute; right:50px; bottom:60px;">
-          <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 100 100" style="filter:drop-shadow(0 0 15px rgba(0,242,255,0.9));">
-            <path d="M 50 0 C 50 40, 60 50, 100 50 C 60 50, 50 60, 50 100 C 50 60, 40 50, 0 50 C 40 50, 50 40, 50 0 Z" fill="#00f2ff"/>
-          </svg>
-        </div>
+      <!-- Footer -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-top:34px; border-top:2px solid rgba(255,255,255,0.08);">
+        <div id="sc-username" style="font-size:36px; font-weight:600;">@runner</div>
+        <div style="font-size:28px; color:#6B7280;">runrush.app</div>
       </div>
     </div>
   </div>
@@ -9565,6 +9495,7 @@
             date: r.date, distance_km: r.distance_km, time_min: r.time_min, pace: r.pace, calories: r.calories,
             run_type: rt, weather_emoji: r.weather_emoji || "", weather_temp: (r.weather_temp !== null && r.weather_temp !== '') ? r.weather_temp : "",
             weather_condition: r.weather_condition || "", insight: r.insight || "",
+            notes: r.notes || "",
             display_name: window.userData.display_name, username: window.userData.username
           };
           const shareJson = JSON.stringify(shareData).replace(/'/g, "&#39;");
@@ -9588,6 +9519,7 @@
                 <div class="rc-tags">
                   <span class="rc-type">${rt.charAt(0).toUpperCase() + rt.slice(1)}</span>
                   <span class="run-type-badge pz-badge" data-pace="${r.pace}"></span>
+                  ${r.is_private === 0 ? '' : '<span class="rc-private" title="Private run — visible only to you"><i class="fas fa-lock"></i></span>'}
                 </div>
                 <div class="rc-pace">${r.pace}<small>/km</small></div>
               </div>
@@ -10103,12 +10035,9 @@
     let _shareCardData = null;
     let _shareCardBlob = null;
 
-    const SC_RUNTYPE_STYLES = {
-      easy:     { bg: 'rgba(176,255,79,0.15)',  color: '#b0ff4f', border: 'rgba(176,255,79,0.3)' },
-      tempo:    { bg: 'rgba(255,110,58,0.15)',  color: '#ff6e3a', border: 'rgba(255,110,58,0.3)' },
-      long:     { bg: 'rgba(0,242,255,0.12)',   color: '#00f2ff', border: 'rgba(0,242,255,0.25)' },
-      interval: { bg: 'rgba(180,100,255,0.15)', color: '#c084fc', border: 'rgba(180,100,255,0.3)' },
-      race:     { bg: 'rgba(255,107,107,0.15)', color: '#ff6b6b', border: 'rgba(255,107,107,0.3)' },
+    // Run-type dot colours: same mapping as the run cards (.rc-type).
+    const SC_RUNTYPE_COLORS = {
+      easy: '#22C55E', tempo: '#F59E0B', long: '#00D2FF', interval: '#00D2FF', race: '#9BA3AF',
     };
 
     function formatShareDate(dateStr) {
@@ -10127,41 +10056,105 @@
       return m + ':' + (s < 10 ? '0' : '') + s;
     }
 
+    // Splits table for the share card. Only runs recorded with the live tracker
+    // carry a "Splits:" line in their notes, so manual runs never get one.
+    function renderShareSplits(data) {
+      const wrap = document.getElementById('sc-splits');
+      const list = document.getElementById('sc-splits-list');
+      const fastestEl = document.getElementById('sc-splits-fastest');
+      wrap.style.display = 'none';
+      list.innerHTML = '';
+      fastestEl.innerHTML = '';
+      const parse = window.RRParseSavedSplits;
+      if (typeof parse !== 'function') return;
+      const splits = parse(data.notes || '', parseFloat(data.distance_km) || 0);
+      if (!splits.length) return;
+
+      // Keep the card inside the 1920px canvas: fewer rows when a Rumi note takes space.
+      const hasNote = !!(data.insight && String(data.insight).trim() && !String(data.insight).startsWith('Imported from'));
+      const MAX_ROWS = hasNote ? 6 : 8;
+      let shownIdx = splits.map((_, i) => i);
+      if (splits.length > MAX_ROWS) {
+        const keep = new Set(shownIdx.slice(0, MAX_ROWS));
+        const f = splits.findIndex(s => s.isFastest);
+        if (f >= MAX_ROWS) { keep.delete(MAX_ROWS - 1); keep.add(f); }   // the fastest km always shows
+        shownIdx = Array.from(keep).sort((a, b) => a - b);
+      }
+      const paces = splits.map(s => s.paceMinPerKm).filter(p => p > 0);
+      const fast = Math.min.apply(null, paces);
+      const slow = Math.max.apply(null, paces);
+      const RED = '#EF4444';
+
+      const fastest = splits.find(s => s.isFastest);
+      if (fastest) {
+        fastestEl.innerHTML = 'Fastest <span style="color:' + RED + '; font-weight:700;">' + fastest.paceStr + '</span> /km';
+      }
+
+      shownIdx.forEach(i => {
+        const s = splits[i];
+        const color = s.isFastest ? RED : '#F3F4F6';
+        const pct = (slow - fast) < 0.01 ? 100 : Math.round(30 + 70 * (slow - s.paceMinPerKm) / (slow - fast));
+        const sub = s.isPartial ? '<div style="font-size:22px; font-weight:500; color:#9BA3AF; margin-top:2px;">' + s.distKm + ' km</div>' : '';
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; align-items:center; padding:15px 0; border-top:2px solid rgba(255,255,255,0.06);';
+        row.innerHTML =
+          '<div style="width:130px;"><div style="font-size:34px; font-weight:700; color:' + color + ';">' + (i + 1) + '</div>' + sub + '</div>' +
+          '<div style="flex:1; height:12px; border-radius:6px; background:rgba(255,255,255,0.05); margin:0 28px;">' +
+            '<div style="width:' + pct + '%; height:12px; border-radius:6px; background:' + (s.isFastest ? RED : '#6B7280') + ';"></div></div>' +
+          '<div style="width:110px; text-align:right; font-size:28px; color:#9BA3AF;">' + s.durationStr + '</div>' +
+          '<div style="width:170px; text-align:right; font-size:36px; font-weight:700; color:' + color + ';">' + s.paceStr +
+            '<span style="font-size:24px; font-weight:500; color:#9BA3AF;"> /km</span></div>';
+        list.appendChild(row);
+      });
+      if (splits.length > shownIdx.length) {
+        const more = document.createElement('div');
+        more.style.cssText = 'padding-top:14px; font-size:26px; color:#9BA3AF; border-top:2px solid rgba(255,255,255,0.06);';
+        more.textContent = '+ ' + (splits.length - shownIdx.length) + ' more km';
+        list.appendChild(more);
+      }
+      wrap.style.display = 'block';
+    }
+
     function openShareCard(data) {
       _shareCardData = data;
       _shareCardBlob = null;
 
-      // Populate card fields
+      // Populate card fields (textContent only: run data is user-supplied)
       document.getElementById('sc-distance').textContent = data.distance_km;
       document.getElementById('sc-duration').textContent = formatDuration(data.time_min);
       document.getElementById('sc-pace').textContent = data.pace;
       document.getElementById('sc-calories').textContent = data.calories;
-      document.getElementById('sc-date').textContent = '📅 ' + formatShareDate(data.date);
-      // Display name removed in redesign, only username is shown
+      document.getElementById('sc-date').textContent = formatShareDate(data.date);
       document.getElementById('sc-username').textContent = '@' + data.username;
 
-      // Run type badge (design image shows it as plain text without the pill border)
-      const rt = data.run_type || 'easy';
-      const rtBadge = document.getElementById('sc-runtype-badge');
-      rtBadge.textContent = rt.charAt(0).toUpperCase() + rt.slice(1) + ' Run';
+      // Run type: coloured dot + label, then the pace zone, as on the run card
+      const rt = (data.run_type || 'easy').toLowerCase();
+      document.getElementById('sc-runtype-dot').style.background = SC_RUNTYPE_COLORS[rt] || '#9BA3AF';
+      document.getElementById('sc-runtype-badge').textContent = rt.charAt(0).toUpperCase() + rt.slice(1);
+      const zoneEl = document.getElementById('sc-zone');
+      const zone = (typeof getPaceZone === 'function') ? getPaceZone(parseFloat(data.pace)) : null;
+      zoneEl.textContent = zone ? zone.label : '';
+      zoneEl.style.display = zone ? '' : 'none';
 
       // Weather
       const weatherEl = document.getElementById('sc-weather');
-      if (data.weather_emoji && data.weather_temp !== '') {
-        weatherEl.innerHTML = data.weather_emoji + ' ' + data.weather_temp + '°C';
-        weatherEl.style.display = 'flex';
+      if (data.weather_emoji && data.weather_temp !== '' && data.weather_temp != null) {
+        weatherEl.textContent = data.weather_emoji + ' ' + data.weather_temp + '°C';
+        weatherEl.style.display = 'block';
       } else {
         weatherEl.style.display = 'none';
       }
 
-      // AI Insight
+      // Rumi note (trimmed so a long one can't push the card off the canvas)
+      const insightWrap = document.getElementById('sc-insight-wrap');
       const insightEl = document.getElementById('sc-insight');
-      if (data.insight) {
-        insightEl.innerHTML = data.insight;
-        insightEl.style.display = 'block';
-      } else {
-        insightEl.style.display = 'none';
-      }
+      let insight = (data.insight || '').trim();
+      if (insight.startsWith('Imported from')) insight = '';
+      if (insight.length > 140) insight = insight.slice(0, 137).trimEnd() + '…';
+      insightEl.textContent = insight;
+      insightWrap.style.display = insight ? 'block' : 'none';
+
+      renderShareSplits(data);
 
       // Show overlay with loading state
       const overlay = document.getElementById('shareCardOverlay');
@@ -10175,14 +10168,12 @@
       overlay.classList.add('active');
       document.body.style.overflow = 'hidden';
 
-      // Check Web Share API support
+      // Without the Web Share API the button copies the stats instead
       const shareBtn = document.getElementById('shareCardShareBtn');
-      if (navigator.canShare) {
-        shareBtn.style.display = '';
-      } else {
-        shareBtn.textContent = '📋 Copy';
-        shareBtn.style.display = '';
-      }
+      shareBtn.innerHTML = navigator.canShare
+        ? '<i class="fas fa-arrow-up-from-bracket"></i> Share'
+        : '<i class="fas fa-copy"></i> Copy';
+      shareBtn.style.display = '';
 
       // Render after fonts are ready
       renderShareCard();
@@ -10256,21 +10247,18 @@
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         navigator.share({
           title: 'My RunRush Run',
-          text: _shareCardData.distance_km + ' km in ' + _shareCardData.time_min + ' min — ' + _shareCardData.pace + ' min/km pace 🏃',
+          text: _shareCardData.distance_km + ' km in ' + _shareCardData.time_min + ' min, ' + _shareCardData.pace + ' min/km pace',
           files: [file],
         }).catch(() => {});
       } else {
         // Fallback: copy stats text to clipboard
-        const text = '🏃 RunRush Run\n'
-          + '📍 ' + _shareCardData.distance_km + ' km\n'
-          + '⏱ ' + _shareCardData.time_min + ' min\n'
-          + '🏃 ' + _shareCardData.pace + ' min/km\n'
-          + '🔥 ' + _shareCardData.calories + ' cal\n'
-          + '📅 ' + _shareCardData.date;
+        const text = 'RunRush run, ' + _shareCardData.date + '\n'
+          + _shareCardData.distance_km + ' km in ' + _shareCardData.time_min + ' min\n'
+          + _shareCardData.pace + ' min/km pace, ' + _shareCardData.calories + ' kcal';
         navigator.clipboard.writeText(text).then(() => {
           const btn = document.getElementById('shareCardShareBtn');
-          btn.textContent = '✅ Copied!';
-          setTimeout(() => { btn.textContent = '📋 Copy'; }, 2000);
+          btn.innerHTML = '<i class="fas fa-check"></i> Copied';
+          setTimeout(() => { btn.innerHTML = '<i class="fas fa-copy"></i> Copy'; }, 2000);
         });
       }
     }
@@ -11325,7 +11313,7 @@
 <script src="{{ url_for('static', filename='js/running_plan.js', v='plan-v5') }}"></script>
 <script src="{{ url_for('static', filename='js/voice_quick_log.js', v='voice-v3') }}"></script>
 <script src="{{ url_for('static', filename='js/monthly-report.js', v='report-v1') }}"></script>
-<script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v15') }}"></script>
+<script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v16') }}"></script>
 <script src="{{ url_for('static', filename='js/challenges.js', v='ch-v5') }}"></script>
 </body>
 
