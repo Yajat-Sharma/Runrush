@@ -2369,6 +2369,7 @@ def index():
         theme=theme,
         runs=filtered_runs,              # history table uses filtered list
         run_like_counts=run_like_counts,
+        runs_with_route=_run_ids_with_route(r["id"] for r in filtered_runs),
         total_runs_count=total_runs_count, # total count of filtered runs
         recent_runs=recent_runs,         # minimal data for goals.js
         total_km=round(total_km, 2),
@@ -3621,6 +3622,38 @@ def update_theme_preference():
 # ---------- MONTHLY PROGRESS ----------
 
 
+def _run_ids_with_route(run_ids):
+    """Which of these runs have a saved GPS route.
+
+    Lets a run card leave the Route section out from the start, instead of
+    opening with an empty one and removing it once the browser has asked.
+    """
+    run_ids = list(run_ids)
+    if not run_ids:
+        return set()
+    try:
+        conn = get_db()
+        placeholders = ",".join("?" for _ in run_ids)
+        rows = conn.execute(
+            f"SELECT DISTINCT run_id FROM run_routes WHERE run_id IN ({placeholders})",
+            tuple(run_ids)
+        ).fetchall()
+        conn.close()
+        return {r["run_id"] for r in rows}
+    except Exception as route_err:
+        # Can't tell: keep the section, and the card checks for itself on opening
+        print(f"Route lookup warning: {route_err}")
+        return set(run_ids)
+
+
+def _with_route_flags(run_dicts):
+    """Add has_route to serialized runs (Runs tab "Load More")."""
+    with_route = _run_ids_with_route(r["id"] for r in run_dicts)
+    for r in run_dicts:
+        r["has_route"] = r["id"] in with_route
+    return run_dicts
+
+
 def _with_like_counts(run_dicts):
     """Add like_count to serialized runs (Runs tab "Load More")."""
     try:
@@ -3723,7 +3756,7 @@ def api_runs():
 
     return jsonify({
         "status": "success",
-        "runs": _with_like_counts([dict(r) for r in paginated]),
+        "runs": _with_route_flags(_with_like_counts([dict(r) for r in paginated])),
         "total": total_count,
         "offset": offset,
         "limit": limit

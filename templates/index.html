@@ -5577,7 +5577,8 @@
                   </div>
                 </div>
 
-                <!-- Route: green trail, fastest kilometre in red (hidden when there is no GPS route) -->
+                {% if r['id'] in runs_with_route %}
+                <!-- Route: green trail, fastest kilometre in red (only for runs with a GPS route) -->
                 <div class="rc-section run-trail-preview-section" id="runTrailContainer-{{ r['id'] }}">
                   <div class="rc-section-head">
                     <h6 class="rc-section-title">Route</h6>
@@ -5592,13 +5593,16 @@
                   </div>
                   <div class="trail-mini-svg-container" id="trailSvgContainer-{{ r['id'] }}"></div>
                 </div>
+                {% endif %}
 
                 <!-- Share -->
                 <div class="rc-actions">
+                  {% if r['id'] in runs_with_route %}
                   <button type="button" class="rc-btn" id="shareTrailBtn-{{ r['id'] }}"
                     data-action="openRunTrailStory" data-args='["{{ r["id"] }}"]' title="Share your trail as a story or sticker">
                     <i class="fas fa-route"></i> Share trail
                   </button>
+                  {% endif %}
                   <button type="button" class="rc-btn" title="Share a summary card"
                     data-action="openShareCard" data-share='{{ {
                       "date": r["date"],
@@ -9670,6 +9674,7 @@
                     </div>
                   </div>
 
+                  ${r.has_route ? `
                   <div class="rc-section run-trail-preview-section" id="runTrailContainer-${r.id}">
                     <div class="rc-section-head">
                       <h6 class="rc-section-title">Route</h6>
@@ -9683,13 +9688,14 @@
                       </button>
                     </div>
                     <div class="trail-mini-svg-container" id="trailSvgContainer-${r.id}"></div>
-                  </div>
+                  </div>` : ''}
 
                   <div class="rc-actions">
+                    ${r.has_route ? `
                     <button type="button" class="rc-btn" id="shareTrailBtn-${r.id}"
                       data-action="openRunTrailStory" data-args='["${r.id}"]' title="Share your trail as a story or sticker">
                       <i class="fas fa-route"></i> Share trail
-                    </button>
+                    </button>` : ''}
                     <button type="button" class="rc-btn" title="Share a summary card"
                       data-action="openShareCard" data-share='${shareJson.replace(/'/g, "&#39;")}'>
                       <i class="fas fa-arrow-up-from-bracket"></i> Share card

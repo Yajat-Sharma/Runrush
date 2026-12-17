@@ -109,3 +109,42 @@ def test_add_run_saves_route_json_directly(client, app):
         assert len(saved_route) == 2
         assert saved_route[0]['lat'] == 37.7749
 
+
+def _user_with_manual_and_live_run(app, client, username):
+    with app.app_context():
+        conn = get_db()
+        conn.execute("INSERT INTO users (username, pin, display_name) VALUES (?, ?, ?)",
+                     (username, User.hash_pin('1234'), username))
+        user_id = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()['id']
+        for day in ('2026-09-01', '2026-09-02'):
+            conn.execute(
+                "INSERT INTO runs (user_id, distance_km, time_min, pace, calories, date) VALUES (?, 5.0, 30.0, 6.0, 300, ?)",
+                (user_id, day)
+            )
+        manual_id, live_id = [r['id'] for r in conn.execute(
+            "SELECT id FROM runs WHERE user_id = ? ORDER BY date", (user_id,)).fetchall()]
+        conn.execute(
+            "INSERT INTO run_routes (run_id, route_json, total_distance_km) VALUES (?, ?, 5.0)",
+            (live_id, '[{"lat": 28.61, "lng": 77.20}, {"lat": 28.62, "lng": 77.21}]')
+        )
+        conn.commit()
+    client.post('/login', data={'username': username, 'pin': '1234'})
+    return manual_id, live_id
+
+
+def test_run_card_has_no_route_section_without_a_route(client, app):
+    """A manual run's card must not open with an empty Route panel that then vanishes."""
+    manual_id, live_id = _user_with_manual_and_live_run(app, client, 'cardRunner')
+    html = client.get('/dashboard').get_data(as_text=True)
+
+    for part in ('runTrailContainer', 'shareTrailBtn', 'trailSvgContainer'):
+        assert f'id="{part}-{live_id}"' in html, part
+        assert f'id="{part}-{manual_id}"' not in html, part
+    assert f'id="runCardDetails-{manual_id}"' in html
+
+
+def test_api_runs_says_which_runs_have_a_route(client, app):
+    """"Load more" cards get the same answer up front."""
+    manual_id, live_id = _user_with_manual_and_live_run(app, client, 'moreRunner')
+    runs = {r['id']: r['has_route'] for r in client.get('/api/runs').json['runs']}
+    assert runs == {manual_id: False, live_id: True}
