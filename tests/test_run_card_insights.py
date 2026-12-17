@@ -209,3 +209,28 @@ def test_share_card_always_shows_the_fastest_split_in_red():
     fn = content[content.index("function renderShareSplits"):content.index("function openShareCard")]
     assert "#EF4444" in fn
     assert "keep.add(f)" in fn  # a truncated table still includes the fastest km
+
+
+def test_share_card_has_three_swipeable_formats():
+    content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    render = content[content.index('id="shareCardRender"'):content.index("Notification Mobile Backdrop")]
+
+    # One off-screen 1080x1920 root per format: Card, Poster, Stack.
+    assert render.count("width:1080px; height:1920px;") == 3
+    for label in ("Format 2: Poster", "Format 3: Stack"):
+        assert label in render
+    # The new formats keep clear of the old neon look as well.
+    assert "radial-gradient" not in render and "drop-shadow" not in render
+
+    # Picker: tabs + scroll-snap carousel, wired through the CSP-safe dispatcher.
+    assert content.count('data-action="pickShareStyle"') == 3
+    assert "window.RR_ACTIONS.pickShareStyle" in content
+    assert "scroll-snap-type: x mandatory" in content
+    assert "const SHARE_STYLES = [" in content
+    for key in ("'card'", "'poster'", "'stack'"):
+        assert key in content
+
+    # Download/Share act on the format on screen, and the choice is remembered.
+    assert "_shareCardBlobs[currentShareIndex()]" in content
+    assert "rr_share_style" in content
+    assert "_shareCardBlob " not in content and "_shareCardBlob;" not in content  # old single-blob state is gone

@@ -1842,24 +1842,44 @@
     }
     .share-card-overlay.active { display: flex; }
 
+    /* Swipeable row of the three share formats (9:16 each) */
     .share-card-preview {
+      display: flex;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      cursor: grab;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      width: min(90vw, calc(62vh * 9 / 16));
+      aspect-ratio: 9 / 16;
       border-radius: 20px;
-      overflow: hidden;
       border: 1px solid rgba(255,255,255,0.12);
       box-shadow: 0 12px 40px rgba(0,0,0,0.5);
-      max-width: 90vw;
-      max-height: 70vh;
+      background: #07090C;
     }
-    .share-card-preview canvas,
-    .share-card-preview img {
-      /* The card is a 9:16 story: fit it inside the box instead of cropping it */
-      width: auto;
-      max-width: 100%;
-      height: auto;
-      max-height: 70vh;
-      display: block;
-      margin: 0 auto;
+    .share-card-preview::-webkit-scrollbar { display: none; }
+    .share-card-slide {
+      flex: 0 0 100%;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,0.5); font-size: 0.85rem;
     }
+    .share-card-slide img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+
+    .share-card-tabs {
+      display: flex; gap: 4px; margin-top: 1rem; padding: 3px;
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
+    }
+    .share-card-tabs button {
+      background: none; border: 0; border-radius: 9px; padding: 0.4rem 1.1rem;
+      font: 600 0.85rem 'Inter', sans-serif; color: rgba(255,255,255,0.6); cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .share-card-tabs button:hover { color: #fff; }
+    .share-card-tabs button[aria-selected="true"] { background: rgba(255,255,255,0.14); color: #fff; }
+    .share-card-tabs button:focus-visible { outline: 2px solid var(--accent, #00D2FF); outline-offset: 2px; }
 
     .share-card-actions {
       display: flex;
@@ -2749,6 +2769,9 @@
   };
   window.RR_ACTIONS.shareShareCard = function() {
     if (typeof shareShareCard === 'function') return shareShareCard();
+  };
+  window.RR_ACTIONS.pickShareStyle = function(index) {
+    if (typeof pickShareStyle === 'function') return pickShareStyle(index);
   };
   window.RR_ACTIONS.openShareCard = function(data) {
     // The dispatcher passes the click Event first when a button has no data-args,
@@ -9234,10 +9257,15 @@
        SHARE RUN CARD OVERLAY
        ============================================== -->
   <div class="share-card-overlay" id="shareCardOverlay" data-action="closeShareCardBackdrop">
-    <div class="share-card-preview" id="shareCardPreview"></div>
+    <div class="share-card-preview" id="shareCardPreview" aria-label="Share card formats, swipe to change"></div>
+    <div class="share-card-tabs" id="shareCardTabs" role="tablist" style="display:none;">
+      <button type="button" role="tab" data-action="pickShareStyle" data-args='[0]'>Card</button>
+      <button type="button" role="tab" data-action="pickShareStyle" data-args='[1]'>Poster</button>
+      <button type="button" role="tab" data-action="pickShareStyle" data-args='[2]'>Stack</button>
+    </div>
     <div class="share-card-loading" id="shareCardLoading">
       <div class="spinner"></div>
-      <span>Generating card…</span>
+      <span>Generating cards…</span>
     </div>
     <div class="share-card-actions" id="shareCardActions" style="display:none;">
       <button class="btn-share-download" data-action="downloadShareCard">
@@ -9254,8 +9282,9 @@
 
   <!-- Share Card Render Container (off-screen).
        Same flat card as the Runs page (date + distance, run type, stats, splits, Rumi note)
-       on the app's dark background, sized for a 1080x1920 story. The first child is what
-       html2canvas captures. -->
+       on the app's dark background, sized for a 1080x1920 story. Each child is one share
+       format (Card, Poster, Stack), in the same order as SHARE_STYLES below; html2canvas
+       captures them one by one. -->
   <div class="share-card-render" id="shareCardRender">
     <div style="width:1080px; height:1920px; background:#07090C; position:relative; overflow:hidden;
                 font-family:'Inter',-apple-system,'Segoe UI',sans-serif; color:#F3F4F6;
@@ -9275,18 +9304,18 @@
 
           <!-- Date + distance -->
           <div style="display:flex; justify-content:space-between; align-items:baseline;">
-            <div id="sc-date" style="font-size:32px; font-weight:500; color:#9BA3AF;">16 Dec 2026</div>
+            <div id="sc-date" data-sc="date" style="font-size:32px; font-weight:500; color:#9BA3AF;">16 Dec 2026</div>
             <div style="font-weight:800; line-height:1; letter-spacing:-4px; white-space:nowrap;">
-              <span id="sc-distance" style="font-size:156px;">5.25</span><span style="font-size:44px; font-weight:500; letter-spacing:0; color:#9BA3AF; margin-left:10px;">km</span>
+              <span id="sc-distance" data-sc="distance" style="font-size:156px;">5.25</span><span style="font-size:44px; font-weight:500; letter-spacing:0; color:#9BA3AF; margin-left:10px;">km</span>
             </div>
           </div>
 
           <!-- Run type, zone, weather -->
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:26px;">
             <div style="display:flex; align-items:center; gap:16px;">
-              <div id="sc-runtype-dot" style="width:22px; height:22px; border-radius:50%; background:#F59E0B;"></div>
-              <div id="sc-runtype-badge" style="font-size:40px; font-weight:600;">Tempo</div>
-              <div id="sc-zone" style="font-size:32px; font-weight:500; color:#9BA3AF; margin-left:6px;">Z3 Tempo</div>
+              <div id="sc-runtype-dot" data-sc-dot style="width:22px; height:22px; border-radius:50%; background:#F59E0B;"></div>
+              <div id="sc-runtype-badge" data-sc="runtype" style="font-size:40px; font-weight:600;">Tempo</div>
+              <div id="sc-zone" data-sc="zone" style="font-size:32px; font-weight:500; color:#9BA3AF; margin-left:6px;">Z3 Tempo</div>
             </div>
             <div id="sc-weather" style="font-size:32px; color:#9BA3AF; display:none;"></div>
           </div>
@@ -9297,15 +9326,15 @@
           <div style="display:flex;">
             <div style="flex:1; min-width:0;">
               <div style="font-size:26px; color:#9BA3AF; margin-bottom:8px;">Time</div>
-              <div style="white-space:nowrap;"><span id="sc-duration" style="font-size:58px; font-weight:700;">28:30</span><span style="font-size:28px; font-weight:500; color:#9BA3AF; margin-left:8px;">min</span></div>
+              <div style="white-space:nowrap;"><span id="sc-duration" data-sc="duration" style="font-size:58px; font-weight:700;">28:30</span><span style="font-size:28px; font-weight:500; color:#9BA3AF; margin-left:8px;">min</span></div>
             </div>
             <div style="flex:1; min-width:0; padding-left:44px; border-left:2px solid rgba(255,255,255,0.08);">
               <div style="font-size:26px; color:#9BA3AF; margin-bottom:8px;">Avg pace</div>
-              <div style="white-space:nowrap;"><span id="sc-pace" style="font-size:58px; font-weight:700;">5.26</span><span style="font-size:28px; font-weight:500; color:#9BA3AF; margin-left:8px;">/km</span></div>
+              <div style="white-space:nowrap;"><span id="sc-pace" data-sc="pace" style="font-size:58px; font-weight:700;">5.26</span><span style="font-size:28px; font-weight:500; color:#9BA3AF; margin-left:8px;">/km</span></div>
             </div>
             <div style="flex:1; min-width:0; padding-left:44px; border-left:2px solid rgba(255,255,255,0.08);">
               <div style="font-size:26px; color:#9BA3AF; margin-bottom:8px;">Calories</div>
-              <div style="white-space:nowrap;"><span id="sc-calories" style="font-size:58px; font-weight:700;">368</span><span style="font-size:28px; font-weight:500; color:#9BA3AF; margin-left:8px;">kcal</span></div>
+              <div style="white-space:nowrap;"><span id="sc-calories" data-sc="calories" style="font-size:58px; font-weight:700;">368</span><span style="font-size:28px; font-weight:500; color:#9BA3AF; margin-left:8px;">kcal</span></div>
             </div>
           </div>
 
@@ -9328,7 +9357,81 @@
 
       <!-- Footer -->
       <div style="display:flex; justify-content:space-between; align-items:center; padding-top:34px; border-top:2px solid rgba(255,255,255,0.08);">
-        <div id="sc-username" style="font-size:36px; font-weight:600;">@runner</div>
+        <div id="sc-username" data-sc="username" style="font-size:36px; font-weight:600;">@runner</div>
+        <div style="font-size:28px; color:#6B7280;">runrush.app</div>
+      </div>
+    </div>
+
+    <!-- Format 2: Poster (one giant number, like the share images in Nike Run Club) -->
+    <div style="width:1080px; height:1920px; background:#000; position:relative; overflow:hidden; font-family:'Inter',-apple-system,'Segoe UI',sans-serif; color:#fff; display:flex; flex-direction:column; padding:104px 84px 92px; box-sizing:border-box;">
+      <div style="display:flex; align-items:center; gap:20px;">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#00D2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <div style="font-size:44px; font-weight:800; letter-spacing:-1px; line-height:1;">Run<span style="color:#00D2FF;">Rush</span></div>
+      </div>
+
+      <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:36px;">
+          <div data-sc-dot style="width:22px; height:22px; border-radius:50%; background:#F59E0B;"></div>
+          <div data-sc="runtype" style="font-size:40px; font-weight:600;"></div>
+          <div data-sc="zone" style="font-size:32px; font-weight:500; color:#9BA3AF;"></div>
+          <div data-sc="date" style="font-size:32px; color:#9BA3AF; margin-left:auto;"></div>
+        </div>
+
+        <div style="margin-left:-14px; line-height:0.84; white-space:nowrap;"><span id="sc-poster-distance" data-sc="distance" style="font-size:400px; font-weight:900; letter-spacing:-18px;"></span></div>
+        <div style="font-size:72px; font-weight:700; margin-top:32px; margin-bottom:84px;">kilometres</div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline; padding:30px 0; border-top:2px solid rgba(255,255,255,0.14);">
+          <div style="font-size:36px; color:#9BA3AF;">Time</div>
+          <div style="white-space:nowrap;"><span data-sc="duration" style="font-size:76px; font-weight:800;"></span><span style="font-size:34px; font-weight:500; color:#9BA3AF; margin-left:10px;">min</span></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline; padding:30px 0; border-top:2px solid rgba(255,255,255,0.14);">
+          <div style="font-size:36px; color:#9BA3AF;">Avg pace</div>
+          <div style="white-space:nowrap;"><span data-sc="pace" style="font-size:76px; font-weight:800;"></span><span style="font-size:34px; font-weight:500; color:#9BA3AF; margin-left:10px;">/km</span></div>
+        </div>
+        <div style="border-top:2px solid rgba(255,255,255,0.14); padding:30px 0 0; display:flex; justify-content:space-between; align-items:baseline;">
+          <div style="font-size:36px; color:#9BA3AF;">Calories</div>
+          <div style="white-space:nowrap;"><span data-sc="calories" style="font-size:76px; font-weight:800;"></span><span style="font-size:34px; font-weight:500; color:#9BA3AF; margin-left:10px;">kcal</span></div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-top:34px; border-top:2px solid rgba(255,255,255,0.14);">
+        <div data-sc="username" style="font-size:36px; font-weight:600;">@runner</div>
+        <div style="font-size:28px; color:#6B7280;">runrush.app</div>
+      </div>
+    </div>
+
+    <!-- Format 3: Stack (big colour-coded metrics, like the Apple Fitness summary) -->
+    <div style="width:1080px; height:1920px; background:#000; position:relative; overflow:hidden; font-family:'Inter',-apple-system,'Segoe UI',sans-serif; color:#fff; display:flex; flex-direction:column; padding:104px 84px 92px; box-sizing:border-box;">
+      <div style="display:flex; align-items:center; gap:20px;">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#00D2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <div style="font-size:44px; font-weight:800; letter-spacing:-1px; line-height:1;">Run<span style="color:#00D2FF;">Rush</span></div>
+      </div>
+
+      <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:72px;">
+          <div data-sc-dot style="width:22px; height:22px; border-radius:50%; background:#F59E0B;"></div>
+          <div data-sc="runtype" style="font-size:40px; font-weight:600;"></div>
+          <div data-sc="zone" style="font-size:32px; font-weight:500; color:#9BA3AF;"></div>
+          <div data-sc="date" style="font-size:32px; color:#9BA3AF; margin-left:auto;"></div>
+        </div>
+
+        <div style="margin-bottom:60px;">
+          <div style="font-size:38px; font-weight:600; color:#B7F03C; margin-bottom:4px;">Distance</div>
+          <div style="white-space:nowrap; line-height:1.05;"><span data-sc="distance" style="font-size:172px; font-weight:700; letter-spacing:-4px;"></span><span style="font-size:58px; font-weight:600; color:#B7F03C; margin-left:14px;">km</span></div>
+        </div>
+        <div style="margin-bottom:60px;">
+          <div style="font-size:38px; font-weight:600; color:#00D2FF; margin-bottom:4px;">Time</div>
+          <div style="white-space:nowrap; line-height:1.05;"><span data-sc="duration" style="font-size:172px; font-weight:700; letter-spacing:-4px;"></span><span style="font-size:58px; font-weight:600; color:#00D2FF; margin-left:14px;">min</span></div>
+        </div>
+        <div style="margin-bottom:60px;">
+          <div style="font-size:38px; font-weight:600; color:#FF6B9A; margin-bottom:4px;">Avg pace</div>
+          <div style="white-space:nowrap; line-height:1.05;"><span data-sc="pace" style="font-size:172px; font-weight:700; letter-spacing:-4px;"></span><span style="font-size:58px; font-weight:600; color:#FF6B9A; margin-left:14px;">/km</span></div>
+        </div>
+        <div style="margin-bottom:0;">
+          <div style="font-size:38px; font-weight:600; color:#FFAE42; margin-bottom:4px;">Calories</div>
+          <div style="white-space:nowrap; line-height:1.05;"><span data-sc="calories" style="font-size:172px; font-weight:700; letter-spacing:-4px;"></span><span style="font-size:58px; font-weight:600; color:#FFAE42; margin-left:14px;">kcal</span></div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-top:34px; border-top:2px solid rgba(255,255,255,0.14);">
+        <div data-sc="username" style="font-size:36px; font-weight:600;">@runner</div>
         <div style="font-size:28px; color:#6B7280;">runrush.app</div>
       </div>
     </div>
@@ -10033,7 +10136,23 @@
     // SHARE RUN CARD
     // ──────────────────────────────────────────────
     let _shareCardData = null;
-    let _shareCardBlob = null;
+    let _shareCardBlobs = [];   // PNG per format, same order as SHARE_STYLES
+    let _shareCardRun = 0;      // bumps on every open/close so a stale render is dropped
+
+    // Three formats, one data set. Card = the app's own run card; Poster = one giant number
+    // (Nike Run Club style); Stack = big colour-coded metrics (Apple Fitness style).
+    const SHARE_STYLES = [
+      { key: 'card',   label: 'Card' },
+      { key: 'poster', label: 'Poster' },
+      { key: 'stack',  label: 'Stack' },
+    ];
+    const SHARE_STYLE_PREF = 'rr_share_style';
+    function savedShareStyle() {
+      try {
+        const i = SHARE_STYLES.findIndex(x => x.key === localStorage.getItem(SHARE_STYLE_PREF));
+        return i >= 0 ? i : 0;
+      } catch (e) { return 0; }
+    }
 
     // Run-type dot colours: same mapping as the run cards (.rc-type).
     const SC_RUNTYPE_COLORS = {
@@ -10115,28 +10234,81 @@
       wrap.style.display = 'block';
     }
 
+    function scSet(key, text) {
+      document.querySelectorAll('[data-sc="' + key + '"]').forEach(el => { el.textContent = text; });
+    }
+
+    function currentShareIndex() {
+      const p = document.getElementById('shareCardPreview');
+      const w = p.clientWidth || 1;
+      return Math.max(0, Math.min(SHARE_STYLES.length - 1, Math.round(p.scrollLeft / w)));
+    }
+
+    function syncShareTabs() {
+      const idx = currentShareIndex();
+      document.querySelectorAll('#shareCardTabs button').forEach((b, i) => {
+        b.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+      });
+      try { localStorage.setItem(SHARE_STYLE_PREF, SHARE_STYLES[idx].key); } catch (e) {}
+    }
+
+    function pickShareStyle(index) {
+      const p = document.getElementById('shareCardPreview');
+      const i = Math.max(0, Math.min(SHARE_STYLES.length - 1, Number(index) || 0));
+      p.scrollTo({ left: i * p.clientWidth, behavior: 'smooth' });
+    }
+
+    document.getElementById('shareCardPreview').addEventListener('scroll', syncShareTabs, { passive: true });
+
+    // Touch and trackpad swipe natively; a mouse can't scroll-drag, so add drag-to-swipe for it.
+    (function enableMouseSwipe() {
+      const p = document.getElementById('shareCardPreview');
+      let down = false, startX = 0, startLeft = 0;
+      p.addEventListener('pointerdown', e => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        down = true; startX = e.clientX; startLeft = p.scrollLeft;
+        p.style.scrollSnapType = 'none'; p.style.cursor = 'grabbing';
+        p.setPointerCapture(e.pointerId);
+      });
+      p.addEventListener('pointermove', e => {
+        if (down) p.scrollLeft = startLeft - (e.clientX - startX);
+      });
+      const end = () => {
+        if (!down) return;
+        down = false; p.style.cursor = ''; p.style.scrollSnapType = '';
+        pickShareStyle(Math.round(p.scrollLeft / (p.clientWidth || 1)));
+      };
+      p.addEventListener('pointerup', end);
+      p.addEventListener('pointercancel', end);
+    })();
+
     function openShareCard(data) {
       _shareCardData = data;
-      _shareCardBlob = null;
+      _shareCardBlobs = [];
+      _shareCardRun++;
 
-      // Populate card fields (textContent only: run data is user-supplied)
-      document.getElementById('sc-distance').textContent = data.distance_km;
-      document.getElementById('sc-duration').textContent = formatDuration(data.time_min);
-      document.getElementById('sc-pace').textContent = data.pace;
-      document.getElementById('sc-calories').textContent = data.calories;
-      document.getElementById('sc-date').textContent = formatShareDate(data.date);
-      document.getElementById('sc-username').textContent = '@' + data.username;
+      // Populate every format (textContent only: run data is user-supplied)
+      scSet('distance', data.distance_km);
+      scSet('duration', formatDuration(data.time_min));
+      scSet('pace', data.pace);
+      scSet('calories', data.calories);
+      scSet('date', formatShareDate(data.date));
+      scSet('username', '@' + data.username);
+
+      // The giant Poster number shrinks as the distance gets longer (e.g. 12.4, 100.25)
+      const distLen = String(data.distance_km).length;
+      document.getElementById('sc-poster-distance').style.fontSize =
+        (distLen <= 3 ? 460 : distLen === 4 ? 400 : distLen === 5 ? 330 : 270) + 'px';
 
       // Run type: coloured dot + label, then the pace zone, as on the run card
       const rt = (data.run_type || 'easy').toLowerCase();
-      document.getElementById('sc-runtype-dot').style.background = SC_RUNTYPE_COLORS[rt] || '#9BA3AF';
-      document.getElementById('sc-runtype-badge').textContent = rt.charAt(0).toUpperCase() + rt.slice(1);
-      const zoneEl = document.getElementById('sc-zone');
+      document.querySelectorAll('[data-sc-dot]').forEach(el => { el.style.background = SC_RUNTYPE_COLORS[rt] || '#9BA3AF'; });
+      scSet('runtype', rt.charAt(0).toUpperCase() + rt.slice(1));
       const zone = (typeof getPaceZone === 'function') ? getPaceZone(parseFloat(data.pace)) : null;
-      zoneEl.textContent = zone ? zone.label : '';
-      zoneEl.style.display = zone ? '' : 'none';
+      scSet('zone', zone ? zone.label : '');
+      document.querySelectorAll('[data-sc="zone"]').forEach(el => { el.style.display = zone ? '' : 'none'; });
 
-      // Weather
+      // Card format only: weather, Rumi note and splits
       const weatherEl = document.getElementById('sc-weather');
       if (data.weather_emoji && data.weather_temp !== '' && data.weather_temp != null) {
         weatherEl.textContent = data.weather_emoji + ' ' + data.weather_temp + '°C';
@@ -10156,17 +10328,30 @@
 
       renderShareSplits(data);
 
-      // Show overlay with loading state
+      // Show overlay with one placeholder slide per format
       const overlay = document.getElementById('shareCardOverlay');
       const preview = document.getElementById('shareCardPreview');
       const actions = document.getElementById('shareCardActions');
       const loading = document.getElementById('shareCardLoading');
+      const tabs = document.getElementById('shareCardTabs');
 
       preview.innerHTML = '';
+      SHARE_STYLES.forEach(() => {
+        const slide = document.createElement('div');
+        slide.className = 'share-card-slide';
+        slide.textContent = 'Generating…';
+        preview.appendChild(slide);
+      });
       actions.style.display = 'none';
+      tabs.style.display = 'none';
       loading.classList.add('active');
       overlay.classList.add('active');
       document.body.style.overflow = 'hidden';
+
+      // Start on the format the person used last time
+      const start = savedShareStyle();
+      preview.scrollLeft = start * preview.clientWidth;
+      syncShareTabs();
 
       // Without the Web Share API the button copies the stats instead
       const shareBtn = document.getElementById('shareCardShareBtn');
@@ -10175,65 +10360,67 @@
         : '<i class="fas fa-copy"></i> Copy';
       shareBtn.style.display = '';
 
-      // Render after fonts are ready
-      renderShareCard();
+      renderShareCard(start);
     }
 
-    function renderShareCard() {
+    // Renders every format to a PNG, the one on screen first.
+    async function renderShareCard(first) {
+      const run = _shareCardRun;
       const renderEl = document.getElementById('shareCardRender');
       const preview = document.getElementById('shareCardPreview');
       const actions = document.getElementById('shareCardActions');
       const loading = document.getElementById('shareCardLoading');
+      const tabs = document.getElementById('shareCardTabs');
+      const roots = Array.from(renderEl.children);
+      const order = [first].concat(roots.map((_, i) => i).filter(i => i !== first));
 
-      // Wait for all fonts to be loaded before capturing
-      const fontReady = document.fonts && document.fonts.ready
-        ? document.fonts.ready
-        : Promise.resolve();
+      try {
+        // Wait for fonts, then let layout settle before capturing
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        await new Promise(resolve => setTimeout(resolve, 150));
 
-      fontReady.then(() => {
-        // Small delay to ensure layout is painted with correct fonts
-        return new Promise(resolve => setTimeout(resolve, 150));
-      }).then(() => {
-        return html2canvas(renderEl.firstElementChild, {
-          width: 1080,
-          height: 1920,
-          scale: 1,
-          useCORS: true,
-          backgroundColor: null,
-          logging: false,
-        });
-      }).then(canvas => {
-        // Convert to blob for sharing
-        return new Promise(resolve => {
-          canvas.toBlob(blob => {
-            _shareCardBlob = blob;
+        for (const i of order) {
+          const canvas = await html2canvas(roots[i], {
+            width: 1080, height: 1920, scale: 1, useCORS: true, backgroundColor: null, logging: false,
+          });
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          if (run !== _shareCardRun) return;   // closed or reopened meanwhile
 
-            // Show preview as image (not canvas) for crisp display
-            const img = document.createElement('img');
-            img.src = URL.createObjectURL(blob);
-            img.alt = 'RunRush Run Card';
-            preview.innerHTML = '';
-            preview.appendChild(img);
+          _shareCardBlobs[i] = blob;
+          const img = document.createElement('img');
+          img.src = URL.createObjectURL(blob);
+          img.alt = 'RunRush run, ' + SHARE_STYLES[i].label + ' format';
+          const slide = preview.children[i];
+          slide.textContent = '';
+          slide.appendChild(img);
 
+          if (order[0] === i) {
             loading.classList.remove('active');
             actions.style.display = 'flex';
-            resolve();
-          }, 'image/png');
-        });
-      }).catch(err => {
+            tabs.style.display = 'flex';
+            preview.scrollLeft = currentShareIndex() * preview.clientWidth;
+          }
+        }
+      } catch (err) {
         console.error('Share card render failed:', err);
+        if (run !== _shareCardRun) return;
         loading.classList.remove('active');
-        preview.innerHTML = '<div style="color:#ff6b6b;padding:2rem;text-align:center;">Failed to generate card. Please try again.</div>';
+        preview.innerHTML = '<div class="share-card-slide" style="color:#ff6b6b;padding:2rem;text-align:center;">Failed to generate the cards. Please try again.</div>';
         actions.style.display = 'flex';
-      });
+      }
+    }
+
+    function shareCardFileName() {
+      return 'runrush_' + _shareCardData.date + '_' + SHARE_STYLES[currentShareIndex()].key + '.png';
     }
 
     function downloadShareCard() {
-      if (!_shareCardBlob || !_shareCardData) return;
-      const url = URL.createObjectURL(_shareCardBlob);
+      const blob = _shareCardBlobs[currentShareIndex()];
+      if (!blob || !_shareCardData) return;
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'runrush_' + _shareCardData.date + '.png';
+      a.download = shareCardFileName();
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -10241,8 +10428,9 @@
     }
 
     function shareShareCard() {
-      if (!_shareCardBlob || !_shareCardData) return;
-      const file = new File([_shareCardBlob], 'runrush_' + _shareCardData.date + '.png', { type: 'image/png' });
+      const blob = _shareCardBlobs[currentShareIndex()];
+      if (!blob || !_shareCardData) return;
+      const file = new File([blob], shareCardFileName(), { type: 'image/png' });
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         navigator.share({
@@ -10267,14 +10455,16 @@
       const overlay = document.getElementById('shareCardOverlay');
       overlay.classList.remove('active');
       document.body.style.overflow = '';
-      _shareCardBlob = null;
+      _shareCardBlobs = [];
+      _shareCardRun++;
     }
 
     // Close on Escape key
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && document.getElementById('shareCardOverlay').classList.contains('active')) {
-        closeShareCard();
-      }
+      if (!document.getElementById('shareCardOverlay').classList.contains('active')) return;
+      if (e.key === 'Escape') closeShareCard();
+      else if (e.key === 'ArrowRight') pickShareStyle(currentShareIndex() + 1);
+      else if (e.key === 'ArrowLeft') pickShareStyle(currentShareIndex() - 1);
     });
 
     // Heatmap Info Popover
@@ -11313,7 +11503,7 @@
 <script src="{{ url_for('static', filename='js/running_plan.js', v='plan-v5') }}"></script>
 <script src="{{ url_for('static', filename='js/voice_quick_log.js', v='voice-v3') }}"></script>
 <script src="{{ url_for('static', filename='js/monthly-report.js', v='report-v1') }}"></script>
-<script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v16') }}"></script>
+<script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v19') }}"></script>
 <script src="{{ url_for('static', filename='js/challenges.js', v='ch-v5') }}"></script>
 </body>
 
