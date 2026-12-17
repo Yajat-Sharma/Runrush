@@ -41,8 +41,8 @@ def test_trail_modal_template_structure():
     assert 'data-format="story"' in content
     assert 'data-format="post"' in content
 
-    # 2. Shape selectors (Real Route, Thumb, Heart, Square, Oval)
-    assert 'data-shape="real"' in content
+    # 2. Shape selectors (Shape sticker only; the other styles always use the real route)
+    assert 'data-shape="real"' not in content
     assert 'data-shape="thumb"' in content
     assert 'data-shape="heart"' in content
     assert 'data-shape="square"' in content
@@ -61,10 +61,9 @@ def test_trail_modal_template_structure():
     assert 'width:1080px;height:1350px;' in content
     assert 'id="exportPostSvgContainer"' in content
 
-    # 5. Export buttons
-    assert 'downloadTrailStoryPng' in content
-    assert 'downloadTrailPostPng' in content
-    assert 'executeTrailShare' in content
+    # 5. One Share and one Save, both acting on the style and size shown
+    assert content.count('data-action="shareTrailImage"') == 1
+    assert content.count('data-action="saveTrailImage"') == 1
 
     # 6. Check for CSP compliance in inline <style>
     style_matches = re.findall(r"<style([^>]*)>", content)
@@ -148,47 +147,63 @@ def test_gps_route_data_integrity_preserved(client, app):
     assert retrieved['total_distance_km'] == 7.25
 
 def test_trail_share_design_rules():
-    """Verify that user design rules are strictly respected across modal and script."""
+    """The trail share modal and exports use the app's flat design: same surfaces, text
+    colours and route colours as the run cards and the share card."""
     modal_file = WORKSPACE / "templates" / "partials" / "_trail_share_modal.html"
     js_file = WORKSPACE / "static" / "js" / "live_run_tracker.js"
     modal_content = modal_file.read_text(encoding="utf-8")
     js_content = js_file.read_text(encoding="utf-8")
+    svg_fn = js_content[js_content.index("function generateTrailSvg"):js_content.index("function updateStickerElementsVisibility")]
 
-    # 1. All numbers: White (#FFFFFF / #ffffff)
-    assert 'id="tscDist" style="font-size:1.1rem;font-weight:800;color:#ffffff;' in modal_content
-    assert 'id="tscTime" style="font-size:1.1rem;font-weight:800;color:#ffffff;' in modal_content
-    assert 'id="tscPace" style="font-size:1.1rem;font-weight:800;color:#ffffff;' in modal_content
-    assert 'id="tscCal" style="font-size:1.1rem;font-weight:800;color:#ffffff;' in modal_content
-    assert 'class="exportDist" style="font-size:62px;font-weight:900;color:#ffffff;' in modal_content
-    assert 'class="exportPace" style="font-size:62px;font-weight:900;color:#ffffff;' in modal_content
-    assert 'class="exportCal" style="font-size:62px;font-weight:900;color:#ffffff;' in modal_content
-    # Milestone split numbers in SVG must be white
-    assert 'fill="#ffffff" text-anchor="middle" font-family="\'Inter\', sans-serif">${s.km}</text>' in js_content
+    # 1. Numbers use the app's primary text colour, labels the secondary one
+    assert 'id="tscDist" style="color:#F3F4F6;"' in modal_content
+    assert 'class="exportDist" style="font-size:64px;font-weight:700;color:#F3F4F6;"' in modal_content
+    assert 'class="exportPace" style="font-size:64px;font-weight:700;color:#F3F4F6;"' in modal_content
+    assert 'class="exportCal" style="font-size:64px;font-weight:700;color:#F3F4F6;"' in modal_content
+    assert 'font-size:26px;color:#9BA3AF;margin-bottom:8px;">Avg pace</div>' in modal_content
+    # Milestone split numbers in the SVG stay white
+    assert 'fill="#ffffff" text-anchor="middle" font-family="\'Inter\', sans-serif">${s.km}</text>' in svg_fn
 
-    # 2. Labels: Muted grey (#9CA3AF / #9ca3af)
-    assert 'color:#9ca3af;margin-top:3px;text-transform:uppercase;">KM</div>' in modal_content
-    assert 'color:#9ca3af;margin-top:3px;text-transform:uppercase;">Time</div>' in modal_content
-    assert 'color:#9ca3af;margin-top:3px;text-transform:uppercase;">Pace</div>' in modal_content
-    assert 'color:#9ca3af;margin-top:3px;text-transform:uppercase;">Kcal</div>' in modal_content
+    # 2. Route: the run cards' green, with the fastest km in red; start green, finish dark
+    assert "const ROUTE_GREEN = '#22C55E'" in js_content
+    assert "const ROUTE_RED = '#EF4444'" in js_content
+    assert 'stroke="${baseStroke}" stroke-width="6"' in svg_fn
+    assert 'fill="${ROUTE_GREEN}" stroke="#ffffff" stroke-width="3"' in svg_fn
+    assert 'fill="#111827" stroke="#ffffff" stroke-width="3"' in svg_fn
 
-    # 3. Trail: RunRush signature green (#10b981)
-    assert 'stroke="#10b981" stroke-width="5.5"' in js_content
+    # 3. No neon: no glow filters, gradients, compass rings, or shouty START/FINISH labels
+    for old in ("#10b981", "feGaussianBlur", "radialGradient", "compass", ">START<", ">FINISH<"):
+        assert old not in svg_fn, old
+    for old in ("#10b981", "linear-gradient(180deg", "text-transform:uppercase", "box-shadow: 0 0 1", "\u26a1", "🗺", "🎴"):
+        assert old not in modal_content, old
 
-    # 4. Start marker: Green (#10b981)
-    assert 'fill="#10b981" stroke="#ffffff" stroke-width="2.5"' in js_content
-    assert 'fill="#10b981" text-anchor="middle" font-family="\'Inter\', sans-serif">START</text>' in js_content
-
-    # 5. Finish marker: Red (#ef4444)
-    assert 'fill="#ef4444" stroke="#ffffff" stroke-width="2.5"' in js_content
-    assert 'fill="#ef4444" text-anchor="middle" font-family="\'Inter\', sans-serif">FINISH</text>' in js_content
-
-    # 6. Background: Deep charcoal / navy (#121620, #090d14, #151a24 / #0b0f16)
-    assert 'background: #121620;' in modal_content
-    assert 'background: linear-gradient(180deg, #151a24 0%, #0b0f16 100%);' in modal_content
-    assert 'background:#090d14;' in modal_content
-
-    # 7. Borders: Subtle dark grey (rgba(255,255,255,0.08))
+    # 4. Surfaces: the app's dark body and card colours, subtle borders
+    assert 'background: #0F1218;' in modal_content
+    assert 'background:#07090C;' in modal_content
     assert 'border: 1px solid rgba(255, 255, 255, 0.08);' in modal_content
+
+
+def test_trail_share_defaults_to_the_real_route_with_red_fastest_km():
+    js = (WORKSPACE / "static" / "js" / "live_run_tracker.js").read_text(encoding="utf-8")
+    # The real route is what people share; only the shape sticker is decorative
+    assert "if (mode === 'creative') return selectedTrailShape;" in js
+    assert "(pts && pts.length >= 2) ? 'real' : 'thumb'" in js
+    # The fastest km comes from the run's real splits and is painted red
+    assert "fastestRange: getFastestRangeForRun(runId)" in js
+    assert "splitRouteByFastest(rawPoints, range.startKm, range.endKm)" in js
+    # Preview and export agree: the card is always green (never the sticker's colour choice)
+    assert "trailColor: isSticker ? stickerTrailColor : 'green'" in js
+    # Decorative shapes never claim a fastest stretch
+    assert "Decorative shape: not a real route" in js
+
+
+def test_share_trail_from_full_map_uses_the_saved_run_details():
+    """Opening Share trail from the Full Map used to pass '--:--' for time and pace."""
+    js = (WORKSPACE / "static" / "js" / "live_run_tracker.js").read_text(encoding="utf-8")
+    fn = js[js.index("window.shareTrailFromRouteModal"):js.index("// Capture canvas helper")]
+    assert "window.openRunTrailStory(currentViewRunId)" in fn
+    assert fn.index("window.openRunTrailStory(currentViewRunId)") < fn.index("timeStr: '--:--'")
+
 
 def test_live_run_modal_review_design_rules():
     """Verify that the Run Complete review drawer in _live_run_modal.html respects the design rules."""
@@ -242,9 +257,10 @@ def test_transparent_sticker_export_containers():
     # 4. JavaScript sets backgroundColor to null for transparent exports
     js_file = WORKSPACE / "static" / "js" / "live_run_tracker.js"
     js_content = js_file.read_text(encoding="utf-8")
-    assert 'backgroundColor: isTransparent ? null : \'#090d14\'' in js_content
-    assert 'captureExportBlob(\'trailStickerStoryExport\', 1080, 1920, true)' in js_content
-    assert 'captureExportBlob(\'trailStickerPostExport\', 1080, 1350, true)' in js_content
+    assert 'backgroundColor: isTransparent ? null : \'#07090C\'' in js_content
+    assert "sticker\n        ? (story ? 'trailStickerStoryExport' : 'trailStickerPostExport')" in js_content
+    # Save, Copy and Share all render the same way
+    assert js_content.count("captureExportBlob(out.containerId, 1080, out.height, out.sticker)") == 3
 
 
 def test_transparent_sticker_mode_and_customization_controls():
@@ -256,7 +272,6 @@ def test_transparent_sticker_mode_and_customization_controls():
     assert 'data-mode="card"' in content
     assert 'data-mode="transparent"' in content
     assert 'data-mode="creative"' in content
-    assert 'id="tscTransparentBadge"' in content
 
     # Color options
     assert 'data-action="toggleStickerTrailColor"' in content
@@ -271,17 +286,51 @@ def test_transparent_sticker_mode_and_customization_controls():
     for opt in ['branding', 'date', 'stats', 'calories', 'markers']:
         assert f'data-args=\'["{opt}"]\'' in content
 
-    # Sticker Download & Share buttons
-    assert 'id="stickerShareActionBtn"' in content
-    assert 'data-action="executeStickerShare"' in content
-    assert 'id="stickerDownloadStoryBtn"' in content
-    assert 'data-action="downloadStickerStoryPng"' in content
-    assert 'id="stickerDownloadPostBtn"' in content
-    assert 'data-action="downloadStickerPostPng"' in content
-
-    # Instagram Story tip banner
-    assert 'Instagram Story Tip:' in content
+    # Where to put the sticker once it's saved
+    assert 'id="trailStickerHint"' in content
     assert 'Stickers → Photo' in content
+
+
+def test_trail_share_is_a_two_step_flow():
+    """Step 1 asks what to make; step 2 shows only the options that choice has."""
+    content = (WORKSPACE / "templates" / "partials" / "_trail_share_modal.html").read_text(encoding="utf-8")
+    js = (WORKSPACE / "static" / "js" / "live_run_tracker.js").read_text(encoding="utf-8")
+
+    choose = content[content.index('id="trailStepChoose"'):content.index('id="trailStepEdit"')]
+    assert "What do you want to make?" in content
+    assert choose.count('data-action="chooseTrailStyle"') == 3
+    # No settings on the first screen
+    for setting in ("data-format=", "data-shape=", "toggleStickerOption", "saveTrailImage"):
+        assert setting not in choose, setting
+
+    # It always opens on the question, and there is a way back to it
+    opener = js[js.index("window.openTrailShareModal = function"):js.index("window.selectTrailMode = function")]
+    assert "showTrailStep('choose')" in opener
+    assert 'data-action="backToTrailStyles"' in content
+
+    # Options appear only where they apply, and the sticker extras start closed
+    assert "show('trailShapeSelectorSection', mode === 'creative', 'flex')" in js
+    assert "show('stickerCustomizeToggle', isSticker, 'inline-flex')" in js
+    assert "show('stickerPrivacyBtn', mode === 'transparent', 'inline-flex')" in js
+    assert "show('stickerCustomizationSection', false)" in js
+
+    # Every button in the modal is wired up
+    for action in set(re.findall(r'data-action="(\w+)"', content)):
+        assert f"window.RR_ACTIONS.{action} =" in js, action
+
+
+def test_transparent_stickers_can_be_copied():
+    content = (WORKSPACE / "templates" / "partials" / "_trail_share_modal.html").read_text(encoding="utf-8")
+    js = (WORKSPACE / "static" / "js" / "live_run_tracker.js").read_text(encoding="utf-8")
+
+    assert content.count('data-action="copyTrailImage"') == 1
+    # Stickers only, and only where the browser can copy images
+    assert "show('trailCopyBtn', isSticker && canCopyImages(), 'inline-flex')" in js
+    # The image promise goes straight to the clipboard: awaiting the render first
+    # would lose the tap, and Safari would refuse the copy.
+    fn = js[js.index("window.copyTrailImage = function"):js.index("window.shareTrailImage = function")]
+    assert "new ClipboardItem({ 'image/png': png })" in fn
+    assert "await captureExportBlob" not in fn
 
 
 def test_gps_privacy_filter_visual_only():

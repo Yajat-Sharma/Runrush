@@ -68,7 +68,7 @@
 
   // Trail Share & Transparent Sticker State
   let trailShareData = null;
-  let selectedTrailShape = 'thumb'; // 'thumb' | 'heart' | 'square' | 'oval'
+  let selectedTrailShape = 'thumb'; // shape sticker only: 'thumb' | 'heart' | 'square' | 'oval'
   let selectedTrailFormat = 'story'; // 'story' (9:16) | 'post' (4:5)
   let selectedTrailMode = 'card'; // 'card' | 'transparent' | 'creative'
   let stickerTrailColor = 'white'; // 'white' | 'green'
@@ -2969,7 +2969,8 @@
       cal: cal,
       points: points || [],
       username: username,
-      date: dateStr
+      date: dateStr,
+      fastestRange: getFastestRangeForRun(runId)
     });
   };
 
@@ -3032,16 +3033,22 @@
     return points.slice(trimCount, points.length - trimCount);
   }
 
+  // Same colours as the run cards: green route, red fastest km.
+  const ROUTE_GREEN = '#22C55E';
+  const ROUTE_RED = '#EF4444';
+
   function generateTrailSvg(points, shapeName, w, h, options) {
     w = w || 400;
     h = h || 400;
-    shapeName = shapeName || selectedTrailShape || 'thumb';
+    shapeName = shapeName || selectedTrailShape || 'real';
     options = options || {};
 
     const isTransparent = Boolean(options.transparent);
     const trailColor = options.trailColor || (isTransparent ? stickerTrailColor : 'green');
     const showMarkers = options.showMarkers !== undefined ? options.showMarkers : (isTransparent ? stickerShowMarkers : true);
     const privacyFilter = Boolean(options.privacyFilter);
+    const isWhite = trailColor === 'white';
+    const baseStroke = isWhite ? '#ffffff' : ROUTE_GREEN;
 
     const isCreativeShape = shapeName !== 'real' && TRAIL_SHAPES[shapeName];
 
@@ -3049,14 +3056,14 @@
     let startPt = [80, 80];
     let endPt = [320, 320];
     let splitSvg = '';
+    let fastSvg = '';
 
     if (isCreativeShape) {
-      // Use clean continuous shape geometry
+      // Decorative shape: not a real route, so no splits and no fastest stretch
       const shapeConfig = TRAIL_SHAPES[shapeName];
       pathD = shapeConfig.d;
       startPt = shapeConfig.start;
       endPt = shapeConfig.finish;
-      splitSvg = '';
     } else {
       // Real recorded GPS route
       let rawPoints = points || [];
@@ -3093,112 +3100,55 @@
           const y = 200 - (lat - centerLat) * scale;
           return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
         }
+        const toPath = pts => pts.map((p, i) => {
+          const c = toScreen(p.lat, p.lng);
+          return (i === 0 ? 'M ' : 'L ') + c[0] + ' ' + c[1];
+        }).join(' ');
 
         const screenCoords = rawPoints.map(p => toScreen(p.lat, p.lng));
         pathD = screenCoords.map((c, i) => (i === 0 ? `M ${c[0]} ${c[1]}` : `L ${c[0]} ${c[1]}`)).join(' ');
         startPt = screenCoords[0];
         endPt = screenCoords[screenCoords.length - 1];
 
+        // Fastest km in red. Not with the privacy trim (it shifts the km offsets) or a white trail.
+        const range = options.fastestRange;
+        if (range && !privacyFilter && !isWhite) {
+          fastSvg = splitRouteByFastest(rawPoints, range.startKm, range.endKm)
+            .filter(r => r.type === 'fast' && r.pts.length > 1)
+            .map(r => `<path d="${toPath(r.pts)}" fill="none" stroke="${ROUTE_RED}" stroke-width="${isTransparent ? 6 : 6.5}" stroke-linecap="round" stroke-linejoin="round"/>`)
+            .join('');
+        }
+
         if (showMarkers) {
           const splits = getKmSplitPoints(rawPoints);
           splitSvg = splits.map(s => {
             const [sx, sy] = toScreen(s.lat, s.lng);
             return `<g transform="translate(${sx},${sy})">
-              <circle r="10" fill="#111827" stroke="${trailColor === 'white' ? '#ffffff' : '#10b981'}" stroke-width="2"/>
-              <text y="3.5" font-size="9" font-weight="800" fill="#ffffff" text-anchor="middle" font-family="'Inter', sans-serif">${s.km}</text>
+              <circle r="10" fill="#0F1218" stroke="${isWhite ? '#ffffff' : ROUTE_GREEN}" stroke-width="2"/>
+              <text y="3.5" font-size="9" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="'Inter', sans-serif">${s.km}</text>
             </g>`;
           }).join('');
         }
       }
     }
 
-    const coreStroke = trailColor === 'white' ? '#ffffff' : '#10b981';
-    const casingStroke = trailColor === 'white' ? 'rgba(255, 255, 255, 0.45)' : 'rgba(16, 185, 129, 0.45)';
-
+    // Start = green dot, finish = dark dot: same pair as the run card's route preview
     let markersSvg = '';
     if (showMarkers) {
       markersSvg = `
-        <!-- Start Marker (Green) -->
-        <g transform="translate(${startPt[0]},${startPt[1]})" style="filter:drop-shadow(0 2px 8px rgba(0,0,0,0.85));">
-          <circle r="13" fill="rgba(16,185,129,0.3)"/>
-          <circle r="7.5" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
-          <text y="-14" font-size="9" font-weight="800" fill="#10b981" text-anchor="middle" font-family="'Inter', sans-serif">START</text>
-        </g>
-
-        <!-- Finish Marker (Red) -->
-        <g transform="translate(${endPt[0]},${endPt[1]})" style="filter:drop-shadow(0 2px 8px rgba(0,0,0,0.85));">
-          <circle r="13" fill="rgba(239,68,68,0.3)"/>
-          <circle r="7.5" fill="#ef4444" stroke="#ffffff" stroke-width="2.5"/>
-          <text y="-14" font-size="9" font-weight="800" fill="#ef4444" text-anchor="middle" font-family="'Inter', sans-serif">FINISH</text>
-        </g>
-      `;
+        <circle cx="${startPt[0]}" cy="${startPt[1]}" r="8" fill="${ROUTE_GREEN}" stroke="#ffffff" stroke-width="3"/>
+        <circle cx="${endPt[0]}" cy="${endPt[1]}" r="8" fill="#111827" stroke="#ffffff" stroke-width="3"/>`;
     }
 
-    if (isTransparent) {
-      // 100% PURE TRANSPARENT ALPHA CHANNEL SVG — Zero background rects, zero opaque fills
-      return `<svg width="100%" height="100%" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" style="background:transparent!important;">
-        <defs>
-          <filter id="stkGlow_${w}_${shapeName}_${trailColor}" x="-25%" y="-25%" width="150%" height="150%">
-            <feGaussianBlur stdDeviation="6" result="blur"/>
-            <feComposite in="SourceGraphic" in2="blur" operator="over"/>
-          </filter>
-        </defs>
-
-        <!-- Glowing casing polyline -->
-        <path d="${pathD}" fill="none" stroke="${casingStroke}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" filter="url(#stkGlow_${w}_${shapeName}_${trailColor})"/>
-        <!-- Core trail polyline with drop shadow for photo legibility -->
-        <path d="${pathD}" fill="none" stroke="${coreStroke}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 4px 12px rgba(0,0,0,0.85));"/>
-
+    // Stickers sit on someone's photo, so the line keeps a soft shadow; the card sits on a flat surface.
+    const shadow = isTransparent ? ' style="filter:drop-shadow(0 3px 8px rgba(0,0,0,0.7));"' : '';
+    const svgStyle = isTransparent ? ' style="background:transparent!important;"' : '';
+    return `<svg width="100%" height="100%" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"${svgStyle}>
+      <g${shadow}>
+        <path d="${pathD}" fill="none" stroke="${baseStroke}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        ${fastSvg}
         ${splitSvg}
         ${markersSvg}
-      </svg>`;
-    }
-
-    // Standard Story Card SVG with dark athletic terrain canvas
-    return `<svg width="100%" height="100%" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="tBgGrad_${w}_${shapeName}" cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stop-color="#141c27"/>
-          <stop offset="60%" stop-color="#0a1017"/>
-          <stop offset="100%" stop-color="#06090e"/>
-        </radialGradient>
-        <pattern id="tGrid_${w}_${shapeName}" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="1"/>
-        </pattern>
-        <filter id="tGlow_${w}_${shapeName}" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="6" result="blur"/>
-          <feComposite in="SourceGraphic" in2="blur" operator="over"/>
-        </filter>
-      </defs>
-
-      <!-- Dark athletic terrain canvas -->
-      <rect width="400" height="400" rx="20" fill="url(#tBgGrad_${w}_${shapeName})"/>
-      <rect width="400" height="400" rx="20" fill="url(#tGrid_${w}_${shapeName})"/>
-
-      <!-- Subtle background compass accents -->
-      <circle cx="200" cy="200" r="145" fill="none" stroke="rgba(16,185,129,0.06)" stroke-width="1.5" stroke-dasharray="4 6"/>
-      <circle cx="200" cy="200" r="80" fill="none" stroke="rgba(16,185,129,0.06)" stroke-width="1.5" stroke-dasharray="4 6"/>
-
-      <!-- Glowing casing polyline -->
-      <path d="${pathD}" fill="none" stroke="rgba(16, 185, 129, 0.45)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" filter="url(#tGlow_${w}_${shapeName})"/>
-      <!-- Core neon polyline -->
-      <path d="${pathD}" fill="none" stroke="#10b981" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-
-      <!-- Kilometer Splits (for real route) -->
-      ${splitSvg}
-
-      <!-- Start Marker -->
-      <g transform="translate(${startPt[0]},${startPt[1]})">
-        <circle r="13" fill="rgba(16,185,129,0.3)"/>
-        <circle r="7.5" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
-        <text y="-14" font-size="9" font-weight="800" fill="#10b981" text-anchor="middle" font-family="'Inter', sans-serif">START</text>
-      </g>
-
-      <!-- Finish Marker -->
-      <g transform="translate(${endPt[0]},${endPt[1]})">
-        <circle r="13" fill="rgba(239,68,68,0.3)"/>
-        <circle r="7.5" fill="#ef4444" stroke="#ffffff" stroke-width="2.5"/>
-        <text y="-14" font-size="9" font-weight="800" fill="#ef4444" text-anchor="middle" font-family="'Inter', sans-serif">FINISH</text>
       </g>
     </svg>`;
   }
@@ -3207,9 +3157,6 @@
     const isSticker = selectedTrailMode !== 'card';
 
     // Preview elements
-    const transparentBadge = $('tscTransparentBadge');
-    if (transparentBadge) transparentBadge.style.display = isSticker ? 'inline-block' : 'none';
-
     const brandingEl = $('tscBranding');
     if (brandingEl) brandingEl.style.display = (isSticker && !stickerShowBranding) ? 'none' : 'flex';
 
@@ -3237,24 +3184,36 @@
     });
   }
 
+  // Card and route sticker always show the real route; only the shape sticker is decorative.
+  // With no recorded route there is nothing real to draw, so fall back to a shape.
+  function trailShapeFor(mode, pts) {
+    if (mode === 'creative') return selectedTrailShape;
+    return (pts && pts.length >= 2) ? 'real' : 'thumb';
+  }
+
   function updateAllTrailVisualizations() {
     const pts = (trailShareData && trailShareData.points) ? trailShareData.points : (typeof routePoints !== 'undefined' && routePoints ? routePoints : []);
     const isSticker = selectedTrailMode !== 'card';
 
-    // 1. Preview SVG
+    const range = (trailShareData && trailShareData.fastestRange) || null;
+
+    // 1. Preview SVG (the card is always green with the fastest km red, like its export)
     const previewOptions = {
       transparent: isSticker,
-      trailColor: stickerTrailColor,
-      showMarkers: stickerShowMarkers,
-      privacyFilter: (selectedTrailMode === 'transparent' && stickerPrivacyFilter)
+      trailColor: isSticker ? stickerTrailColor : 'green',
+      showMarkers: isSticker ? stickerShowMarkers : true,
+      privacyFilter: (selectedTrailMode === 'transparent' && stickerPrivacyFilter),
+      fastestRange: range
     };
-    const activeShape = (selectedTrailMode === 'transparent') ? 'real' : selectedTrailShape;
-    const previewSvg = generateTrailSvg(pts, activeShape, 400, 400, previewOptions);
+    const cardShape = trailShapeFor('card', pts);
+    const stickerShape = trailShapeFor(selectedTrailMode === 'creative' ? 'creative' : 'transparent', pts);
+    const previewSvg = generateTrailSvg(pts, isSticker ? stickerShape : cardShape, 400, 400, previewOptions);
     if ($('trailSvgContainer')) $('trailSvgContainer').innerHTML = previewSvg;
 
     // 2. Card High-Res Exports
-    const storyCardSvg = generateTrailSvg(pts, selectedTrailShape, 860, 860, { transparent: false, trailColor: 'green', showMarkers: true });
-    const postCardSvg = generateTrailSvg(pts, selectedTrailShape, 720, 720, { transparent: false, trailColor: 'green', showMarkers: true });
+    const cardOpts = { transparent: false, trailColor: 'green', showMarkers: true, fastestRange: range };
+    const storyCardSvg = generateTrailSvg(pts, cardShape, 820, 820, cardOpts);
+    const postCardSvg = generateTrailSvg(pts, cardShape, 600, 600, cardOpts);
     if ($('exportStorySvgContainer')) $('exportStorySvgContainer').innerHTML = storyCardSvg;
     if ($('exportPostSvgContainer')) $('exportPostSvgContainer').innerHTML = postCardSvg;
 
@@ -3263,9 +3222,9 @@
       transparent: true,
       trailColor: stickerTrailColor,
       showMarkers: stickerShowMarkers,
-      privacyFilter: (selectedTrailMode === 'transparent' && stickerPrivacyFilter)
+      privacyFilter: (selectedTrailMode === 'transparent' && stickerPrivacyFilter),
+      fastestRange: range
     };
-    const stickerShape = (selectedTrailMode === 'transparent') ? 'real' : selectedTrailShape;
     const stickerStorySvg = generateTrailSvg(pts, stickerShape, 920, 920, stickerOptions);
     const stickerPostSvg = generateTrailSvg(pts, stickerShape, 760, 760, stickerOptions);
     if ($('stkStorySvgContainer')) $('stkStorySvgContainer').innerHTML = stickerStorySvg;
@@ -3281,9 +3240,59 @@
       }
     }
 
-    // 5. Update visibility of branding, date, stats, cal based on toggles
+    // 5. Legend ("Route / Fastest km") only when the card really draws a red stretch
+    const showLegend = Boolean(range) && cardShape === 'real';
+    const previewLegend = $('tscLegend');
+    if (previewLegend) previewLegend.style.display = (showLegend && !isSticker) ? 'flex' : 'none';
+    document.querySelectorAll('.exportLegend').forEach(el => { el.style.display = showLegend ? 'flex' : 'none'; });
+
+    // 6. Update visibility of branding, date, stats, cal based on toggles
     updateStickerElementsVisibility();
   }
+
+  function renderTrailChoiceThumbs() {
+    const pts = (trailShareData && trailShareData.points) || [];
+    const range = (trailShareData && trailShareData.fastestRange) || null;
+    const route = trailShapeFor('transparent', pts);
+    const thumb = (id, shape, opts) => {
+      const el = $(id);
+      if (el) el.innerHTML = generateTrailSvg(pts, shape, 120, 120, Object.assign({ showMarkers: false }, opts));
+    };
+    thumb('trailThumbCard', trailShapeFor('card', pts), { transparent: false, trailColor: 'green', fastestRange: range });
+    thumb('trailThumbRoute', route, { transparent: true, trailColor: 'white' });
+    thumb('trailThumbShape', 'heart', { transparent: true, trailColor: 'white' });
+  }
+
+  const TRAIL_STYLE_TEXT = {
+    card: ['Story card', 'Pick a size, then share or save it.'],
+    transparent: ['Route sticker', 'See-through, for your own photo.'],
+    creative: ['Shape sticker', 'See-through, for your own photo.']
+  };
+
+  // Step 1 = choose what to make, step 2 = the picture and its few options
+  function showTrailStep(step) {
+    const editing = step === 'edit';
+    const text = editing ? TRAIL_STYLE_TEXT[selectedTrailMode] : ['Share trail', 'What do you want to make?'];
+    if ($('trailStepChoose')) $('trailStepChoose').style.display = editing ? 'none' : 'flex';
+    if ($('trailStepEdit')) $('trailStepEdit').style.display = editing ? 'block' : 'none';
+    if ($('trailBackBtn')) $('trailBackBtn').style.display = editing ? '' : 'none';
+    if ($('trailShareTitle')) $('trailShareTitle').textContent = text[0];
+    if ($('trailShareSub')) $('trailShareSub').textContent = text[1];
+  }
+
+  window.chooseTrailStyle = function (mode) {
+    window.selectTrailMode(mode);
+    showTrailStep('edit');
+  };
+  window.backToTrailStyles = function () { showTrailStep('choose'); };
+  window.toggleTrailCustomise = function () {
+    const btn = $('stickerCustomizeToggle');
+    const panel = $('stickerCustomizationSection');
+    if (!btn || !panel) return;
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    panel.style.display = open ? 'block' : 'none';
+  };
 
   window.openTrailShareModal = function (data) {
     data = data || {};
@@ -3333,6 +3342,8 @@
     selectTrailMode(selectedTrailMode);
     applyTrailFormat(selectedTrailFormat);
     applyTrailShape(selectedTrailShape);
+    renderTrailChoiceThumbs();
+    showTrailStep('choose');
 
     // Show modal
     const overlay = $('trailShareOverlay');
@@ -3351,52 +3362,19 @@
     if (!mode) return;
     selectedTrailMode = mode;
 
-    // Update Mode button active classes
-    const buttons = document.querySelectorAll('#trailModeSelector .btn-mode-pill');
-    buttons.forEach(btn => {
-      if (btn.getAttribute('data-mode') === mode) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
-    });
+    // Show only the options this style has
+    const isSticker = mode !== 'card';
+    const show = (id, on, as) => { const el = $(id); if (el) el.style.display = on ? as : 'none'; };
+    show('trailShapeSelectorSection', mode === 'creative', 'flex');
+    show('stickerCustomizeToggle', isSticker, 'inline-flex');
+    show('stickerPrivacyBtn', mode === 'transparent', 'inline-flex');   // only a real route has a home to hide
+    show('trailStickerHint', isSticker, 'block');
+    show('trailCopyBtn', isSticker && canCopyImages(), 'inline-flex');
 
-    // Control visibility of panels
-    const shapeSelectorSection = $('trailShapeSelectorSection');
-    const stickerCustomizationSection = $('stickerCustomizationSection');
-    const cardActions = $('trailCardActions');
-    const stickerActions = $('trailStickerActions');
-
-    if (mode === 'card') {
-      if (shapeSelectorSection) shapeSelectorSection.style.display = 'block';
-      document.querySelectorAll('#trailShapeSelector .btn-shape-pill').forEach(btn => btn.style.display = 'inline-flex');
-      if (stickerCustomizationSection) stickerCustomizationSection.style.display = 'none';
-      if (cardActions) cardActions.style.display = 'flex';
-      if (stickerActions) stickerActions.style.display = 'none';
-    } else if (mode === 'transparent') {
-      // Real route transparent sticker
-      if (shapeSelectorSection) shapeSelectorSection.style.display = 'none';
-      if (stickerCustomizationSection) stickerCustomizationSection.style.display = 'block';
-      const privBtn = $('stickerPrivacyBtn');
-      if (privBtn) privBtn.style.display = 'inline-flex';
-      if (cardActions) cardActions.style.display = 'none';
-      if (stickerActions) stickerActions.style.display = 'flex';
-    } else if (mode === 'creative') {
-      // Creative shapes transparent sticker
-      if (shapeSelectorSection) shapeSelectorSection.style.display = 'block';
-      document.querySelectorAll('#trailShapeSelector .btn-shape-pill').forEach(btn => {
-        btn.style.display = (btn.getAttribute('data-shape') === 'real') ? 'none' : 'inline-flex';
-      });
-      if (selectedTrailShape === 'real') {
-        selectedTrailShape = 'thumb';
-        applyTrailShape('thumb');
-      }
-      if (stickerCustomizationSection) stickerCustomizationSection.style.display = 'block';
-      const privBtn = $('stickerPrivacyBtn');
-      if (privBtn) privBtn.style.display = 'none';
-      if (cardActions) cardActions.style.display = 'none';
-      if (stickerActions) stickerActions.style.display = 'flex';
-    }
+    // Customise starts closed
+    const toggle = $('stickerCustomizeToggle');
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    show('stickerCustomizationSection', false);
 
     updateAllTrailVisualizations();
   };
@@ -3556,7 +3534,8 @@
       timeStr: timeStr,
       paceStr: paceStr,
       cal: cal,
-      date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+      date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+      fastestRange: fastestRangeFromSplits(runSplits.map(s => ({ distKm: s.distanceKm, isFastest: s.isFastest })))
     });
   };
 
@@ -3564,6 +3543,11 @@
   window.shareTrailFromRouteModal = function () {
     if (!currentViewRoutePoints || currentViewRoutePoints.length === 0) {
       alert('Route data still loading or unavailable.');
+      return;
+    }
+    // Saved run: reuse the run card's real time, pace, date and fastest km
+    if (currentViewRunId && document.getElementById(`splitsList-${currentViewRunId}`)) {
+      window.openRunTrailStory(currentViewRunId);
       return;
     }
     const distText = $('rvDistance')?.textContent?.replace(' km', '') || '0';
@@ -3590,225 +3574,111 @@
       height: height,
       scale: 1,
       useCORS: true,
-      backgroundColor: isTransparent ? null : '#090d14',
+      backgroundColor: isTransparent ? null : '#07090C',
       logging: false
     });
 
     return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   }
 
-  // Execute Web Share API or download fallback
-  window.executeTrailShare = async function () {
-    const btn = $('trailShareActionBtn');
+  // The image on screen: style (card or sticker) x size (story or post)
+  function currentTrailExport() {
+    const sticker = selectedTrailMode !== 'card';
+    const story = selectedTrailFormat === 'story';
+    const shape = trailShapeFor(selectedTrailMode, trailShareData && trailShareData.points);
+    return {
+      sticker: sticker,
+      containerId: sticker
+        ? (story ? 'trailStickerStoryExport' : 'trailStickerPostExport')
+        : (story ? 'trailShareStoryExport' : 'trailSharePostExport'),
+      height: story ? 1920 : 1350,
+      filename: `runrush_${sticker ? 'sticker' : 'trail'}_${shape}_${selectedTrailFormat}.png`
+    };
+  }
+
+  function saveTrailBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 200);
+  }
+
+  async function withBusyButton(id, work) {
+    const btn = $(id);
+    const idle = btn ? btn.innerHTML : '';
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sharing…';
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-label="Working"></span>';
     }
-
     try {
-      const isStory = selectedTrailFormat === 'story';
-      const containerId = isStory ? 'trailShareStoryExport' : 'trailSharePostExport';
-      const w = 1080;
-      const h = isStory ? 1920 : 1350;
-
-      const blob = await captureExportBlob(containerId, w, h, false);
-      const filename = `runrush_trail_${selectedTrailShape}_${selectedTrailFormat}.png`;
-      const file = new File([blob], filename, { type: 'image/png' });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          title: 'My RunRush Trail',
-          text: `Crushed a ${trailShareData.distKm} km run on RunRush! ⚡🏃`,
-          files: [file]
-        });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 200);
-        showToast('Story card downloaded! Ready to share.');
-      }
-    } catch (err) {
-      console.warn('[LiveRun] Share canceled or failed:', err);
+      await work();
     } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-share-nodes me-2"></i>Share Story';
-      }
+      if (btn) { btn.disabled = false; btn.innerHTML = idle; }
     }
+  }
+
+  window.saveTrailImage = function () {
+    return withBusyButton('trailSaveBtn', async () => {
+      const out = currentTrailExport();
+      try {
+        const blob = await captureExportBlob(out.containerId, 1080, out.height, out.sticker);
+        saveTrailBlob(blob, out.filename);
+        showToast(out.sticker ? 'Sticker saved' : 'Image saved');
+      } catch (err) {
+        console.error('[LiveRun] Trail image failed:', err);
+        showToast('Could not create the image. Please try again.');
+      }
+    });
   };
 
-  // Download Story (9:16) PNG
-  window.downloadTrailStoryPng = async function () {
-    const btn = $('trailDownloadStoryBtn');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Rendering…';
-    }
+  function canCopyImages() {
+    return Boolean(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+  }
 
-    try {
-      const blob = await captureExportBlob('trailShareStoryExport', 1080, 1920, false);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `runrush_trail_story_${selectedTrailShape}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 200);
-      showToast('Story card (1080×1920) downloaded!');
-    } catch (err) {
-      console.error('[LiveRun] Download failed:', err);
-      alert('Could not generate story image. Please try again.');
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-download me-1"></i>Story (9:16)';
+  // Copies the PNG itself, see-through background included.
+  window.copyTrailImage = function () {
+    return withBusyButton('trailCopyBtn', async () => {
+      const out = currentTrailExport();
+      try {
+        // Safari only allows this straight from the tap, so hand the clipboard a
+        // promise for the image instead of waiting for it to render first.
+        const png = captureExportBlob(out.containerId, 1080, out.height, out.sticker);
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+        showToast('Sticker copied. Now paste it.');
+      } catch (err) {
+        console.warn('[LiveRun] Sticker copy failed:', err);
+        showToast('Could not copy the sticker. Try Save instead.');
       }
-    }
+    });
   };
 
-  // Download Post (4:5) PNG
-  window.downloadTrailPostPng = async function () {
-    const btn = $('trailDownloadPostBtn');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Rendering…';
-    }
-
-    try {
-      const blob = await captureExportBlob('trailSharePostExport', 1080, 1350, false);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `runrush_trail_post_${selectedTrailShape}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 200);
-      showToast('Feed post (1080×1350) downloaded!');
-    } catch (err) {
-      console.error('[LiveRun] Download failed:', err);
-      alert('Could not generate post image. Please try again.');
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-download me-1"></i>Post (4:5)';
+  window.shareTrailImage = function () {
+    return withBusyButton('trailShareActionBtn', async () => {
+      const out = currentTrailExport();
+      try {
+        const blob = await captureExportBlob(out.containerId, 1080, out.height, out.sticker);
+        const file = new File([blob], out.filename, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: 'My RunRush run',
+            text: `${trailShareData.distKm} km on RunRush`,
+            files: [file]
+          });
+        } else {
+          // This browser can't share files, so save it instead
+          saveTrailBlob(blob, out.filename);
+          showToast('Image saved. Share it from your gallery.');
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;   // the person closed the share sheet
+        console.warn('[LiveRun] Trail share failed:', err);
+        showToast('Could not share the image. Try Save instead.');
       }
-    }
-  };
-
-  // ─── Transparent Sticker Exports ─────────────────────────────────────────
-
-  // Download Transparent Sticker Story (9:16) PNG
-  window.downloadStickerStoryPng = async function () {
-    const btn = $('stickerDownloadStoryBtn');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Rendering…';
-    }
-
-    try {
-      const blob = await captureExportBlob('trailStickerStoryExport', 1080, 1920, true);
-      const filename = `runrush_sticker_story_${selectedTrailShape || 'trail'}.png`;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 200);
-      showToast('Transparent sticker (1080×1920) downloaded!');
-    } catch (err) {
-      console.error('[LiveRun] Sticker download failed:', err);
-      alert('Could not generate transparent sticker. Please try again.');
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-download me-1"></i>Story (9:16) Sticker';
-      }
-    }
-  };
-
-  // Download Transparent Sticker Post (4:5) PNG
-  window.downloadStickerPostPng = async function () {
-    const btn = $('stickerDownloadPostBtn');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Rendering…';
-    }
-
-    try {
-      const blob = await captureExportBlob('trailStickerPostExport', 1080, 1350, true);
-      const filename = `runrush_sticker_post_${selectedTrailShape || 'trail'}.png`;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 200);
-      showToast('Transparent sticker (1080×1350) downloaded!');
-    } catch (err) {
-      console.error('[LiveRun] Sticker download failed:', err);
-      alert('Could not generate transparent sticker. Please try again.');
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-download me-1"></i>Post (4:5) Sticker';
-      }
-    }
-  };
-
-  // Execute Web Share API or download fallback for Transparent Sticker
-  window.executeStickerShare = async function () {
-    const btn = $('stickerShareActionBtn');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sharing…';
-    }
-
-    try {
-      const isStory = selectedTrailFormat === 'story';
-      const containerId = isStory ? 'trailStickerStoryExport' : 'trailStickerPostExport';
-      const w = 1080;
-      const h = isStory ? 1920 : 1350;
-
-      const blob = await captureExportBlob(containerId, w, h, true);
-      const filename = `runrush_sticker_${selectedTrailShape}_${selectedTrailFormat}.png`;
-      const file = new File([blob], filename, { type: 'image/png' });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          title: 'My RunRush Trail Sticker',
-          text: `Check out my run on RunRush! ⚡🏃`,
-          files: [file]
-        });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 200);
-        showToast('Transparent sticker downloaded! Add it as a photo sticker in Instagram Stories.');
-      }
-    } catch (err) {
-      console.warn('[LiveRun] Sticker share canceled or failed:', err);
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-share-nodes me-2"></i>Share Transparent Sticker';
-      }
-    }
+    });
   };
 
   // ─── Expose Global Actions ───────────────────────────────────────────────
@@ -3882,12 +3752,12 @@
   };
   window.RR_ACTIONS.closeTrailShareModal = function() { if (window.closeTrailShareModal) window.closeTrailShareModal(); };
   window.RR_ACTIONS.closeTrailShareBackdrop = function(e) { if (window.closeTrailShareBackdrop) window.closeTrailShareBackdrop(e); };
-  window.RR_ACTIONS.executeTrailShare = function() { if (window.executeTrailShare) window.executeTrailShare(); };
-  window.RR_ACTIONS.downloadTrailStoryPng = function() { if (window.downloadTrailStoryPng) window.downloadTrailStoryPng(); };
-  window.RR_ACTIONS.downloadTrailPostPng = function() { if (window.downloadTrailPostPng) window.downloadTrailPostPng(); };
-  window.RR_ACTIONS.downloadStickerStoryPng = function() { if (window.downloadStickerStoryPng) window.downloadStickerStoryPng(); };
-  window.RR_ACTIONS.downloadStickerPostPng = function() { if (window.downloadStickerPostPng) window.downloadStickerPostPng(); };
-  window.RR_ACTIONS.executeStickerShare = function() { if (window.executeStickerShare) window.executeStickerShare(); };
+  window.RR_ACTIONS.chooseTrailStyle = function(mode) { if (window.chooseTrailStyle) window.chooseTrailStyle(mode); };
+  window.RR_ACTIONS.backToTrailStyles = function() { if (window.backToTrailStyles) window.backToTrailStyles(); };
+  window.RR_ACTIONS.toggleTrailCustomise = function() { if (window.toggleTrailCustomise) window.toggleTrailCustomise(); };
+  window.RR_ACTIONS.shareTrailImage = function() { if (window.shareTrailImage) window.shareTrailImage(); };
+  window.RR_ACTIONS.copyTrailImage = function() { if (window.copyTrailImage) window.copyTrailImage(); };
+  window.RR_ACTIONS.saveTrailImage = function() { if (window.saveTrailImage) window.saveTrailImage(); };
   window.RR_ACTIONS.toggleVoiceCoach = function() { if (window.toggleVoiceCoach) window.toggleVoiceCoach(); };
   window.RR_ACTIONS.toggleBleHeartRate = function() { if (window.toggleBleHeartRate) window.toggleBleHeartRate(); };
   window.RR_ACTIONS.openRunTrailStory = function(runId) { if (window.openRunTrailStory) window.openRunTrailStory(runId); };

@@ -1,11 +1,14 @@
-<!-- Trail Share Card & Strava-Inspired Transparent Sticker Modal -->
+<!-- Share trail: story card, feed post and transparent photo sticker.
+     Styled like the rest of the app (flat dark surfaces, the run-card stats row,
+     green route with the fastest km in red). The off-screen containers at the bottom
+     are what html2canvas turns into the PNGs. -->
 <style nonce="{{ csp_nonce() }}">
   .trail-share-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(8, 10, 14, 0.88);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: rgba(4, 5, 7, 0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     z-index: 2200;
     display: none;
     align-items: center;
@@ -19,153 +22,122 @@
 
   .trail-share-container {
     width: 100%;
-    max-width: 480px;
-    background: #121620;
+    max-width: 460px;
+    margin: auto;
+    background: #0F1218;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 28px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
+    border-radius: 20px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    animation: trailModalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  @keyframes trailModalPop {
-    from { transform: scale(0.94); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
+    font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
   }
 
   .trail-share-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 20px 10px;
+    padding: 14px 18px 12px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
+  .trail-share-header h5 { margin: 0; font-size: 1rem; font-weight: 600; color: #F3F4F6; }
+  .trail-share-header span { font-size: 0.78rem; color: #9BA3AF; }
+  .trail-share-close {
+    background: none; border: 0; border-radius: 8px; padding: 6px 8px;
+    color: #9BA3AF; cursor: pointer; line-height: 1;
+  }
+  .trail-share-close:hover { color: #F3F4F6; background: rgba(255, 255, 255, 0.06); }
 
-  /* Mode Selector Pills */
-  .btn-mode-pill {
-    padding: 5px 11px;
-    border-radius: 16px;
-    font-size: 0.73rem;
-    font-weight: 700;
-    color: #9ca3af;
-    background: #19202c;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    cursor: pointer;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-  }
-  .btn-mode-pill:hover {
-    color: #ffffff;
-    background: #222c3d;
-  }
-  .btn-mode-pill.active {
-    background: #10b981;
-    color: #ffffff;
-    border-color: #10b981;
-    box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
-  }
+  .ts-controls { padding: 14px 16px 4px; }
+  .ts-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .ts-label { font-size: 0.78rem; color: #9BA3AF; white-space: nowrap; }
 
-  /* Format Selector Pills */
-  .btn-format-pill {
-    padding: 4px 12px;
-    border-radius: 16px;
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: #9ca3af;
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    cursor: pointer;
-    transition: all 0.2s ease;
+  /* Segmented controls: same look as the share-card format tabs */
+  .ts-seg {
+    display: flex; flex-wrap: wrap; gap: 4px; padding: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px;
   }
-  .btn-format-pill.active {
-    background: rgba(255, 255, 255, 0.15);
-    color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.3);
+  .btn-format-pill, .btn-shape-pill {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: none; border: 0; border-radius: 9px; padding: 0.38rem 0.75rem;
+    font: 600 0.8rem 'Inter', sans-serif; color: rgba(255, 255, 255, 0.6);
+    cursor: pointer; white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  #trailShapeSelector .btn-shape-pill { padding-left: 0.6rem; padding-right: 0.6rem; }
+  .btn-format-pill:hover, .btn-shape-pill:hover { color: #fff; }
+  .btn-format-pill.active, .btn-shape-pill.active {
+    background: rgba(255, 255, 255, 0.14); color: #fff;
+  }
+  .btn-format-pill:focus-visible, .btn-shape-pill:focus-visible,
+  .btn-stk-pill:focus-visible, .ts-btn:focus-visible, .trail-share-close:focus-visible {
+    outline: 2px solid var(--accent, #00D2FF); outline-offset: 2px;
   }
 
-  /* Shape Selector Pills */
-  .btn-shape-pill {
-    padding: 5px 10px;
-    border-radius: 18px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    font-family: 'Inter', sans-serif;
-    color: #9ca3af;
-    background: #1c222d;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+  /* Sticker options */
+  .ts-panel {
+    border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 10px;
   }
-  .btn-shape-pill:hover {
-    color: #fff;
-    background: #252e3d;
-    border-color: rgba(255, 255, 255, 0.2);
-  }
-  .btn-shape-pill.active {
-    background: #10b981;
-    color: #ffffff;
-    border-color: #10b981;
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
-  }
-
-  /* Sticker Customization Toggles */
   .btn-stk-pill {
-    padding: 3px 9px;
-    border-radius: 14px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: #9ca3af;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    cursor: pointer;
-    transition: all 0.15s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: none; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px;
+    padding: 4px 10px; font: 600 0.76rem 'Inter', sans-serif; color: rgba(255, 255, 255, 0.6);
+    cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease;
   }
-  .btn-stk-pill:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.1);
-  }
-  .btn-stk-pill.active {
-    background: rgba(255, 255, 255, 0.2);
-    color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.35);
-  }
-  .btn-stk-privacy.active {
-    background: rgba(59, 130, 246, 0.25);
-    color: #60a5fa;
-    border-color: #3b82f6;
-  }
+  .btn-stk-pill:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+  .btn-stk-pill.active { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+  .ts-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 
-  /* Preview Card Container */
+  /* Preview: the same flat card as the Runs page, on the app's dark background */
   .trail-card-preview-box {
-    background: linear-gradient(180deg, #151a24 0%, #0b0f16 100%);
+    background: #07090C;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 24px;
-    padding: 16px 14px;
-    margin: 0 16px 12px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 32px rgba(0, 0, 0, 0.5);
+    border-radius: 16px;
+    padding: 14px;
+    margin: 0 auto 14px;
+    max-width: calc(100% - 32px);
     display: flex;
     flex-direction: column;
-    transition: all 0.25s ease;
+    gap: 12px;
     position: relative;
   }
+  .trail-card-preview-box.format-story { aspect-ratio: 9 / 16; max-height: 440px; }
+  .trail-card-preview-box.format-post { aspect-ratio: 4 / 5; max-height: 400px; }
 
-  .trail-card-preview-box.format-story {
-    aspect-ratio: 9 / 16;
-    max-height: 500px;
-  }
+  .ts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ts-brand { display: flex; align-items: center; gap: 7px; font-size: 0.95rem; font-weight: 800; letter-spacing: -0.02em; color: #F3F4F6; }
+  .ts-brand b { color: #00D2FF; font-weight: 800; }
+  .ts-who { text-align: right; min-width: 0; }
+  .ts-who > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tscRunnerName { color: #F3F4F6; font-size: 0.8rem; font-weight: 600; }
+  #tscRunDate { color: #9BA3AF; font-size: 0.72rem; }
 
-  .trail-card-preview-box.format-post {
-    aspect-ratio: 4 / 5;
-    max-height: 460px;
+  .ts-card {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    background: #0F1218; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px;
+    padding: 12px;
   }
+  .trail-frameless-viewport {
+    flex: 1; width: 100%; display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden; min-height: 0;
+  }
+  .trail-frameless-viewport svg { width: 100%; height: 100%; display: block; }
+
+  .ts-legend { display: flex; gap: 14px; font-size: 0.72rem; color: #9BA3AF; padding: 4px 0 10px; }
+  .ts-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .ts-legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  /* Two by two, like the saved card */
+  .ts-stats {
+    display: grid; grid-template-columns: 1fr 1fr; row-gap: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 10px;
+  }
+  .ts-stat { min-width: 0; }
+  .ts-stat:nth-child(even) { padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, 0.08); }
+  .ts-stat span { display: block; font-size: 0.68rem; color: #9BA3AF; margin-bottom: 1px; white-space: nowrap; }
+  .ts-stat b { font-size: 1rem; font-weight: 700; color: #F3F4F6; white-space: nowrap; }
 
   /* Transparent Sticker Preview Checkerboard (Editor ONLY — never exported) */
   .trail-card-preview-box.preview-checkerboard {
@@ -179,309 +151,336 @@
     background-position: 0 0, 0 8px, 8px -8px, -8px 0px !important;
     border: 1px dashed rgba(255, 255, 255, 0.2) !important;
   }
+  .preview-checkerboard .ts-card { background: transparent; border-color: transparent; }
+  /* One centred row, like the saved sticker */
+  .preview-checkerboard .ts-stats {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr;
+    border-top-color: transparent; text-align: center;
+  }
+  .preview-checkerboard .ts-stat:nth-child(even) { padding-left: 0; border-left: 0; }
 
-  /* Frameless Floating Trail Viewport */
-  .trail-frameless-viewport {
-    flex: 1;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    overflow: hidden;
-    margin: 6px 0;
+  /* Buttons */
+  .ts-actions { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px; }
+  .ts-actions-row { display: flex; gap: 8px; }
+  .ts-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 0.6rem 1rem; border-radius: 12px; font: 600 0.88rem 'Inter', sans-serif;
+    cursor: pointer; background: transparent; color: #F3F4F6;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    transition: background-color 0.15s ease;
+  }
+  .ts-btn:hover { background: rgba(255, 255, 255, 0.08); }
+  .ts-btn:disabled { opacity: 0.6; cursor: default; }
+  .ts-actions-row .ts-btn { flex: 1 1 0; }
+  .ts-btn-primary { background: #F3F4F6; color: #07090C; border-color: transparent; }
+  .ts-btn-primary:hover { background: #FFFFFF; }
+  /* Step 1: one question, three answers */
+  .ts-choose { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+  .ts-choice {
+    display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
+    background: none; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px;
+    padding: 12px 14px; cursor: pointer; color: #F3F4F6; font-family: inherit;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .ts-choice:hover { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.24); }
+  .ts-choice:focus-visible, .ts-more:focus-visible { outline: 2px solid var(--accent, #00D2FF); outline-offset: 2px; }
+  .ts-choice > i { margin-left: auto; color: #6B7280; font-size: 0.8rem; }
+  .ts-choice b { display: block; font-size: 0.95rem; font-weight: 600; }
+  .ts-choice small { display: block; margin-top: 2px; font-size: 0.8rem; line-height: 1.4; color: #9BA3AF; }
+  .ts-thumb {
+    flex: 0 0 64px; width: 64px; height: 64px; border-radius: 12px; overflow: hidden;
+    display: block; background: #07090C; border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .ts-thumb svg { width: 100%; height: 100%; display: block; }
+  .ts-thumb.is-clear {   /* checkerboard = see-through */
+    background-color: #0f131a;
+    background-image:
+      linear-gradient(45deg, #1d2330 25%, transparent 25%),
+      linear-gradient(-45deg, #1d2330 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1d2330 75%),
+      linear-gradient(-45deg, transparent 75%, #1d2330 75%);
+    background-size: 12px 12px;
+    background-position: 0 0, 0 6px, 6px -6px, -6px 0;
   }
 
-  .trail-frameless-viewport svg {
-    width: 100%;
-    height: 100%;
-    display: block;
+  /* Step 2 */
+  #trailStepEdit { padding-top: 14px; }
+  .ts-more {
+    display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 4px 0;
+    background: none; border: 0; border-radius: 6px; color: #9BA3AF;
+    font: 600 0.82rem 'Inter', sans-serif; cursor: pointer;
   }
+  .ts-more:hover { color: #F3F4F6; }
+  .ts-more i { font-size: 0.65rem; transition: transform 0.2s ease; }
+  .ts-more[aria-expanded="true"] i { transform: rotate(180deg); }
+  .ts-hint { font-size: 0.78rem; line-height: 1.45; color: #9BA3AF; text-align: center; }
 </style>
 
-<!-- Share Modal Overlay -->
+<!-- Share Modal Overlay.
+     Step 1 asks one question: what do you want to make?
+     Step 2 shows the picture with only the options that apply to that choice. -->
 <div class="trail-share-overlay" id="trailShareOverlay" data-action="closeTrailShareBackdrop">
   <div class="trail-share-container">
-    <!-- Header -->
     <div class="trail-share-header">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span style="font-size:1.3rem;">🗺️</span>
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <button type="button" id="trailBackBtn" class="trail-share-close" data-action="backToTrailStyles" aria-label="Back" style="display:none;">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
         <div>
-          <h5 style="color:#fff;font-weight:800;margin:0;font-size:1.02rem;">Share Trail Story & Sticker</h5>
-          <span style="color:#9ca3af;font-size:0.72rem;">Story Card or Transparent Photo Sticker</span>
+          <h5 id="trailShareTitle">Share trail</h5>
+          <span id="trailShareSub">What do you want to make?</span>
         </div>
       </div>
-      <button type="button" class="btn btn-link text-muted p-0" data-action="closeTrailShareModal" aria-label="Close">
+      <button type="button" class="trail-share-close" data-action="closeTrailShareModal" aria-label="Close">
         <i class="fa-solid fa-xmark fa-lg"></i>
       </button>
     </div>
 
-    <!-- Controls Row: Mode, Format, Shapes & Customization -->
-    <div style="padding:10px 16px 4px;">
-      <!-- Mode Selector: Card | Transparent Sticker | Creative Sticker -->
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-        <span style="font-size:0.7rem;color:#9ca3af;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Mode</span>
-        <div class="d-flex gap-1" id="trailModeSelector">
-          <button type="button" class="btn-mode-pill active" data-action="selectTrailMode" data-args='["card"]' data-mode="card">🎴 Story Card</button>
-          <button type="button" class="btn-mode-pill" data-action="selectTrailMode" data-args='["transparent"]' data-mode="transparent">✨ Transparent Sticker</button>
-          <button type="button" class="btn-mode-pill" data-action="selectTrailMode" data-args='["creative"]' data-mode="creative">🎨 Creative Sticker</button>
+    <!-- Step 1 -->
+    <div id="trailStepChoose" class="ts-choose">
+      <button type="button" class="ts-choice" data-action="chooseTrailStyle" data-args='["card"]' data-mode="card">
+        <span class="ts-thumb" id="trailThumbCard"></span>
+        <span><b>Story card</b><small>A finished picture of your run, ready to post.</small></span>
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+      <button type="button" class="ts-choice" data-action="chooseTrailStyle" data-args='["transparent"]' data-mode="transparent">
+        <span class="ts-thumb is-clear" id="trailThumbRoute"></span>
+        <span><b>Route sticker</b><small>Your route and stats, see-through, to place on your own photo.</small></span>
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+      <button type="button" class="ts-choice" data-action="chooseTrailStyle" data-args='["creative"]' data-mode="creative">
+        <span class="ts-thumb is-clear" id="trailThumbShape"></span>
+        <span><b>Shape sticker</b><small>Your run drawn as a heart, thumb, square or oval.</small></span>
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+
+    <!-- Step 2 -->
+    <div id="trailStepEdit" style="display:none;">
+    <!-- Live preview -->
+    <div class="trail-card-preview-box format-story" id="trailPreviewCard">
+      <div class="ts-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div id="tscBranding" class="ts-brand">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00D2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Run<b>Rush</b></span>
+          </div>
+        </div>
+        <div class="ts-who">
+          <div id="tscRunnerName">@runner</div>
+          <div id="tscRunDate">Today</div>
         </div>
       </div>
 
-      <!-- Format Toggle: Story vs Post -->
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-        <span style="font-size:0.7rem;color:#9ca3af;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Format</span>
-        <div class="d-flex gap-1" id="trailFormatSelector">
-          <button type="button" class="btn-format-pill active" data-action="selectTrailFormat" data-args='["story"]' data-format="story">📱 Story (9:16)</button>
-          <button type="button" class="btn-format-pill" data-action="selectTrailFormat" data-args='["post"]' data-format="post">🖼️ Post (4:5)</button>
+      <div class="ts-card">
+        <!-- The route (or chosen shape) -->
+        <div class="trail-frameless-viewport">
+          <div id="trailSvgContainer" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
+        </div>
+
+        <div id="tscLegend" class="ts-legend" style="display:none;">
+          <span><i style="background:#22C55E;"></i>Route</span>
+          <span><i style="background:#EF4444;"></i>Fastest km</span>
+        </div>
+
+        <!-- Stats: label over value, like the run card -->
+        <div id="tscStatsGrid" class="ts-stats">
+          <div class="ts-stat"><span>Distance</span><b id="tscDist" style="color:#F3F4F6;">0.00</b></div>
+          <div class="ts-stat"><span>Time</span><b id="tscTime" style="color:#F3F4F6;">00:00</b></div>
+          <div class="ts-stat"><span>Avg pace</span><b id="tscPace" style="color:#F3F4F6;">--:--</b></div>
+          <div class="ts-stat" id="tscCalBox"><span>Calories</span><b id="tscCal" style="color:#F3F4F6;">0</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ts-controls" style="padding-top:0;">
+      <div class="ts-row">
+        <span class="ts-label">Size</span>
+        <div class="ts-seg" id="trailFormatSelector">
+          <button type="button" class="btn-format-pill active" data-action="selectTrailFormat" data-args='["story"]' data-format="story">Story 9:16</button>
+          <button type="button" class="btn-format-pill" data-action="selectTrailFormat" data-args='["post"]' data-format="post">Post 4:5</button>
         </div>
       </div>
 
-      <!-- Shape Selection Pills (Visible in Card mode and Creative Sticker mode) -->
-      <div id="trailShapeSelectorSection" style="margin-bottom:6px;">
-        <div style="font-size:0.7rem;color:#9ca3af;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:5px;font-weight:700;">
-          Trail Shape
-        </div>
-        <div class="d-flex justify-content-center flex-wrap gap-1" id="trailShapeSelector">
-          <button type="button" class="btn-shape-pill" data-action="selectTrailShareShape" data-args='["real"]' data-shape="real">
-            <span>📍</span> Real Route
-          </button>
-          <button type="button" class="btn-shape-pill active" data-action="selectTrailShareShape" data-args='["thumb"]' data-shape="thumb">
-            <span>👍</span> Thumb
-          </button>
-          <button type="button" class="btn-shape-pill" data-action="selectTrailShareShape" data-args='["heart"]' data-shape="heart">
-            <span>❤️</span> Heart
-          </button>
-          <button type="button" class="btn-shape-pill" data-action="selectTrailShareShape" data-args='["square"]' data-shape="square">
-            <span>⬛</span> Square
-          </button>
-          <button type="button" class="btn-shape-pill" data-action="selectTrailShareShape" data-args='["oval"]' data-shape="oval">
-            <span>⬭</span> Oval
-          </button>
+      <!-- Shape sticker only -->
+      <div class="ts-row" id="trailShapeSelectorSection" style="display:none;">
+        <span class="ts-label">Shape</span>
+        <div class="ts-seg" id="trailShapeSelector" style="flex-wrap:nowrap;">
+          <button type="button" class="btn-shape-pill active" data-action="selectTrailShareShape" data-args='["thumb"]' data-shape="thumb">Thumb</button>
+          <button type="button" class="btn-shape-pill" data-action="selectTrailShareShape" data-args='["heart"]' data-shape="heart">Heart</button>
+          <button type="button" class="btn-shape-pill" data-action="selectTrailShareShape" data-args='["square"]' data-shape="square">Square</button>
+          <button type="button" class="btn-shape-pill" data-action="selectTrailShareShape" data-args='["oval"]' data-shape="oval">Oval</button>
         </div>
       </div>
 
-      <!-- Sticker Customization Panel (Visible in Transparent Sticker & Creative Sticker modes) -->
-      <div id="stickerCustomizationSection" style="display:none;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:8px 10px;margin-bottom:8px;">
-        <!-- Trail Color & Privacy -->
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+      <!-- Stickers only, closed until asked for -->
+      <button type="button" id="stickerCustomizeToggle" class="ts-more" data-action="toggleTrailCustomise" aria-expanded="false" aria-controls="stickerCustomizationSection" style="display:none;">
+        Customise <i class="fa-solid fa-chevron-down"></i>
+      </button>
+      <div id="stickerCustomizationSection" class="ts-panel" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
           <div style="display:flex;align-items:center;gap:6px;">
-            <span style="font-size:0.68rem;color:#9ca3af;font-weight:700;text-transform:uppercase;">Color:</span>
-            <button type="button" class="btn-stk-pill active" id="stkColorWhiteBtn" data-action="toggleStickerTrailColor" data-args='["white"]'>⚪ White</button>
-            <button type="button" class="btn-stk-pill" id="stkColorGreenBtn" data-action="toggleStickerTrailColor" data-args='["green"]'>🟢 Green</button>
+            <span class="ts-label">Trail colour</span>
+            <button type="button" class="btn-stk-pill active" id="stkColorWhiteBtn" data-action="toggleStickerTrailColor" data-args='["white"]'><i class="ts-dot" style="background:#F3F4F6;"></i>White</button>
+            <button type="button" class="btn-stk-pill" id="stkColorGreenBtn" data-action="toggleStickerTrailColor" data-args='["green"]'><i class="ts-dot" style="background:#22C55E;"></i>Green</button>
           </div>
           <!-- Privacy start/finish concealment for Real Route -->
-          <button type="button" class="btn-stk-pill btn-stk-privacy" id="stickerPrivacyBtn" data-action="toggleStickerPrivacy" title="Conceal exact start & finish coordinates for home/work privacy">
-            <span>🛡️</span> Hide Start & Finish
+          <button type="button" class="btn-stk-pill btn-stk-privacy" id="stickerPrivacyBtn" data-action="toggleStickerPrivacy" title="Conceal exact start and finish coordinates for home/work privacy">
+            <i class="fa-solid fa-eye-slash"></i>Hide start and finish
           </button>
         </div>
-
-        <!-- Optional Content Toggles -->
-        <div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;">
-          <button type="button" class="btn-stk-pill active" id="stkOptBrandingBtn" data-action="toggleStickerOption" data-args='["branding"]'>⚡ Logo</button>
-          <button type="button" class="btn-stk-pill active" id="stkOptDateBtn" data-action="toggleStickerOption" data-args='["date"]'>📅 Date</button>
-          <button type="button" class="btn-stk-pill active" id="stkOptStatsBtn" data-action="toggleStickerOption" data-args='["stats"]'>📊 Stats</button>
-          <button type="button" class="btn-stk-pill" id="stkOptCalBtn" data-action="toggleStickerOption" data-args='["calories"]'>🔥 Calories</button>
-          <button type="button" class="btn-stk-pill active" id="stkOptMarkersBtn" data-action="toggleStickerOption" data-args='["markers"]'>📍 Markers</button>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+          <button type="button" class="btn-stk-pill active" id="stkOptBrandingBtn" data-action="toggleStickerOption" data-args='["branding"]'>Logo</button>
+          <button type="button" class="btn-stk-pill active" id="stkOptDateBtn" data-action="toggleStickerOption" data-args='["date"]'>Date</button>
+          <button type="button" class="btn-stk-pill active" id="stkOptStatsBtn" data-action="toggleStickerOption" data-args='["stats"]'>Stats</button>
+          <button type="button" class="btn-stk-pill" id="stkOptCalBtn" data-action="toggleStickerOption" data-args='["calories"]'>Calories</button>
+          <button type="button" class="btn-stk-pill active" id="stkOptMarkersBtn" data-action="toggleStickerOption" data-args='["markers"]'>Markers</button>
         </div>
       </div>
     </div>
 
-    <!-- Live Card / Sticker Preview -->
-    <div class="trail-card-preview-box format-story" id="trailPreviewCard">
-      <!-- Card Brand & Runner info -->
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;filter:drop-shadow(0 2px 8px rgba(0,0,0,0.85));">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <div id="tscBranding" style="display:flex;align-items:center;gap:6px;">
-            <span style="color:#10b981;font-size:1.15rem;font-weight:900;">⚡</span>
-            <span style="font-weight:900;color:#fff;font-size:1rem;letter-spacing:-0.5px;">RunRush</span>
-          </div>
-          <span id="tscTransparentBadge" style="display:none;border:1.5px solid rgba(255,255,255,0.7);color:#ffffff;font-weight:800;font-size:0.6rem;letter-spacing:1px;padding:1px 6px;border-radius:4px;text-transform:uppercase;">TRANSPARENT</span>
-        </div>
-        <div style="text-align:right;">
-          <div id="tscRunnerName" style="color:#ffffff;font-size:0.82rem;font-weight:700;">@runner</div>
-          <div id="tscRunDate" style="color:#9ca3af;font-size:0.68rem;">Today</div>
-        </div>
+    <!-- One Share, one Save (and Copy for stickers): both use the style and size shown above -->
+    <div class="ts-actions">
+      <div class="ts-actions-row">
+        <button id="trailShareActionBtn" class="ts-btn ts-btn-primary" data-action="shareTrailImage">
+          <i class="fa-solid fa-share-nodes"></i>Share
+        </button>
+        <!-- Stickers only: paste straight into a story or chat -->
+        <button id="trailCopyBtn" class="ts-btn" data-action="copyTrailImage" style="display:none;">
+          <i class="fa-regular fa-copy"></i>Copy
+        </button>
+        <button id="trailSaveBtn" class="ts-btn" data-action="saveTrailImage">
+          <i class="fa-solid fa-download"></i>Save
+        </button>
       </div>
-
-      <!-- Frameless Floating Trail Viewport (The path IS the shape / sticker!) -->
-      <div class="trail-frameless-viewport">
-        <div id="trailSvgContainer" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
-      </div>
-
-      <!-- Card / Sticker Stats Grid -->
-      <div id="tscStatsGrid" style="display:grid;grid-template-columns:repeat(4, 1fr);gap:6px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:8px 6px;text-align:center;filter:drop-shadow(0 2px 8px rgba(0,0,0,0.9));">
-        <div>
-          <div id="tscDist" style="font-size:1.1rem;font-weight:800;color:#ffffff;line-height:1;">0.00</div>
-          <div style="font-size:0.62rem;color:#9ca3af;margin-top:3px;text-transform:uppercase;">KM</div>
-        </div>
-        <div>
-          <div id="tscTime" style="font-size:1.1rem;font-weight:800;color:#ffffff;line-height:1;">00:00</div>
-          <div style="font-size:0.62rem;color:#9ca3af;margin-top:3px;text-transform:uppercase;">Time</div>
-        </div>
-        <div>
-          <div id="tscPace" style="font-size:1.1rem;font-weight:800;color:#ffffff;line-height:1;">--:--</div>
-          <div style="font-size:0.62rem;color:#9ca3af;margin-top:3px;text-transform:uppercase;">Pace</div>
-        </div>
-        <div id="tscCalBox">
-          <div id="tscCal" style="font-size:1.1rem;font-weight:800;color:#ffffff;line-height:1;">0</div>
-          <div style="font-size:0.62rem;color:#9ca3af;margin-top:3px;text-transform:uppercase;">Kcal</div>
-        </div>
+      <div id="trailStickerHint" class="ts-hint" style="display:none;">
+        Tap Copy, then paste it on your story or chat. If your app won't paste it, tap Save and add it from Stickers → Photo.
       </div>
     </div>
-
-    <!-- Actions Row: Story Card Actions -->
-    <div id="trailCardActions" style="display:flex;flex-direction:column;gap:8px;padding:0 16px 14px;">
-      <button id="trailShareActionBtn" class="btn btn-success fw-bold py-2 shadow" data-action="executeTrailShare">
-        <i class="fa-solid fa-share-nodes me-2"></i>Share Story
-      </button>
-      <div style="display:flex;gap:8px;">
-        <button id="trailDownloadStoryBtn" class="btn btn-outline-light fw-semibold flex-fill py-1" style="font-size:0.8rem;" data-action="downloadTrailStoryPng">
-          <i class="fa-solid fa-download me-1"></i>Story (9:16)
-        </button>
-        <button id="trailDownloadPostBtn" class="btn btn-outline-light fw-semibold flex-fill py-1" style="font-size:0.8rem;" data-action="downloadTrailPostPng">
-          <i class="fa-solid fa-download me-1"></i>Post (4:5)
-        </button>
-      </div>
     </div>
-
-    <!-- Actions Row: Transparent Sticker Actions -->
-    <div id="trailStickerActions" style="display:none;flex-direction:column;gap:8px;padding:0 16px 14px;">
-      <button id="stickerShareActionBtn" class="btn btn-success fw-bold py-2 shadow" data-action="executeStickerShare">
-        <i class="fa-solid fa-share-nodes me-2"></i>Share Transparent Sticker
-      </button>
-      <div style="display:flex;gap:8px;">
-        <button id="stickerDownloadStoryBtn" class="btn btn-outline-light fw-semibold flex-fill py-1" style="font-size:0.8rem;" data-action="downloadStickerStoryPng">
-          <i class="fa-solid fa-download me-1"></i>Story (9:16) Sticker
-        </button>
-        <button id="stickerDownloadPostBtn" class="btn btn-outline-light fw-semibold flex-fill py-1" style="font-size:0.8rem;" data-action="downloadStickerPostPng">
-          <i class="fa-solid fa-download me-1"></i>Post (4:5) Sticker
-        </button>
-      </div>
-      <!-- Instagram Story Sticker Tip -->
-      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:8px 12px;font-size:0.72rem;color:#9ca3af;display:flex;align-items:center;gap:8px;">
-        <span style="font-size:1rem;">📱</span>
-        <span><strong>Instagram Story Tip:</strong> Download transparent PNG, then in Instagram tap Stickers → Photo to place your trail sticker over any picture or video!</span>
-      </div>
-    </div>
-
   </div>
 </div>
 
 <!-- =========================================================================
-     OFF-SCREEN EXPORT CONTAINERS FOR HIGH-RES HTML2CANVAS & CANVAS
+     OFF-SCREEN EXPORT CONTAINERS FOR HIGH-RES HTML2CANVAS
      ========================================================================= -->
 
 <!-- 1. Off-Screen 1080x1920 (9:16 Story) Card Export Container -->
-<div id="trailShareStoryExport" style="position:fixed;left:-9999px;top:-9999px;width:1080px;height:1920px;background:#090d14;font-family:'Inter',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:100px 70px;box-sizing:border-box;overflow:hidden;">
-  <!-- Export Header -->
-  <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
-    <div style="display:flex;align-items:center;gap:20px;">
-      <div style="width:76px;height:76px;border-radius:50%;background:#10b981;display:flex;align-items:center;justify-content:center;color:#fff;font-size:42px;font-weight:900;box-shadow:0 0 30px rgba(16,185,129,0.5);">⚡</div>
-      <div>
-        <div style="font-size:54px;font-weight:900;color:#fff;letter-spacing:-1px;">RunRush</div>
-        <div style="font-size:22px;color:#10b981;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Trail Story</div>
+<div id="trailShareStoryExport" style="position:fixed;left:-9999px;top:-9999px;width:1080px;height:1920px;background:#07090C;font-family:'Inter',-apple-system,'Segoe UI',sans-serif;color:#F3F4F6;display:flex;flex-direction:column;padding:104px 76px 92px;box-sizing:border-box;overflow:hidden;">
+  <!-- Brand -->
+  <div style="display:flex;align-items:center;gap:24px;">
+    <div style="width:84px;height:84px;border-radius:24px;border:2px solid rgba(255,255,255,0.16);background:#0F1218;display:flex;align-items:center;justify-content:center;">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#00D2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </div>
+    <div style="font-size:54px;font-weight:800;letter-spacing:-1px;line-height:1;">Run<span style="color:#00D2FF;">Rush</span></div>
+  </div>
+
+  <!-- Run card with the route -->
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <div style="background:#0F1218;border:2px solid rgba(255,255,255,0.08);border-radius:40px;padding:44px 46px 48px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div class="exportRunDate" style="font-size:32px;font-weight:500;color:#9BA3AF;">Today</div>
+        <div class="exportLegend" style="display:none;align-items:center;gap:28px;font-size:26px;color:#9BA3AF;">
+          <span style="display:flex;align-items:center;gap:10px;"><span style="display:inline-block;width:30px;height:6px;border-radius:3px;background:#22C55E;"></span>Route</span>
+          <span style="display:flex;align-items:center;gap:10px;"><span style="display:inline-block;width:30px;height:6px;border-radius:3px;background:#EF4444;"></span>Fastest km</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;">
+        <div id="exportStorySvgContainer" style="width:820px;height:820px;display:flex;align-items:center;justify-content:center;"></div>
+      </div>
+      <div style="height:2px;background:rgba(255,255,255,0.08);margin:36px 0 36px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;row-gap:36px;">
+        <div>
+          <div style="font-size:26px;color:#9BA3AF;margin-bottom:8px;">Distance</div>
+          <div style="white-space:nowrap;"><span class="exportDist" style="font-size:64px;font-weight:700;color:#F3F4F6;">0.00</span><span style="font-size:30px;font-weight:500;color:#9BA3AF;margin-left:8px;">km</span></div>
+        </div>
+        <div style="padding-left:44px;border-left:2px solid rgba(255,255,255,0.08);">
+          <div style="font-size:26px;color:#9BA3AF;margin-bottom:8px;">Time</div>
+          <div style="white-space:nowrap;"><span class="exportTime" style="font-size:64px;font-weight:700;color:#F3F4F6;">00:00</span><span style="font-size:30px;font-weight:500;color:#9BA3AF;margin-left:8px;">min</span></div>
+        </div>
+        <div>
+          <div style="font-size:26px;color:#9BA3AF;margin-bottom:8px;">Avg pace</div>
+          <div style="white-space:nowrap;"><span class="exportPace" style="font-size:64px;font-weight:700;color:#F3F4F6;">--:--</span><span style="font-size:30px;font-weight:500;color:#9BA3AF;margin-left:8px;">/km</span></div>
+        </div>
+        <div style="padding-left:44px;border-left:2px solid rgba(255,255,255,0.08);">
+          <div style="font-size:26px;color:#9BA3AF;margin-bottom:8px;">Calories</div>
+          <div style="white-space:nowrap;"><span class="exportCal" style="font-size:64px;font-weight:700;color:#F3F4F6;">0</span><span style="font-size:30px;font-weight:500;color:#9BA3AF;margin-left:8px;">kcal</span></div>
+        </div>
       </div>
     </div>
-    <div style="text-align:right;">
-      <div class="exportRunnerName" style="color:#ffffff;font-size:36px;font-weight:800;">@runner</div>
-      <div class="exportRunDate" style="color:#9ca3af;font-size:24px;margin-top:6px;">Today</div>
-    </div>
   </div>
 
-  <!-- Export Frameless Floating Trail Artwork -->
-  <div style="display:flex;align-items:center;justify-content:center;flex:1;width:100%;margin:40px 0;">
-    <div id="exportStorySvgContainer" style="width:860px;height:860px;display:flex;align-items:center;justify-content:center;"></div>
-  </div>
-
-  <!-- Export Stats Bar -->
-  <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:24px;width:100%;background:rgba(255,255,255,0.03);border:2px solid rgba(255,255,255,0.08);border-radius:36px;padding:36px 28px;text-align:center;box-sizing:border-box;">
-    <div>
-      <div class="exportDist" style="font-size:62px;font-weight:900;color:#ffffff;line-height:1;">0.00</div>
-      <div style="font-size:22px;color:#9ca3af;margin-top:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Kilometers</div>
-    </div>
-    <div>
-      <div class="exportTime" style="font-size:62px;font-weight:900;color:#ffffff;line-height:1;">00:00</div>
-      <div style="font-size:22px;color:#9ca3af;margin-top:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Duration</div>
-    </div>
-    <div>
-      <div class="exportPace" style="font-size:62px;font-weight:900;color:#ffffff;line-height:1;">--:--</div>
-      <div style="font-size:22px;color:#9ca3af;margin-top:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Avg Pace</div>
-    </div>
-    <div>
-      <div class="exportCal" style="font-size:62px;font-weight:900;color:#ffffff;line-height:1;">0</div>
-      <div style="font-size:22px;color:#9ca3af;margin-top:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Calories</div>
-    </div>
-  </div>
-
-  <!-- Export Footer Branding -->
-  <div style="text-align:center;margin-top:24px;color:rgba(255,255,255,0.3);font-size:22px;font-weight:600;letter-spacing:1.5px;">
-    RUNRUSH.APP • TRACK • IMPROVE • REPEAT
+  <!-- Footer -->
+  <div style="display:flex;justify-content:space-between;align-items:center;padding-top:34px;border-top:2px solid rgba(255,255,255,0.08);">
+    <div class="exportRunnerName" style="font-size:36px;font-weight:600;">@runner</div>
+    <div style="font-size:28px;color:#6B7280;">runrush.app</div>
   </div>
 </div>
 
 <!-- 2. Off-Screen 1080x1350 (4:5 Post) Card Export Container -->
-<div id="trailSharePostExport" style="position:fixed;left:-9999px;top:-9999px;width:1080px;height:1350px;background:#090d14;font-family:'Inter',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:70px 60px;box-sizing:border-box;overflow:hidden;">
-  <!-- Export Header -->
-  <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
-    <div style="display:flex;align-items:center;gap:18px;">
-      <div style="width:68px;height:68px;border-radius:50%;background:#10b981;display:flex;align-items:center;justify-content:center;color:#fff;font-size:38px;font-weight:900;box-shadow:0 0 25px rgba(16,185,129,0.5);">⚡</div>
-      <div>
-        <div style="font-size:46px;font-weight:900;color:#fff;letter-spacing:-1px;">RunRush</div>
-        <div style="font-size:20px;color:#10b981;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Trail Post</div>
+<div id="trailSharePostExport" style="position:fixed;left:-9999px;top:-9999px;width:1080px;height:1350px;background:#07090C;font-family:'Inter',-apple-system,'Segoe UI',sans-serif;color:#F3F4F6;display:flex;flex-direction:column;padding:68px 76px 60px;box-sizing:border-box;overflow:hidden;">
+  <!-- Brand -->
+  <div style="display:flex;align-items:center;gap:22px;">
+    <div style="width:72px;height:72px;border-radius:20px;border:2px solid rgba(255,255,255,0.16);background:#0F1218;display:flex;align-items:center;justify-content:center;">
+      <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#00D2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </div>
+    <div style="font-size:46px;font-weight:800;letter-spacing:-1px;line-height:1;">Run<span style="color:#00D2FF;">Rush</span></div>
+  </div>
+
+  <!-- Run card with the route -->
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <div style="background:#0F1218;border:2px solid rgba(255,255,255,0.08);border-radius:36px;padding:36px 44px 40px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div class="exportRunDate" style="font-size:28px;font-weight:500;color:#9BA3AF;">Today</div>
+        <div class="exportLegend" style="display:none;align-items:center;gap:24px;font-size:24px;color:#9BA3AF;">
+          <span style="display:flex;align-items:center;gap:10px;"><span style="display:inline-block;width:28px;height:6px;border-radius:3px;background:#22C55E;"></span>Route</span>
+          <span style="display:flex;align-items:center;gap:10px;"><span style="display:inline-block;width:28px;height:6px;border-radius:3px;background:#EF4444;"></span>Fastest km</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;">
+        <div id="exportPostSvgContainer" style="width:600px;height:600px;display:flex;align-items:center;justify-content:center;"></div>
+      </div>
+      <div style="height:2px;background:rgba(255,255,255,0.08);margin:28px 0 28px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;row-gap:28px;">
+        <div>
+          <div style="font-size:24px;color:#9BA3AF;margin-bottom:6px;">Distance</div>
+          <div style="white-space:nowrap;"><span class="exportDist" style="font-size:56px;font-weight:700;color:#F3F4F6;">0.00</span><span style="font-size:28px;font-weight:500;color:#9BA3AF;margin-left:8px;">km</span></div>
+        </div>
+        <div style="padding-left:44px;border-left:2px solid rgba(255,255,255,0.08);">
+          <div style="font-size:24px;color:#9BA3AF;margin-bottom:6px;">Time</div>
+          <div style="white-space:nowrap;"><span class="exportTime" style="font-size:56px;font-weight:700;color:#F3F4F6;">00:00</span><span style="font-size:28px;font-weight:500;color:#9BA3AF;margin-left:8px;">min</span></div>
+        </div>
+        <div>
+          <div style="font-size:24px;color:#9BA3AF;margin-bottom:6px;">Avg pace</div>
+          <div style="white-space:nowrap;"><span class="exportPace" style="font-size:56px;font-weight:700;color:#F3F4F6;">--:--</span><span style="font-size:28px;font-weight:500;color:#9BA3AF;margin-left:8px;">/km</span></div>
+        </div>
+        <div style="padding-left:44px;border-left:2px solid rgba(255,255,255,0.08);">
+          <div style="font-size:24px;color:#9BA3AF;margin-bottom:6px;">Calories</div>
+          <div style="white-space:nowrap;"><span class="exportCal" style="font-size:56px;font-weight:700;color:#F3F4F6;">0</span><span style="font-size:28px;font-weight:500;color:#9BA3AF;margin-left:8px;">kcal</span></div>
+        </div>
       </div>
     </div>
-    <div style="text-align:right;">
-      <div class="exportRunnerName" style="color:#ffffff;font-size:32px;font-weight:800;">@runner</div>
-      <div class="exportRunDate" style="color:#9ca3af;font-size:22px;margin-top:4px;">Today</div>
-    </div>
   </div>
 
-  <!-- Export Frameless Floating Trail Artwork -->
-  <div style="display:flex;align-items:center;justify-content:center;flex:1;width:100%;margin:20px 0;">
-    <div id="exportPostSvgContainer" style="width:720px;height:720px;display:flex;align-items:center;justify-content:center;"></div>
-  </div>
-
-  <!-- Export Stats Bar -->
-  <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:20px;width:100%;background:rgba(255,255,255,0.03);border:2px solid rgba(255,255,255,0.08);border-radius:32px;padding:28px 24px;text-align:center;box-sizing:border-box;">
-    <div>
-      <div class="exportDist" style="font-size:52px;font-weight:900;color:#ffffff;line-height:1;">0.00</div>
-      <div style="font-size:18px;color:#9ca3af;margin-top:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Kilometers</div>
-    </div>
-    <div>
-      <div class="exportTime" style="font-size:52px;font-weight:900;color:#ffffff;line-height:1;">00:00</div>
-      <div style="font-size:18px;color:#9ca3af;margin-top:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Duration</div>
-    </div>
-    <div>
-      <div class="exportPace" style="font-size:52px;font-weight:900;color:#ffffff;line-height:1;">--:--</div>
-      <div style="font-size:18px;color:#9ca3af;margin-top:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Avg Pace</div>
-    </div>
-    <div>
-      <div class="exportCal" style="font-size:52px;font-weight:900;color:#ffffff;line-height:1;">0</div>
-      <div style="font-size:18px;color:#9ca3af;margin-top:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Calories</div>
-    </div>
-  </div>
-
-  <!-- Export Footer Branding -->
-  <div style="text-align:center;margin-top:16px;color:rgba(255,255,255,0.3);font-size:18px;font-weight:600;letter-spacing:1.5px;">
-    RUNRUSH.APP • TRACK • IMPROVE • REPEAT
+  <!-- Footer -->
+  <div style="display:flex;justify-content:space-between;align-items:center;padding-top:28px;border-top:2px solid rgba(255,255,255,0.08);">
+    <div class="exportRunnerName" style="font-size:32px;font-weight:600;">@runner</div>
+    <div style="font-size:26px;color:#6B7280;">runrush.app</div>
   </div>
 </div>
 
-<!-- 3. Off-Screen 1080x1920 (9:16 Story) TRANSPARENT STICKER Export Container -->
-<div id="trailStickerStoryExport" style="position:fixed;left:-9999px;top:-9999px;width:1080px;height:1920px;background:transparent!important;font-family:'Inter',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:120px 80px;box-sizing:border-box;overflow:hidden;">
+<!-- 3. Off-Screen 1080x1920 (9:16 Story) TRANSPARENT STICKER Export Container.
+     Sits over someone's photo, so the text keeps a soft shadow for legibility. -->
+<div id="trailStickerStoryExport" style="position:fixed;left:-9999px;top:-9999px;width:1080px;height:1920px;background:transparent!important;font-family:'Inter',-apple-system,'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:120px 80px;box-sizing:border-box;overflow:hidden;">
   <!-- Sticker Header -->
   <div style="display:flex;align-items:center;justify-content:space-between;width:100%;filter:drop-shadow(0 4px 16px rgba(0,0,0,0.9));">
     <div class="stkExportBranding" style="display:flex;align-items:center;gap:18px;">
-      <div style="width:72px;height:72px;border-radius:50%;background:#10b981;display:flex;align-items:center;justify-content:center;color:#fff;font-size:40px;font-weight:900;box-shadow:0 0 25px rgba(16,185,129,0.6);">⚡</div>
-      <div>
-        <div style="font-size:48px;font-weight:900;color:#ffffff;letter-spacing:-1px;">RunRush</div>
-        <div style="font-size:20px;color:#10b981;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Trail Sticker</div>
-      </div>
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#00D2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <div style="font-size:52px;font-weight:800;color:#ffffff;letter-spacing:-1px;line-height:1;">Run<span style="color:#00D2FF;">Rush</span></div>
     </div>
     <div style="text-align:right;">
-      <div class="stkExportRunnerName" style="color:#ffffff;font-size:38px;font-weight:800;">@runner</div>
-      <div class="stkExportRunDate" style="color:#e5e7eb;font-size:24px;margin-top:6px;font-weight:600;">Today</div>
+      <div class="stkExportRunnerName" style="color:#ffffff;font-size:38px;font-weight:600;">@runner</div>
+      <div class="stkExportRunDate" style="color:#E5E7EB;font-size:26px;margin-top:6px;font-weight:500;">Today</div>
     </div>
   </div>
 
@@ -493,38 +492,35 @@
   <!-- Transparent Stats Bar -->
   <div class="stkExportStatsBar" style="display:flex;align-items:center;justify-content:space-around;gap:20px;width:100%;filter:drop-shadow(0 4px 16px rgba(0,0,0,0.95));padding:20px;box-sizing:border-box;">
     <div style="text-align:center;">
-      <div class="stkExportDist" style="font-size:68px;font-weight:900;color:#ffffff;line-height:1;">0.00</div>
-      <div style="font-size:22px;color:#9ca3af;margin-top:10px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;">Kilometers</div>
+      <div class="stkExportDist" style="font-size:68px;font-weight:700;color:#ffffff;line-height:1;">0.00</div>
+      <div style="font-size:26px;color:#E5E7EB;margin-top:10px;font-weight:500;">Distance (km)</div>
     </div>
     <div style="text-align:center;">
-      <div class="stkExportTime" style="font-size:68px;font-weight:900;color:#ffffff;line-height:1;">00:00</div>
-      <div style="font-size:22px;color:#9ca3af;margin-top:10px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;">Duration</div>
+      <div class="stkExportTime" style="font-size:68px;font-weight:700;color:#ffffff;line-height:1;">00:00</div>
+      <div style="font-size:26px;color:#E5E7EB;margin-top:10px;font-weight:500;">Time</div>
     </div>
     <div style="text-align:center;">
-      <div class="stkExportPace" style="font-size:68px;font-weight:900;color:#ffffff;line-height:1;">--:--</div>
-      <div style="font-size:22px;color:#9ca3af;margin-top:10px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;">Avg Pace</div>
+      <div class="stkExportPace" style="font-size:68px;font-weight:700;color:#ffffff;line-height:1;">--:--</div>
+      <div style="font-size:26px;color:#E5E7EB;margin-top:10px;font-weight:500;">Avg pace</div>
     </div>
     <div class="stkExportCalBox" style="text-align:center;">
-      <div class="stkExportCal" style="font-size:68px;font-weight:900;color:#ffffff;line-height:1;">0</div>
-      <div style="font-size:22px;color:#9ca3af;margin-top:10px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;">Calories</div>
+      <div class="stkExportCal" style="font-size:68px;font-weight:700;color:#ffffff;line-height:1;">0</div>
+      <div style="font-size:26px;color:#E5E7EB;margin-top:10px;font-weight:500;">Calories</div>
     </div>
   </div>
 </div>
 
 <!-- 4. Off-Screen 1080x1350 (4:5 Post) TRANSPARENT STICKER Export Container -->
-<div id="trailStickerPostExport" style="position:fixed;left:-9999px;top:-9999px;width:1080px;height:1350px;background:transparent!important;font-family:'Inter',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:80px 70px;box-sizing:border-box;overflow:hidden;">
+<div id="trailStickerPostExport" style="position:fixed;left:-9999px;top:-9999px;width:1080px;height:1350px;background:transparent!important;font-family:'Inter',-apple-system,'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:80px 70px;box-sizing:border-box;overflow:hidden;">
   <!-- Sticker Header -->
   <div style="display:flex;align-items:center;justify-content:space-between;width:100%;filter:drop-shadow(0 4px 16px rgba(0,0,0,0.9));">
     <div class="stkExportBranding" style="display:flex;align-items:center;gap:16px;">
-      <div style="width:64px;height:64px;border-radius:50%;background:#10b981;display:flex;align-items:center;justify-content:center;color:#fff;font-size:36px;font-weight:900;box-shadow:0 0 20px rgba(16,185,129,0.6);">⚡</div>
-      <div>
-        <div style="font-size:44px;font-weight:900;color:#ffffff;letter-spacing:-1px;">RunRush</div>
-        <div style="font-size:18px;color:#10b981;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Trail Sticker</div>
-      </div>
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#00D2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <div style="font-size:46px;font-weight:800;color:#ffffff;letter-spacing:-1px;line-height:1;">Run<span style="color:#00D2FF;">Rush</span></div>
     </div>
     <div style="text-align:right;">
-      <div class="stkExportRunnerName" style="color:#ffffff;font-size:34px;font-weight:800;">@runner</div>
-      <div class="stkExportRunDate" style="color:#e5e7eb;font-size:22px;margin-top:4px;font-weight:600;">Today</div>
+      <div class="stkExportRunnerName" style="color:#ffffff;font-size:34px;font-weight:600;">@runner</div>
+      <div class="stkExportRunDate" style="color:#E5E7EB;font-size:24px;margin-top:4px;font-weight:500;">Today</div>
     </div>
   </div>
 
@@ -536,20 +532,20 @@
   <!-- Transparent Stats Bar -->
   <div class="stkExportStatsBar" style="display:flex;align-items:center;justify-content:space-around;gap:16px;width:100%;filter:drop-shadow(0 4px 16px rgba(0,0,0,0.95));padding:16px;box-sizing:border-box;">
     <div style="text-align:center;">
-      <div class="stkExportDist" style="font-size:58px;font-weight:900;color:#ffffff;line-height:1;">0.00</div>
-      <div style="font-size:18px;color:#9ca3af;margin-top:8px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;">Kilometers</div>
+      <div class="stkExportDist" style="font-size:58px;font-weight:700;color:#ffffff;line-height:1;">0.00</div>
+      <div style="font-size:22px;color:#E5E7EB;margin-top:8px;font-weight:500;">Distance (km)</div>
     </div>
     <div style="text-align:center;">
-      <div class="stkExportTime" style="font-size:58px;font-weight:900;color:#ffffff;line-height:1;">00:00</div>
-      <div style="font-size:18px;color:#9ca3af;margin-top:8px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;">Duration</div>
+      <div class="stkExportTime" style="font-size:58px;font-weight:700;color:#ffffff;line-height:1;">00:00</div>
+      <div style="font-size:22px;color:#E5E7EB;margin-top:8px;font-weight:500;">Time</div>
     </div>
     <div style="text-align:center;">
-      <div class="stkExportPace" style="font-size:58px;font-weight:900;color:#ffffff;line-height:1;">--:--</div>
-      <div style="font-size:18px;color:#9ca3af;margin-top:8px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;">Avg Pace</div>
+      <div class="stkExportPace" style="font-size:58px;font-weight:700;color:#ffffff;line-height:1;">--:--</div>
+      <div style="font-size:22px;color:#E5E7EB;margin-top:8px;font-weight:500;">Avg pace</div>
     </div>
     <div class="stkExportCalBox" style="text-align:center;">
-      <div class="stkExportCal" style="font-size:58px;font-weight:900;color:#ffffff;line-height:1;">0</div>
-      <div style="font-size:18px;color:#9ca3af;margin-top:8px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;">Calories</div>
+      <div class="stkExportCal" style="font-size:58px;font-weight:700;color:#ffffff;line-height:1;">0</div>
+      <div style="font-size:22px;color:#E5E7EB;margin-top:8px;font-weight:500;">Calories</div>
     </div>
   </div>
 </div>
