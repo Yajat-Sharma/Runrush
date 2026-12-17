@@ -5605,7 +5605,7 @@
                   {% endif %}
                   <button type="button" class="rc-btn" title="Share a summary card"
                     data-action="openShareCard" data-share='{{ {
-                      "date": r["date"],
+                      "date": (r["date"]|string)[:10],
                       "distance_km": r["distance_km"],
                       "time_min": r["time_min"],
                       "pace": r["pace"],

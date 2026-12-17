@@ -3752,11 +3752,13 @@ def api_runs():
 
     # Pagination
     total_count = len(filtered_runs)
-    paginated = filtered_runs[offset : offset + limit]
+    paginated = [dict(r) for r in filtered_runs[offset : offset + limit]]
+    for r in paginated:
+        r["date"] = str(r["date"])[:10]  # Postgres adds " 00:00:00"
 
     return jsonify({
         "status": "success",
-        "runs": _with_route_flags(_with_like_counts([dict(r) for r in paginated])),
+        "runs": _with_route_flags(_with_like_counts(paginated)),
         "total": total_count,
         "offset": offset,
         "limit": limit

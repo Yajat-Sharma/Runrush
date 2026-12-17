@@ -1,3 +1,7 @@
+import json
+import re
+from html import unescape
+
 import pytest
 from models.user import User
 from app import get_db
@@ -148,3 +152,20 @@ def test_api_runs_says_which_runs_have_a_route(client, app):
     manual_id, live_id = _user_with_manual_and_live_run(app, client, 'moreRunner')
     runs = {r['id']: r['has_route'] for r in client.get('/api/runs').json['runs']}
     assert runs == {manual_id: False, live_id: True}
+
+
+def test_run_dates_reach_the_page_without_a_time(client, app):
+    """Postgres returns run dates as '2026-09-01 00:00:00'. The share card and
+    "Load more" cards need the plain day, or they show "Invalid Date"."""
+    _user_with_manual_and_live_run(app, client, 'dateRunner')
+    with app.app_context():
+        conn = get_db()
+        conn.execute("UPDATE runs SET date = date || ' 00:00:00'")
+        conn.commit()
+
+    html = client.get('/dashboard').get_data(as_text=True)
+    share_dates = [json.loads(unescape(s))['date'] for s in re.findall(r"data-share='(\{.*?\})'", html)]
+    assert share_dates == ['2026-09-02', '2026-09-01']
+
+    runs = client.get('/api/runs').json['runs']
+    assert [r['date'] for r in runs] == ['2026-09-02', '2026-09-01']
