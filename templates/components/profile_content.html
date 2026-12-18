@@ -103,6 +103,15 @@
     </div>
     {% endif %}
 
+    <style nonce="{{ csp_nonce() }}">#profile-private-note[hidden], #profile-run-sections[hidden] { display: none !important; }</style>
+    {# A private profile shows its runs only to its owner. profile.js toggles this per profile in the popup. #}
+    <div class="glass p-4 mb-3 text-center profile-private-note" id="profile-private-note"{% if not profile_private_view %} hidden{% endif %}>
+      <i class="fas fa-lock" aria-hidden="true" style="color: var(--accent); font-size: 1.4rem;"></i>
+      <div class="profile-name mt-2" style="font-size: 1.1rem;">This profile is private</div>
+      <div class="rr-type-body-sm mt-1">Their runs, stats and achievements are only visible to them.</div>
+    </div>
+
+    <div id="profile-run-sections"{% if profile_private_view %} hidden{% endif %}>
     <div class="mb-3">
       <div class="section-header">Lifetime Stats</div>
       <div class="row g-2" id="stats-row">
@@ -161,4 +170,5 @@
     <div class="glass p-4 mb-4">
       <div class="section-header">Achievements</div>
       <div class="badge-grid" id="badge-grid"></div>
+    </div>
     </div>

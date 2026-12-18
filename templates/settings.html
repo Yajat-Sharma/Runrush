@@ -580,6 +580,21 @@
               </div>
             </form>
           </div>
+
+          <!-- Private profile: saves as soon as it's switched -->
+          <div class="card" id="privacyCard">
+            <div class="setting-row" style="border-bottom: 0;">
+              <div class="setting-info">
+                <h5><i class="fas fa-lock me-2" aria-hidden="true" style="color: var(--accent);"></i>Private profile</h5>
+                <p>When this is on, none of your runs are shown to anyone else: not in the feed, cheers or friend notifications, and your profile page shows only your name. You still appear on the leaderboard, and duels still work.</p>
+              </div>
+              <div class="toggle-switch">
+                <input type="checkbox" id="privateProfileToggle" class="toggle-input" value="1" data-change-action="savePrivacy" data-csrf="{{ csrf_token() }}" {% if profile_private %}checked{% endif %} aria-describedby="privateProfileHint">
+                <label for="privateProfileToggle" class="toggle-label"><span class="visually-hidden">Private profile</span></label>
+              </div>
+            </div>
+            <p class="text-secondary mb-0" id="privateProfileHint" style="font-size: 0.85rem;">You can also choose Public or Private for each run when you log it.</p>
+          </div>
           
           <script nonce="{{ csp_nonce() }}">
             document.querySelectorAll('.emoji-chip').forEach(chip => {
@@ -1008,6 +1023,26 @@
       window.RR_ACTIONS.selectTheme = function(theme) { return selectTheme(theme); };
       window.RR_ACTIONS.saveSettings = function(endpoint, successMsg, e) {
         return saveSettings(e, endpoint, successMsg);
+      };
+      window.RR_ACTIONS.savePrivacy = async function(e) {
+        const box = e && e.target ? e.target : document.getElementById('privateProfileToggle');
+        const wanted = box.checked;
+        box.disabled = true;
+        try {
+          const res = await fetch('/settings/privacy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': box.dataset.csrf },
+            body: JSON.stringify({ profile_private: wanted })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) throw new Error(data.error || 'Your privacy setting could not be saved.');
+          showToast(wanted ? 'Your profile is now private' : 'Your profile is now public', 'success');
+        } catch (err) {
+          box.checked = !wanted;
+          showToast(err.message || 'Your privacy setting could not be saved. Try again.', 'error');
+        } finally {
+          box.disabled = false;
+        }
       };
       window.RR_ACTIONS.clearLocation = clearLocation;
       window.RR_ACTIONS.installApp = installApp;

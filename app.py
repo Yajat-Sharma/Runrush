@@ -20,6 +20,31 @@ from datetime import date, datetime, timedelta, timezone
 from calendar import monthrange
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from db import get_db, close_db, IntegrityError, USE_PG
+import db as _rrdb
+
+
+def profile_privacy_supported():
+    return _rrdb.profile_privacy_supported()
+
+
+def db_is_profile_private(user_row):
+    return _rrdb.is_profile_private(user_row)
+
+
+def profile_private_for(user_id):
+    """True when this runner has switched on Private profile (False before migration 020)."""
+    if not user_id or not profile_privacy_supported():
+        return False
+    conn = get_db()
+    row = conn.execute("SELECT COALESCE(profile_private, 0) AS p FROM users WHERE id = ?", (user_id,)).fetchone()
+    conn.close()
+    return bool(row and row["p"])
+
+
+def profile_hidden_from(target_id, viewer):
+    """A private profile shows its runs only to its owner."""
+    is_owner = viewer is not None and viewer["id"] == target_id
+    return not is_owner and profile_private_for(target_id)
 from extensions import csrf, limiter, bcrypt
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_talisman import Talisman
@@ -748,6 +773,7 @@ def init_db():
             "ALTER TABLE runs ADD COLUMN IF NOT EXISTS notes TEXT",
             "ALTER TABLE runs ADD COLUMN IF NOT EXISTS is_private INTEGER DEFAULT 1",
             "ALTER TABLE runs ADD COLUMN IF NOT EXISTS verification_status TEXT DEFAULT 'unverified'",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_private INTEGER DEFAULT 0",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS email_weekly_summary INTEGER DEFAULT 1",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS email_monthly_summary INTEGER DEFAULT 1",
@@ -886,6 +912,7 @@ def init_db():
             "ALTER TABLE runs ADD COLUMN weather_condition TEXT",
             "ALTER TABLE runs ADD COLUMN weather_emoji TEXT",
             "ALTER TABLE runs ADD COLUMN is_private INTEGER DEFAULT 1",
+            "ALTER TABLE users ADD COLUMN profile_private INTEGER DEFAULT 0",
             "ALTER TABLE user_goals ADD COLUMN race_name TEXT",
             "ALTER TABLE user_goals ADD COLUMN ai_plan_json TEXT",
         ]:
@@ -3150,6 +3177,7 @@ def settings():
         email_weekly_summary=user_email_pref if user_email_pref is not None else 1,
         email_monthly_summary=user_monthly_email_pref if user_monthly_email_pref is not None else 1,
         monthly_report_popup_enabled=monthly_report_pref["popup_enabled"] if monthly_report_pref else 1,
+        profile_private=db_is_profile_private(user),
         home_city=home_city,
         google_id=google_id,
         recovery_email=recovery_email,
@@ -3892,6 +3920,25 @@ def api_set_monthly_goal():
 
 
 # ---------- EMAIL PREFERENCES ----------
+
+@app.route("/settings/privacy", methods=["POST"])
+def update_privacy_settings():
+    """Private profile switch: while on, none of your runs are shown to anyone else."""
+    if not require_login():
+        return jsonify({"error": "Unauthorized"}), 401
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "Unauthorized"}), 401
+    if not profile_privacy_supported():
+        return jsonify({"error": "Private profiles aren't available yet. Please try again later."}), 503
+    data = request.get_json(silent=True) or {}
+    value = 1 if data.get("profile_private") in (True, 1, "1", "true", "on") else 0
+    conn = get_db()
+    conn.execute("UPDATE users SET profile_private = ? WHERE id = ?", (value, user["id"]))
+    conn.commit()
+    conn.close()
+    return jsonify({"success": True, "profile_private": bool(value)}), 200
+
 
 @app.route("/settings/email", methods=["POST"])
 def update_email_settings():
@@ -5843,8 +5890,8 @@ def _check_level_up(user, added_km):
 
 
 def _notify_followers_of_run(user, distance, date_str, is_private=1):
-    """Bell notification to the runner's followers. Never sent for private runs."""
-    if is_private:
+    """Bell notification to the runner's followers. Never sent for private runs or private profiles."""
+    if is_private or db_is_profile_private(user):
         return
     try:
         from services.social_service import notify_followers_of_run
@@ -9559,7 +9606,15 @@ def api_public_profile(username):
             badge["progress_target"] = 100.0
 
     from services.level_service import level_info
+    hidden = profile_hidden_from(target_id, viewer)
+    if hidden:
+        run_count = 0
+        total_distance_km = total_time_min = avg_pace = longest_run_km = 0
+        challenges_completed = 0
+        badges = []
+        personal_bests = type(personal_bests)()
     return jsonify({
+        "profile_private": profile_private_for(target_id) if is_own_profile else hidden,
         "username": target["username"],
         "display_name": target["display_name"] or target["username"],
         "profile_emoji": target["profile_emoji"],
@@ -9578,7 +9633,7 @@ def api_public_profile(username):
         "personal_bests": personal_bests,
         "is_own_profile": is_own_profile,
         "is_following": is_following,
-        "rank": level_info(total_distance_km),
+        "rank": None if hidden else level_info(total_distance_km),
     }), 200
 
 
@@ -9597,6 +9652,11 @@ def api_user_heatmap(username):
 
     today = date.today()
     start_date = today - timedelta(days=364)
+    if profile_hidden_from(target["id"], get_current_user()):
+        conn.close()
+        return jsonify({"days": [
+            {"date": (start_date + timedelta(days=i)).strftime("%Y-%m-%d"), "km": 0} for i in range(365)
+        ]}), 200
 
     runs = conn.execute(
         "SELECT date, SUM(distance_km) as total FROM runs "
@@ -9666,6 +9726,7 @@ def public_profile(username):
         profile_height=height_val,
         profile_weight=weight_val,
         profile_bmi=bmi,
+        profile_private_view=profile_hidden_from(target["id"], viewer),
     )
 
 

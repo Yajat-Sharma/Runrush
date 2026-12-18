@@ -315,3 +315,62 @@ def close_db(e=None):
     db = g.pop('db', None)
     if db is not None:
         db.close(force=True)
+
+
+# --------------- Profile privacy ---------------
+# users.profile_private comes from migrations/020_add_profile_private.sql. Until
+# that migration has been run on a database, every profile counts as public and
+# no query mentions the column. A "no" answer is re-checked every few minutes so
+# the switch starts working soon after the migration, without a restart.
+
+_PROFILE_PRIVACY_CHECK = {"supported": False, "checked_at": 0.0}
+_PROFILE_PRIVACY_RECHECK_SECONDS = 300
+
+
+def profile_privacy_supported():
+    """True when the users table has the profile_private column."""
+    state = _PROFILE_PRIVACY_CHECK
+    if state["supported"]:
+        return True
+    now = time.monotonic()
+    if state["checked_at"] and now - state["checked_at"] < _PROFILE_PRIVACY_RECHECK_SECONDS:
+        return False
+    state["checked_at"] = now
+    conn = get_db()
+    try:
+        if USE_PG:
+            row = conn.execute(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_name = 'users' AND column_name = 'profile_private'"
+            ).fetchone()
+            found = row is not None
+        else:
+            found = any(r[1] == "profile_private" for r in conn.execute("PRAGMA table_info(users)").fetchall())
+    except Exception:
+        found = False
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+    finally:
+        conn.close()
+    state["supported"] = found
+    return found
+
+
+def public_owner_sql(alias):
+    """SQL to add to a WHERE clause: the run's owner (alias = users table) has a public profile."""
+    if not profile_privacy_supported():
+        return ""
+    return f" AND COALESCE({alias}.profile_private, 0) = 0"
+
+
+def is_profile_private(user_row):
+    """True when this user (a users row or dict) has switched on Private profile."""
+    if user_row is None or not profile_privacy_supported():
+        return False
+    try:
+        value = user_row["profile_private"]
+    except (KeyError, IndexError, TypeError):
+        return False
+    return bool(value)

@@ -95,6 +95,13 @@ function loadProfile(username, isOwnProfile) {
         }
       }
       
+      // A private profile shows its runs only to its owner
+      var hidePrivate = !!d.profile_private && !d.is_own_profile;
+      var privateNote = document.getElementById('profile-private-note');
+      var runSections = document.getElementById('profile-run-sections');
+      if (privateNote) privateNote.hidden = !hidePrivate;
+      if (runSections) runSections.hidden = hidePrivate;
+
       document.getElementById('run-count').textContent = d.run_count;
       document.getElementById('follower-count').textContent = d.follower_count;
       document.getElementById('following-count').textContent = d.following_count;

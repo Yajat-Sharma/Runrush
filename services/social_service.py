@@ -6,6 +6,7 @@ social notifications (new follower, run liked, friend just ran).
 from datetime import datetime, timedelta, date
 
 from db import get_db, IntegrityError
+import db as _rrdb
 
 FEED_WINDOW_HOURS = 24
 FEED_LIMIT = 50
@@ -69,10 +70,10 @@ def get_activity_feed(viewer_id, now=None):
         JOIN users u ON u.id = r.user_id
         WHERE r.created_at >= ? AND r.date >= ?
           AND COALESCE(u.status, 'active') = 'active'
-          AND (COALESCE(r.is_private, 1) = 0 OR r.user_id = ?)
+          AND ((COALESCE(r.is_private, 1) = 0{owner_public}) OR r.user_id = ?)
         ORDER BY r.created_at DESC, r.id DESC
         LIMIT ?
-        """,
+        """.format(owner_public=_rrdb.public_owner_sql("u")),
         (viewer_id, viewer_id, cutoff, min_run_date, viewer_id, FEED_LIMIT),
     ).fetchall()
     conn.close()
@@ -118,12 +119,14 @@ def set_run_like(actor, run_id, liked):
     """
     conn = get_db()
     run = conn.execute(
-        "SELECT id, user_id, distance_km, COALESCE(is_private, 1) as is_private FROM runs WHERE id = ?", (run_id,)
+        "SELECT r.id, r.user_id, r.distance_km, COALESCE(r.is_private, 1) as is_private, "
+        "CASE WHEN 1 = 1" + _rrdb.public_owner_sql("u") + " THEN 0 ELSE 1 END AS owner_private "
+        "FROM runs r JOIN users u ON u.id = r.user_id WHERE r.id = ?", (run_id,)
     ).fetchone()
     if not run:
         conn.close()
         return None
-    if run["is_private"] == 1 and run["user_id"] != actor["id"]:
+    if (run["is_private"] == 1 or run["owner_private"] == 1) and run["user_id"] != actor["id"]:
         conn.close()
         return None
 
@@ -180,7 +183,12 @@ def get_run_likers(run_id, viewer_id, now=None):
     """
     now = now or datetime.now()
     conn = get_db()
-    if not conn.execute("SELECT 1 FROM runs WHERE id = ? AND (COALESCE(is_private, 1) = 0 OR user_id = ?)", (run_id, viewer_id)).fetchone():
+    visible = conn.execute(
+        "SELECT 1 FROM runs r JOIN users u ON u.id = r.user_id WHERE r.id = ? "
+        "AND ((COALESCE(r.is_private, 1) = 0" + _rrdb.public_owner_sql("u") + ") OR r.user_id = ?)",
+        (run_id, viewer_id),
+    ).fetchone()
+    if not visible:
         conn.close()
         return None
     rows = conn.execute(
