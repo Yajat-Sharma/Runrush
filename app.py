@@ -3191,6 +3191,7 @@ def settings():
         email_monthly_summary=user_monthly_email_pref if user_monthly_email_pref is not None else 1,
         monthly_report_popup_enabled=monthly_report_pref["popup_enabled"] if monthly_report_pref else 1,
         profile_private=db_is_profile_private(user),
+        profile_privacy_available=profile_privacy_supported(),
         home_city=home_city,
         google_id=google_id,
         recovery_email=recovery_email,

@@ -581,7 +581,8 @@
             </form>
           </div>
 
-          <!-- Private profile: saves as soon as it's switched -->
+          <!-- Private profile: saves as soon as it's switched. Hidden until migration 020 has run. -->
+          {% if profile_privacy_available %}
           <div class="card" id="privacyCard">
             <div class="setting-row" style="border-bottom: 0;">
               <div class="setting-info">
@@ -595,6 +596,7 @@
             </div>
             <p class="text-secondary mb-0" id="privateProfileHint" style="font-size: 0.85rem;">You can also choose Public or Private for each run when you log it.</p>
           </div>
+          {% endif %}
           
           <script nonce="{{ csp_nonce() }}">
             document.querySelectorAll('.emoji-chip').forEach(chip => {

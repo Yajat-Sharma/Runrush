@@ -115,6 +115,7 @@ def test_works_without_profile_private_column(client, monkeypatch):
     assert client.get('/api/feed').status_code == 200
     assert client.get('/api/user/pp_nocol/public-profile').status_code == 200
     assert db.public_owner_sql('u') == ''
+    assert 'id="privateProfileToggle"' not in client.get('/settings').get_data(as_text=True)
 
 
 # --- Task 2: Public/Private switch on each run ---
