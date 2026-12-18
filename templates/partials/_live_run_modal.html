@@ -1522,6 +1522,17 @@
       </div>
     </div>
 
+    <!-- Public/Private choice for this run (same switch as Log Run step 4) -->
+    <label class="rr-run-privacy mb-2" for="liveRunPrivacyToggle">
+      <span class="rr-run-privacy-text">
+        <i class="fas fa-lock-open" data-privacy-icon aria-hidden="true"></i>
+        <span data-privacy-label>Public run</span>
+        <small data-privacy-hint>Friends can see and cheer it</small>
+      </span>
+      <input type="checkbox" class="form-check-input" role="switch" id="liveRunPrivacyToggle" value="1"
+             data-change-action="syncRunPrivacy" {% if run_private_default %}checked{% endif %}>
+    </label>
+
     <!-- Review Action Buttons -->
     <div id="lrtReviewActions" style="display:flex;flex-direction:column;gap:8px;width:100%;">
       <button id="lrtSaveBtn" class="btn btn-outline-light fw-bold w-100 py-2 shadow-sm" style="border-radius:10px;background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.18);" data-action="saveLiveRun">

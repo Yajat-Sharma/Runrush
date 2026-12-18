@@ -20,8 +20,8 @@ def other_user(client):
 
 class TestRunPrivacyDefaults:
 
-    def test_run_added_via_form_defaults_to_private(self, auth_client):
-        """Newly added runs via /add must default to is_private = 1."""
+    def test_run_added_via_form_defaults_to_profile_choice(self, auth_client):
+        """With no Public/Private choice sent, a new run follows the profile: public profile -> public run."""
         today = date.today().isoformat()
         resp = auth_client.post(
             "/add",
@@ -42,7 +42,7 @@ class TestRunPrivacyDefaults:
         ).fetchone()
         conn.close()
         assert run is not None
-        assert run["is_private"] == 1
+        assert run["is_private"] == 0
 
     def test_run_added_can_be_explicitly_public(self, auth_client):
         """User can explicitly set is_private = 0."""
@@ -69,8 +69,8 @@ class TestRunPrivacyDefaults:
         assert run is not None
         assert run["is_private"] == 0
 
-    def test_voice_quick_log_defaults_to_private(self, auth_client):
-        """Runs logged via voice quick log default to is_private = 1."""
+    def test_voice_quick_log_defaults_to_profile_choice(self, auth_client):
+        """Runs logged via voice quick log follow the profile: public profile -> public run."""
         resp = auth_client.post(
             "/api/voice-quick-log",
             json={"distance": 4.2, "time_minutes": 22.0},
@@ -81,10 +81,10 @@ class TestRunPrivacyDefaults:
         conn = get_db()
         run = conn.execute("SELECT is_private FROM runs WHERE id = ?", (run_id,)).fetchone()
         conn.close()
-        assert run["is_private"] == 1
+        assert run["is_private"] == 0
 
-    def test_screenshot_confirm_defaults_to_private(self, auth_client):
-        """Importing a run via screenshot defaults to is_private = 1."""
+    def test_screenshot_confirm_defaults_to_profile_choice(self, auth_client):
+        """Importing a run via screenshot follows the profile: public profile -> public run."""
         payload = {
             "distance_km": 10.0,
             "time_min": 50.0,
@@ -99,7 +99,7 @@ class TestRunPrivacyDefaults:
         conn = get_db()
         run = conn.execute("SELECT is_private FROM runs WHERE id = ?", (run_id,)).fetchone()
         conn.close()
-        assert run["is_private"] == 1
+        assert run["is_private"] == 0
 
     def test_edit_run_updates_privacy(self, auth_client):
         """Editing a run allows changing its privacy setting."""

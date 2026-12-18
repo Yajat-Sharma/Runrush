@@ -2174,6 +2174,12 @@
       }
       formData.append('notes', notesText);
       formData.append('route_json', JSON.stringify(routePoints));
+      // Public/Private switch on the save screen
+      const privacyBox = document.getElementById('liveRunPrivacyToggle');
+      if (privacyBox) {
+        formData.append('privacy_submitted', '1');
+        if (privacyBox.checked) formData.append('is_private', '1');
+      }
 
       const addResp = await fetch('/add', {
         method: 'POST',

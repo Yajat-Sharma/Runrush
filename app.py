@@ -31,6 +31,18 @@ def db_is_profile_private(user_row):
     return _rrdb.is_profile_private(user_row)
 
 
+def default_run_private(user_row):
+    """A run saved without a Public/Private choice follows the profile."""
+    return 1 if db_is_profile_private(user_row) else 0
+
+
+def _privacy_choice(value, default):
+    """Read a Public/Private choice from JSON or a form; missing means the default."""
+    if value is None or value == "":
+        return default
+    return 1 if value in (True, 1, "1", "true", "True", "on") else 0
+
+
 def profile_private_for(user_id):
     """True when this runner has switched on Private profile (False before migration 020)."""
     if not user_id or not profile_privacy_supported():
@@ -2603,13 +2615,13 @@ def add_run():
                 weather = None  # Weather is non-critical — never block a run save
         # ─────────────────────────────────────────────────────────────────────────
 
-        # Privacy setting (defaults to 1 = private)
+        # Public/Private switch (Log Run step 4). With no choice sent, the run follows the profile.
         if "privacy_submitted" in request.form:
             is_private = 1 if request.form.get("is_private") in ("1", "true", "on") else 0
         elif "is_private" in request.form:
             is_private = 1 if str(request.form.get("is_private")).strip() in ("1", "true", "on") else 0
         else:
-            is_private = 1  # Runs default to private for privacy and safety
+            is_private = default_run_private(user)
 
         # Verification status: Determined strictly on the server.
         # Client flags claiming verification (e.g. form verification_status='verified') are ignored.
@@ -2899,10 +2911,11 @@ def voice_quick_log():
         conn = get_db()
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         row = conn.execute(
-            """INSERT INTO runs (user_id, distance_km, time_min, pace, calories, date, run_type, notes, created_at, verification_status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'unverified')
+            """INSERT INTO runs (user_id, distance_km, time_min, pace, calories, date, run_type, notes, created_at, is_private, verification_status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unverified')
             RETURNING id""",
-            (user["id"], distance, time_min, pace, int(calories), datetime.now().strftime("%Y-%m-%d"), "easy", "Voice quick log", now_str)
+            (user["id"], distance, time_min, pace, int(calories), datetime.now().strftime("%Y-%m-%d"), "easy", "Voice quick log", now_str,
+             default_run_private(user))
         ).fetchone()
         conn.commit()
         run_id = None
@@ -3023,7 +3036,7 @@ def sync_offline_run():
 
         # Feature: Friend Mentions — save notes from offline sync payload too
         notes = data.get('notes', '').strip()[:500] or None
-        is_private = 1 if data.get("is_private") is None or bool(data.get("is_private")) else 0
+        is_private = _privacy_choice(data.get("is_private"), default_run_private(user))
         
         # Insert run with insight, notes, is_private, and unverified status
         row = conn.execute(
@@ -3635,6 +3648,17 @@ app.add_template_filter(format_run_day, "run_day")
 @app.context_processor
 def inject_public_address():
     return {"public_base_url": public_base_url(), "public_host": public_host()}
+
+
+@app.context_processor
+def inject_run_privacy_default():
+    """Where the Public/Private run switches start: on Private only for private profiles."""
+    if not session.get("user_id"):
+        return {"run_private_default": 0}
+    try:
+        return {"run_private_default": default_run_private(get_current_user())}
+    except Exception:
+        return {"run_private_default": 0}
 
 
 @app.context_processor
@@ -4717,12 +4741,13 @@ def confirm_import():
                 """
                 INSERT INTO runs (
                     user_id, date, distance_km, time_min, pace, calories, created_at,
-                    insight, run_type, notes
+                    insight, run_type, notes, is_private
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """,
-                (user["id"], date_str, distance, time_min, pace, calories, now_str, insight, run_type, notes)
+                (user["id"], date_str, distance, time_min, pace, calories, now_str, insight, run_type, notes,
+                 default_run_private(user))
             ).fetchone()
 
             r_id = None
@@ -5524,7 +5549,7 @@ def confirm_screenshot_import():
     insight = f"Imported from screenshot ({source_app}) \U0001f4f8 — {distance} km in {time_min} min"
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    is_private = 1 if payload.get("is_private") is None or bool(payload.get("is_private")) else 0
+    is_private = _privacy_choice(payload.get("is_private"), default_run_private(user))
 
     conn = get_db()
     r_id = None

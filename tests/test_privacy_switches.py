@@ -115,3 +115,65 @@ def test_works_without_profile_private_column(client, monkeypatch):
     assert client.get('/api/feed').status_code == 200
     assert client.get('/api/user/pp_nocol/public-profile').status_code == 200
     assert db.public_owner_sql('u') == ''
+
+
+# --- Task 2: Public/Private switch on each run ---
+
+def _add(client, **extra):
+    data = {'date': date.today().isoformat(), 'distance': '5', 'time': '30', 'run_type': 'easy'}
+    data.update(extra)
+    r = client.post('/add', data=data)
+    assert r.status_code in (200, 302), r.status_code
+
+
+def test_add_run_without_field_follows_profile(client):
+    login_as(client, 'rs_default')
+    _add(client)
+    assert run_private_flag(latest_run_id('rs_default')) == 0
+    set_profile_private(client, True)
+    _add(client, distance='6.1')
+    assert run_private_flag(latest_run_id('rs_default')) == 1
+
+
+def test_add_run_switch_respected(client):
+    login_as(client, 'rs_switch')
+    _add(client, privacy_submitted='1')
+    assert run_private_flag(latest_run_id('rs_switch')) == 0
+    _add(client, privacy_submitted='1', is_private='1', distance='7.3')
+    assert run_private_flag(latest_run_id('rs_switch')) == 1
+
+
+def test_offline_sync_voice_and_imports_default_follows_profile(client):
+    login_as(client, 'rs_paths')
+    today = date.today().isoformat()
+    r = client.post('/api/voice-quick-log', json={'distance': 4.2, 'time_minutes': 22.0})
+    assert r.status_code == 200 and run_private_flag(r.get_json()['run_id']) == 0
+    r = client.post('/api/confirm-screenshot-import', json={'distance_km': 10.0, 'time_min': 50.0, 'date': today,
+                                                            'run_type': 'easy', 'source_app': 'Strava'})
+    assert r.status_code == 200 and run_private_flag(r.get_json()['run_id']) == 0
+    r = client.post('/api/sync-run', json={'tempId': 't1', 'date': today, 'distance': '3.3', 'time': '20', 'hash': ''})
+    assert r.status_code in (200, 201), r.get_data(as_text=True)
+    assert run_private_flag(latest_run_id('rs_paths')) == 0
+
+    set_profile_private(client, True)
+    r = client.post('/api/voice-quick-log', json={'distance': 4.4, 'time_minutes': 23.0})
+    assert run_private_flag(r.get_json()['run_id']) == 1
+
+
+def test_log_run_step4_has_switch(client):
+    login_as(client, 'rs_markup')
+    html = client.get('/dashboard').get_data(as_text=True)
+    assert 'id="runPrivacyToggle"' in html and 'id="liveRunPrivacyToggle"' in html
+    assert 'name="privacy_submitted"' in html
+    assert '<input type="hidden" name="is_private" value="1">' not in html
+
+
+def test_switches_start_on_private_for_private_profiles(client):
+    import re
+    login_as(client, 'rs_start')
+    html = client.get('/dashboard').get_data(as_text=True)
+    assert ' checked' not in re.search(r'<input[^>]*id="runPrivacyToggle"[^>]*>', html).group(0)
+    set_profile_private(client, True)
+    html = client.get('/dashboard').get_data(as_text=True)
+    assert ' checked' in re.search(r'<input[^>]*id="runPrivacyToggle"[^>]*>', html).group(0)
+    assert ' checked' in re.search(r'<input[^>]*id="liveRunPrivacyToggle"[^>]*>', html).group(0)
