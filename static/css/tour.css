@@ -1,0 +1,89 @@
+/* First-run tour (static/js/tour.js) */
+.rr-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+}
+.rr-tour-ring {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.66), 0 0 0 2px var(--accent, #2BD4F5);
+  pointer-events: none;
+  transition: left 0.25s ease, top 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+.rr-tour-ring[hidden] {
+  display: block !important;
+  width: 0 !important;
+  height: 0 !important;
+  left: 50% !important;
+  top: 50% !important;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.66);
+}
+.rr-tour-card {
+  position: fixed;
+  padding: 16px 16px 14px;
+  border-radius: 18px;
+  background: var(--bg-card, #15191B);
+  color: var(--text-primary, #fff);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  transition: left 0.25s ease, top 0.25s ease;
+}
+.rr-tour-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary, #9aa);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+.rr-tour-count[hidden] { display: none; }
+.rr-tour-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0 0 6px;
+  color: var(--text-primary, #fff);
+}
+.rr-tour-text {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  margin: 0 0 14px;
+  color: var(--text-secondary, #bbb);
+}
+.rr-tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rr-tour-actions button {
+  min-height: 40px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0 16px;
+  cursor: pointer;
+}
+.rr-tour-actions button[hidden] { display: none; }
+.rr-tour-skip {
+  margin-right: auto;
+  padding: 0 4px !important;
+  background: none;
+  border: 0;
+  color: var(--text-secondary, #aaa);
+}
+.rr-tour-back {
+  background: none;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.2));
+  color: var(--text-primary, #fff);
+}
+.rr-tour-next {
+  background: var(--accent, #2BD4F5);
+  border: 0;
+  color: var(--text-on-accent, #001318);
+}
+.rr-tour-actions button:focus-visible {
+  outline: 2px solid var(--accent, #2BD4F5);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rr-tour-ring, .rr-tour-card { transition: none; }
+}

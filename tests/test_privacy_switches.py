@@ -177,3 +177,13 @@ def test_switches_start_on_private_for_private_profiles(client):
     html = client.get('/dashboard').get_data(as_text=True)
     assert ' checked' in re.search(r'<input[^>]*id="runPrivacyToggle"[^>]*>', html).group(0)
     assert ' checked' in re.search(r'<input[^>]*id="liveRunPrivacyToggle"[^>]*>', html).group(0)
+
+
+# --- Task 3: guided tour ---
+
+def test_intro_ends_with_show_me_around(client):
+    login_as(client, 'tour_user')
+    html = client.get('/dashboard').get_data(as_text=True)
+    assert 'Show me around' in html and 'data-action="startTour"' in html
+    assert 'js/tour.js' in html and 'css/tour.css' in html
+    assert 'LOG YOUR FIRST RUN' not in html

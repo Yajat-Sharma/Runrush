@@ -102,7 +102,7 @@ function loadProfile(username, isOwnProfile) {
       if (privateNote) privateNote.hidden = !hidePrivate;
       if (runSections) runSections.hidden = hidePrivate;
 
-      document.getElementById('run-count').textContent = d.run_count;
+      document.getElementById('run-count').textContent = hidePrivate ? '–' : d.run_count;
       document.getElementById('follower-count').textContent = d.follower_count;
       document.getElementById('following-count').textContent = d.following_count;
       document.getElementById('stat-distance').textContent = d.total_distance_km;

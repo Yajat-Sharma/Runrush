@@ -42,6 +42,7 @@
   <script src="{{ url_for('static', filename='js/format.js', v='fmt-v2') }}"></script>
 
   {% include "partials/_design_system_links.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tour.css', v='tour-v1') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/challenges.css') }}?v=5">
 
   <style nonce="{{ csp_nonce() }}">
@@ -4495,8 +4496,8 @@
                   </div>
                   
                   <div class="mt-4 pt-3">
-                    <button type="button" class="tour-cta" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#addRunModal">
-                      LOG YOUR FIRST RUN <i class="fa-solid fa-arrow-right"></i>
+                    <button type="button" class="tour-cta" data-action="startTour">
+                      Show me around <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                     </button>
                   </div>
                 </div>
@@ -4722,7 +4723,7 @@
                       <small class="text-muted d-block">Your pace</small>
                       <div class="h5 mb-0" id="paceDisplay">--:-- min/km</div>
                     </div>
-                    <label class="rr-run-privacy" for="runPrivacyToggle">
+                    <label class="rr-run-privacy form-switch" for="runPrivacyToggle">
                       <span class="rr-run-privacy-text">
                         <i class="fas fa-lock-open" data-privacy-icon aria-hidden="true"></i>
                         <span data-privacy-label>Public run</span>
@@ -10524,7 +10525,7 @@
     </main>
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js" integrity="sha384-jzwsV9ieM/KUDMeo+d8dc+jm0GEl7ywPNwg10alB5BodVuC/Kx9RpEnyrl2Om9zH" crossorigin="anonymous"></script>
-  <script src="{{ url_for('static', filename='js/profile.js') }}?v=8"></script>
+  <script src="{{ url_for('static', filename='js/profile.js') }}?v=9"></script>
   <script src="{{ url_for('static', filename='js/goals.js') }}?v=3"></script>
   <script nonce="{{ csp_nonce() }}">
     // Profile popup: your own profile (header button) or another runner's (leaderboard)
@@ -11483,6 +11484,7 @@
 <script src="{{ url_for('static', filename='js/monthly-report.js', v='report-v1') }}"></script>
 <script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v21') }}"></script>
 <script src="{{ url_for('static', filename='js/track.js', v='track-v2') }}"></script>
+<script src="{{ url_for('static', filename='js/tour.js', v='tour-v1') }}"></script>
 <script src="{{ url_for('static', filename='js/challenges.js', v='ch-v7') }}"></script>
 </body>
 
