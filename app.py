@@ -3,6 +3,7 @@ import io
 import os
 import re
 import math
+import time
 import hashlib
 import click
 import json
@@ -14,7 +15,7 @@ try:
 except ImportError:
     pass
 
-from flask import Flask, render_template, request, redirect, session, url_for, make_response, flash, jsonify, abort
+from flask import Flask, render_template, request, redirect, session, url_for, make_response, flash, jsonify, abort, g
 from datetime import date, datetime, timedelta, timezone
 from calendar import monthrange
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -148,10 +149,30 @@ talisman = RunRushTalisman(
     session_cookie_secure=False,
 )
 
+@app.before_request
+def _start_request_timer():
+    # Registered before the other before_request hooks, so it runs first.
+    # Reset per-request state too, in case the app context outlives one request.
+    g._rr_started = time.perf_counter()
+    g._rr_queries = 0
+    g.pop("_rr_current_user", None)
+
+
 @app.after_request
 def set_reporting_endpoints_header(response):
     """Pair with the CSP 'report-to' directive (report-uri is deprecated)."""
     response.headers['Reporting-Endpoints'] = 'csp-endpoint="/csp-report"'
+    # How long the server spent, and how many database queries it made:
+    # visible in the browser's network panel, useful for spotting slow pages.
+    started = g.get("_rr_started")
+    if started is not None:
+        response.headers["Server-Timing"] = (
+            f'app;dur={(time.perf_counter() - started) * 1000:.0f}, db;desc="queries {g.get("_rr_queries", 0)}"'
+        )
+    # A file requested with ?v=... changes its URL whenever it changes, so the
+    # browser can keep it for a year instead of re-checking it on every visit.
+    if request.path.startswith("/static/") and request.args.get("v") and response.status_code == 200:
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     return response
 
 MAX_CSP_REPORT_SIZE = 10 * 1024  # 10 KB limit
@@ -1458,9 +1479,7 @@ def check_pin_setup():
             'forgot_pin_verify', 'forgot_pin_reset',
         ]
         if request.endpoint and request.endpoint not in allowed_endpoints:
-            conn = get_db()
-            user = conn.execute("SELECT pin FROM users WHERE id = ?", (session["user_id"],)).fetchone()
-            conn.close()
+            user = get_current_user()
             if not user:
                 # The session's user_id no longer exists (account deleted —
                 # self-service /delete-account, admin removal, or a stale
@@ -1493,14 +1512,19 @@ def is_onboarding_complete(user):
     return bool(user['display_name'] and user['profile_emoji'] and user['experience'] and user['primary_goal'])
 
 def get_current_user():
+    """The signed-in user's row, read once per request (a commit clears the copy, see db.py)."""
     if "user_id" not in session:
         return None
+    cached = g.get("_rr_current_user")
+    if cached is not None and cached[0] == session["user_id"]:
+        return cached[1]
     conn = get_db()
     user = conn.execute(
         "SELECT * FROM users WHERE id = ?",
         (session["user_id"],)
     ).fetchone()
     conn.close()
+    g._rr_current_user = (session["user_id"], user)
     return user
 
 
@@ -3595,10 +3619,8 @@ def inject_account_theme():
     if "user_id" not in session:
         return {"account_theme": None}
     try:
-        conn = get_db()
-        row = conn.execute("SELECT theme FROM users WHERE id = ?", (session["user_id"],)).fetchone()
-        conn.close()
-        theme = row["theme"] if row else None
+        row = get_current_user()
+        theme = row["theme"] if row and "theme" in row.keys() else None
     except Exception:
         theme = None
     return {"account_theme": theme if theme in ("system", "light", "dark") else None}
@@ -5636,7 +5658,7 @@ def leaderboard():
         LEFT JOIN user_stats us ON u.id = us.user_id
         LEFT JOIN runs r ON u.id = r.user_id {date_join}
         WHERE COALESCE(u.status, 'active') != 'blocked'
-        GROUP BY u.id
+        GROUP BY u.id, us.current_streak
         ORDER BY total_dist DESC
     """
     rows = conn.execute(query, params).fetchall()
@@ -7168,6 +7190,11 @@ def trigger_monthly_emails():
 
 from ml_predictor import get_predictions_for_user
 
+# user id -> (runs signature, prediction). Training the model takes seconds on
+# the server; the answer only changes when the runner's runs (or the day) do.
+_PREDICTION_CACHE = {}
+
+
 @app.route("/api/predict-next-run")
 def api_predict_next_run():
     if not require_login():
@@ -7175,6 +7202,15 @@ def api_predict_next_run():
     
     user = get_current_user()
     try:
+        conn = get_db()
+        sig = conn.execute(
+            "SELECT COUNT(*) AS n, MAX(id) AS last_id, COALESCE(SUM(distance_km), 0) AS km FROM runs WHERE user_id = ?",
+            (user["id"],)
+        ).fetchone()
+        key = (user["id"], get_today().isoformat(), sig["n"], sig["last_id"], round(float(sig["km"]), 3))
+        cached = _PREDICTION_CACHE.get(user["id"])
+        if cached and cached[0] == key:
+            return jsonify(cached[1])
         result = get_predictions_for_user(user["id"], get_db)
         # Estimated duration for the Home header, from the runner's recent average pace
         result["predicted_time_min"] = None
@@ -7188,6 +7224,9 @@ def api_predict_next_run():
             if recent:
                 avg_pace = sum(float(r["pace"]) for r in recent) / len(recent)
                 result["predicted_time_min"] = round(result["prediction_km"] * avg_pace)
+        if len(_PREDICTION_CACHE) > 5000:
+            _PREDICTION_CACHE.clear()
+        _PREDICTION_CACHE[user["id"]] = (key, result)
         return jsonify(result)
     except Exception as e:
         app.logger.error(f"Error predicting next run: {e}")

@@ -95,9 +95,13 @@
     </div>`;
   }
 
+  // Today shows a duel only while one is going on. With none (or if the list
+  // can't be fetched) the card stays hidden: starting a duel lives in the Duels tab.
   async function loadDuel() {
+    const card = document.getElementById('duelCard');
     const body = document.getElementById('duelCardBody');
-    if (!body) return;
+    if (!card || !body) return;
+    const hide = () => { card.hidden = true; body.innerHTML = ''; };
     try {
       const res = await fetch('/api/challenges/ongoing');
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -105,13 +109,8 @@
       const live = list.filter(c => c.display_status !== 'SCHEDULED');
       const c = (live.length ? live : list).slice().sort((a, b) =>
         (a.challenge_mode === 'GROUP') - (b.challenge_mode === 'GROUP') || String(a.end_date).localeCompare(String(b.end_date)))[0];
-      if (!c) {
-        body.innerHTML = `<div class="tk-track is-empty">${trackSvg(0, 0, 'An empty running track')}
-          <div class="tk-track-mid"><strong class="tk-track-big is-long">Race a friend</strong><span>Who runs further this week?</span></div></div>
-          <button type="button" class="tk-btn tk-btn-quiet tk-wide" id="duelStartBtn">Start a duel</button>`;
-        document.getElementById('duelStartBtn').addEventListener('click', () => openDuels('discover'));
-        return;
-      }
+      if (!c) { hide(); return; }
+      card.hidden = false;
       const view = duelView(c);
       const more = list.length > 1 ? `<span class="tk-more">${list.length - 1} more</span>` : '';
       body.innerHTML = `<button type="button" class="tk-duel-open" aria-label="Open your duel with ${esc(view.opp)}">${trackHtml(view)}</button>${keyHtml(c, view)}` +
@@ -124,7 +123,7 @@
       run(body);
     } catch (e) {
       console.error('Duel card failed', e);
-      body.innerHTML = '<p class="tk-note">Your duel couldn\'t load. Check your connection and open Today again.</p>';
+      hide();
     }
   }
 

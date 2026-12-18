@@ -9,6 +9,7 @@ work without modification.
 """
 
 import os
+import time
 import sqlite3
 from flask import g, current_app
 
@@ -56,7 +57,7 @@ if USE_PG:
     register_type(STRING_TIMESTAMP)
 
     try:
-        pg_pool = psycopg2.pool.SimpleConnectionPool(1, 20, DATABASE_URL)
+        pg_pool = psycopg2.pool.ThreadedConnectionPool(1, 20, DATABASE_URL)
         print("[RunRush DB] Initialized PostgreSQL connection pool.")
     except Exception as e:
         print(f"[RunRush DB] Primary connection pool attempt failed: {e}")
@@ -96,7 +97,7 @@ if USE_PG:
                 fallback_url = DATABASE_URL.replace(f"@{host}", f"@{resolved_ip}")
                 sep = "&" if "?" in fallback_url else "?"
                 fallback_url += f"{sep}options=endpoint%3D{endpoint}"
-                pg_pool = psycopg2.pool.SimpleConnectionPool(1, 20, fallback_url)
+                pg_pool = psycopg2.pool.ThreadedConnectionPool(1, 20, fallback_url)
                 print(f"[RunRush DB] Initialized PostgreSQL connection pool via DoH DNS fallback ({resolved_ip}).")
             except Exception as fb_err:
                 print(f"[RunRush DB ERROR] Failed fallback connection pool: {fb_err}")
@@ -125,6 +126,12 @@ class PgCursorWrapper:
         # Use RETURNING id in your INSERT queries instead
         return None
 
+    @property
+    def rowcount(self):
+        # Rows changed by the last UPDATE/DELETE, as sqlite3.Cursor.rowcount.
+        # Duels read this to finish and accept challenges.
+        return self._cursor.rowcount
+
     def fetchone(self):
         return self._cursor.fetchone()
 
@@ -149,6 +156,7 @@ class PgConnectionWrapper:
 
     def execute(self, sql, params=None):
         """Execute SQL, auto-converting ? → %s for PostgreSQL."""
+        _count_query()
         converted_sql = sql.replace("?", "%s")
         cursor = self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
         cursor.execute(converted_sql, params or ())
@@ -156,6 +164,7 @@ class PgConnectionWrapper:
 
     def commit(self):
         self._conn.commit()
+        _forget_current_user()
 
     def close(self, force=False):
         if not force:
@@ -163,6 +172,7 @@ class PgConnectionWrapper:
         if self._closed:
             return
         self._closed = True
+        _mark_used(self._conn)
         if self._pool:
             try:
                 # Defensively rollback any pending or aborted transactions
@@ -185,6 +195,7 @@ class SqliteConnectionWrapper:
         self._closed = False
         
     def execute(self, sql, params=None):
+        _count_query()
         return self._conn.execute(sql, params or ())
         
     def executescript(self, sql):
@@ -192,6 +203,7 @@ class SqliteConnectionWrapper:
         
     def commit(self):
         self._conn.commit()
+        _forget_current_user()
         
     def close(self, force=False):
         if not force:
@@ -206,6 +218,42 @@ class SqliteConnectionWrapper:
 
 
 # --------------- Connection Factory ---------------
+
+# --------------- Per-request bookkeeping ---------------
+
+def _count_query():
+    """Queries per request, reported in the Server-Timing header."""
+    try:
+        g._rr_queries = g.get("_rr_queries", 0) + 1
+    except RuntimeError:  # outside a request or app context
+        pass
+
+
+def _forget_current_user():
+    """A commit may have changed the signed-in user's row: drop app.py's per-request copy."""
+    try:
+        g.pop("_rr_current_user", None)
+    except RuntimeError:
+        pass
+
+
+# A pooled connection used in the last few seconds is almost certainly still
+# open. Pinging it costs two round trips to the database on every request, so
+# only connections that sat idle long enough to have been dropped get checked.
+_PING_AFTER_IDLE_SECONDS = 20
+_last_used = {}
+
+
+def _mark_used(raw_conn):
+    _last_used[id(raw_conn)] = time.monotonic()
+
+
+def _needs_ping(raw_conn):
+    if raw_conn.closed:
+        return False  # already known dead: the caller replaces it
+    last = _last_used.get(id(raw_conn))
+    return last is None or time.monotonic() - last > _PING_AFTER_IDLE_SECONDS
+
 
 def _is_conn_alive(conn):
     """Check if a psycopg2 connection is still usable."""
@@ -241,7 +289,7 @@ def get_db():
             _pool = globals().get('pg_pool', None)
             if _pool:
                 raw_conn = _pool.getconn()
-                if not _is_conn_alive(raw_conn):
+                if raw_conn.closed or (_needs_ping(raw_conn) and not _is_conn_alive(raw_conn)):
                     # Connection is dead — discard it and open a fresh one
                     try:
                         _pool.putconn(raw_conn, close=True)

@@ -285,11 +285,28 @@ def generate_training_calendar(target_distance_km, target_date_str, days_per_wee
     
     conn = get_db()
     cutoff_date = (created_date - timedelta(weeks=8)).strftime("%Y-%m-%d")
-    recent_runs = conn.execute(
-        "SELECT distance_km FROM runs WHERE user_id = ? AND date >= ? AND date <= ?",
-        (user_id, cutoff_date, created_date.strftime("%Y-%m-%d"))
+    # One query for every run the calendar looks at (the 8 weeks before the
+    # goal up to today), bucketed below in Python: this used to be one query
+    # per elapsed week, which made the running plan slow to open.
+    last_day = max(today, created_date).strftime("%Y-%m-%d")
+    all_runs = conn.execute(
+        "SELECT distance_km, date FROM runs WHERE user_id = ? AND date >= ? AND date <= ?",
+        (user_id, cutoff_date, last_day)
     ).fetchall()
-    
+    conn.close()
+
+    def _as_timestamp(value):
+        text = str(value)
+        return text if len(text) > 10 else text + " 00:00:00"
+
+    def _runs_between(start_str, end_str):
+        # Same test Postgres applied to "date >= start AND date <= end": the
+        # column is a timestamp there, so a bare day means midnight.
+        lo, hi = start_str + " 00:00:00", end_str + " 00:00:00"
+        return [r for r in all_runs if lo <= _as_timestamp(r['date']) <= hi]
+
+    recent_runs = _runs_between(cutoff_date, created_date.strftime("%Y-%m-%d"))
+
     baseline_km = 0
     if recent_runs:
         baseline_km = max(r['distance_km'] for r in recent_runs)
@@ -321,10 +338,7 @@ def generate_training_calendar(target_distance_km, target_date_str, days_per_wee
         
         if today > week_end:
             # Fully elapsed week
-            runs_in_week = conn.execute(
-                "SELECT distance_km FROM runs WHERE user_id = ? AND date >= ? AND date <= ?",
-                (user_id, week_start.strftime("%Y-%m-%d"), week_end.strftime("%Y-%m-%d"))
-            ).fetchall()
+            runs_in_week = _runs_between(week_start.strftime("%Y-%m-%d"), week_end.strftime("%Y-%m-%d"))
             max_actual = max([r['distance_km'] for r in runs_in_week]) if runs_in_week else 0.0
             actual_max_per_week.append(max_actual)
             
@@ -337,7 +351,6 @@ def generate_training_calendar(target_distance_km, target_date_str, days_per_wee
                 current_week_idx = week
             break
             
-    conn.close()
     
     remaining_weeks = total_weeks - current_week_idx if current_week_idx != -1 else 0
     is_at_risk = False
@@ -666,8 +679,21 @@ def reconcile_and_match_recent_runs_for_plan(user_id: int):
     ).fetchall()
     conn.close()
 
+    # Runs already linked to a workout are skipped by match_run_to_training_plan
+    # anyway; leaving them out here saves a database round trip per run.
+    linked = set()
+    try:
+        for w in (json.loads(g_dict['ai_plan_json']) or {}).get('weeks', []):
+            for wo in w.get('workouts', []):
+                if wo.get('completed_run_id') is not None:
+                    linked.add(wo.get('completed_run_id'))
+    except Exception:
+        linked = set()
+
     matches = []
     for r in runs:
+        if r['id'] in linked:
+            continue
         m = match_run_to_training_plan(user_id, r['id'], r['distance_km'], r['date'])
         if m:
             matches.append(m)

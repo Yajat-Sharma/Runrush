@@ -3080,12 +3080,14 @@
           </div>
         </section>
 
-        <!-- DUEL: filled in by static/js/track.js from /api/challenges/ongoing -->
-        <section class="tk-card tk-duel" id="duelCard" aria-live="polite">
-          <div id="duelCardBody"><div class="tk-duel-loading" aria-hidden="true"></div></div>
+        <!-- DUEL: filled in by static/js/track.js from /api/challenges/ongoing.
+             Hidden until there is a duel going on; it never shows an empty or error state. -->
+        <section class="tk-card tk-duel" id="duelCard" aria-live="polite" hidden>
+          <div id="duelCardBody"></div>
         </section>
 
         <style nonce="{{ csp_nonce() }}">
+          #duelCard[hidden] { display: none !important; }
           /* Home: header prediction, leaderboard extras, Goals & Progress */
           .dash-hero-predict { display: block; margin-top: 2px; line-height: 1.45; }
           .dash-hero-predict b { color: var(--text-primary); font-weight: 700; }
@@ -11441,7 +11443,7 @@
 <script src="{{ url_for('static', filename='js/voice_quick_log.js', v='voice-v4') }}"></script>
 <script src="{{ url_for('static', filename='js/monthly-report.js', v='report-v1') }}"></script>
 <script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v20') }}"></script>
-<script src="{{ url_for('static', filename='js/track.js', v='track-v1') }}"></script>
+<script src="{{ url_for('static', filename='js/track.js', v='track-v2') }}"></script>
 <script src="{{ url_for('static', filename='js/challenges.js', v='ch-v7') }}"></script>
 </body>
 
