@@ -287,9 +287,9 @@
                 <h1 class="mb-1 display-5 fw-bold">Admin Dashboard</h1>
                 <p class="text-muted mb-0">Overview for {{ role|capitalize }}</p>
             </div>
-            <div class="d-flex align-items-center gap-3">
-                <span class="badge bg-secondary p-2">{{ role|upper }} VIEW</span>
-                <a href="/admin/notifications" class="btn btn-glass" style="border-color: var(--accent); color: var(--accent);">🔔 Notification Center</a>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-secondary p-2">{{ role|capitalize }} view</span>
+                <a href="/admin/notifications" class="btn btn-glass" style="color: var(--accent);">Notifications</a>
                 <a href="{{ url_for('index') }}" class="btn btn-glass">Exit Dashboard</a>
             </div>
         </header>

@@ -23,6 +23,8 @@ from extensions import csrf, limiter, bcrypt
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_talisman import Talisman
 from authlib.integrations.flask_client import OAuth
+from utils.formatting import format_duration, format_pace, format_run_day, format_run_pace
+from utils.public_url import public_base_url, public_host
 from utils.dates import (
     get_today, get_current_day_range, get_current_week_range,
     get_current_month_range, get_previous_month_range,
@@ -1478,7 +1480,7 @@ def check_pin_setup():
         # A freshly-registered account (manual or Google) must finish /onboarding
         # before reaching any other page. The flag is set only at the moment of
         # registration, so existing users' sessions are never affected by this.
-        onboarding_exempt = allowed_endpoints + ['onboarding', 'register', 'login']
+        onboarding_exempt = allowed_endpoints + ['onboarding', 'register', 'login', 'privacy', 'terms']
         if session.get("pending_onboarding") and request.endpoint not in onboarding_exempt:
             return redirect(url_for('onboarding'))
 
@@ -1895,6 +1897,9 @@ def guest_mode():
     set, so every existing @require_login()-gated route (including /add)
     still redirects a guest to /login untouched — this only has to get them
     past the landing page into a read-only view of the app."""
+    if require_login():
+        # A plain link must not sign a runner out of their own account.
+        return redirect(url_for("index"))
     session.clear()
     session["guest"] = True
     return redirect(url_for("index"))
@@ -1920,24 +1925,20 @@ def render_guest_dashboard():
     view is built entirely around a real logged-in user (streaks, personal
     goals, weight/height, per-user queries throughout), and threading a guest
     fallback through all of it would risk breaking it for real users for
-    comparatively little benefit here."""
-    conn = get_db()
-    rows = conn.execute("""
-        SELECT u.username, u.display_name, COALESCE(SUM(r.distance_km), 0) AS total_dist
-        FROM users u
-        LEFT JOIN runs r ON u.id = r.user_id
-        WHERE COALESCE(u.status, 'active') != 'blocked'
-        GROUP BY u.id
-        HAVING COALESCE(SUM(r.distance_km), 0) >= 1.0
-        ORDER BY total_dist DESC
-        LIMIT 5
-    """).fetchall()
-    conn.close()
-    top_runners = [
-        {"display_name": r["display_name"] or r["username"], "total_dist": round(r["total_dist"], 1)}
-        for r in rows
-    ]
-    return render_template("guest_dashboard.html", top_runners=top_runners)
+    comparatively little benefit here.
+
+    Everything shown is sample data: strangers never see real runners' names."""
+    return render_template("guest_dashboard.html")
+
+
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+
+@app.route("/terms")
+def terms():
+    return render_template("terms.html")
 
 
 @app.route("/dashboard", methods=["GET"])
@@ -3573,6 +3574,17 @@ def update_settings():
     return redirect(url_for("settings"))
 
 
+app.add_template_filter(format_pace, "pace")
+app.add_template_filter(format_duration, "duration")
+app.add_template_filter(format_run_pace, "run_pace")
+app.add_template_filter(format_run_day, "run_day")
+
+
+@app.context_processor
+def inject_public_address():
+    return {"public_base_url": public_base_url(), "public_host": public_host()}
+
+
 @app.context_processor
 def inject_account_theme():
     """
@@ -4000,17 +4012,17 @@ def send_weekly_summary(user_id):
         <div style="color:#666;font-size:0.78rem;margin-top:4px;">DAY STREAK 🔥</div>
       </div>
       <div style="background:#1a1a2e;border-radius:12px;padding:18px;text-align:center;">
-        <div style="font-size:1.8rem;font-weight:800;color:#d988ff;">{avg_pace:.1f}</div>
+        <div style="font-size:1.8rem;font-weight:800;color:#d988ff;">{format_pace(avg_pace)}</div>
         <div style="color:#666;font-size:0.78rem;margin-top:4px;">AVG MIN/KM</div>
       </div>
     </div>
     {goal_html}
     <div style="text-align:center;margin-top:24px;">
-      <a href="https://runrush.app/dashboard"
+      <a href="{public_base_url()}/dashboard"
          style="background:#F5A623;color:#000;padding:13px 32px;border-radius:50px;text-decoration:none;font-weight:700;font-size:0.95rem;">Open Dashboard →</a>
     </div>
     <p style="color:#333;font-size:0.75rem;text-align:center;margin-top:24px;">You're receiving this because you opted in.
-      <a href="https://runrush.app/settings" style="color:#555;">Change preferences</a>
+      <a href="{public_base_url()}/settings" style="color:#555;">Change preferences</a>
     </p>
   </div>
 </div></body></html>"""
@@ -4141,19 +4153,12 @@ def delete_account():
 
     conn = get_db()
 
-    # 1) Delete challenge progress (must be before user row deletion)
-    conn.execute("DELETE FROM user_challenge_progress WHERE user_id = ?", (user["id"],))
-
-    # 2) Delete all runs for this user
-    conn.execute("DELETE FROM runs WHERE user_id = ?", (user["id"],))
-
-    # 3) Delete the user record
-    conn.execute("DELETE FROM users WHERE id = ?", (user["id"],))
-
+    from services.account_service import delete_account_data
+    delete_account_data(conn, user["id"])
     conn.commit()
     conn.close()
 
-    # 4) Clear session and send back to login
+    # Clear session and send back to login
     session.clear()
     return redirect(url_for("login"))
 
@@ -6904,9 +6909,8 @@ def admin_user_action(user_id, action):
                 flash(f"User {target_user['username']} demoted to User.", "info")
         
         elif action == "delete":
-            # Delete runs then user
-            conn.execute("DELETE FROM runs WHERE user_id = ?", (user_id,))
-            conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+            from services.account_service import delete_account_data
+            delete_account_data(conn, user_id)
             log_activity(current_user["id"], "DELETE_USER", f"Deleted user {target_user['username']}")
             flash(f"User {target_user['username']} deleted permanently.", "danger")
 
@@ -9606,8 +9610,9 @@ def public_profile(username):
 
     theme = viewer["theme"] if viewer and viewer["theme"] else "system"
 
-    weight_val = target["weight"] if "weight" in target.keys() else None
-    height_val = target["height"] if "height" in target.keys() else None
+    # Body metrics are the owner's alone: nobody else's page even receives them.
+    weight_val = target["weight"] if is_own_profile else None
+    height_val = target["height"] if is_own_profile else None
     bmi = None
     if weight_val and height_val and float(height_val) > 0:
         bmi = round(float(weight_val) / ((float(height_val) / 100) ** 2), 1)

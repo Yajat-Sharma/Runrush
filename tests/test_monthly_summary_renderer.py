@@ -260,5 +260,5 @@ def test_weekly_breakdown_bars_present_for_each_week():
 
 def test_unsubscribe_and_preferences_link_present():
     html_out = render_html(_base_summary())
-    assert "runrush.app/settings" in html_out
+    assert "https://runrush.onrender.com/settings" in html_out
     assert "unsubscribe" in html_out.lower()

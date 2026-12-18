@@ -8,7 +8,7 @@
  *   - API calls: Network-only (offline runs use IndexedDB + sync-engine)
  */
 
-const CACHE_VERSION = 'v14';  // bump when cached pages (e.g. /offline) change
+const CACHE_VERSION = 'v16';  // bump when cached pages (e.g. /offline) change
 const STATIC_CACHE = `runrush-static-${CACHE_VERSION}`;
 const PAGES_CACHE = `runrush-pages-${CACHE_VERSION}`;
 
@@ -18,6 +18,10 @@ const PRECACHE_ASSETS = [
   '/static/css/inter.css',
   '/static/css/landing.css',
   '/static/js/actions.js',
+  '/static/js/format.js',
+  '/static/js/track.js',
+  '/static/css/track.css',
+  '/static/css/design-system/tokens.css',
   '/static/js/offline-storage.js',
   '/static/js/sync-engine.js',
   '/static/js/offline-ui.js',

@@ -322,8 +322,8 @@
   }
 
   .rumi-starter-chip:hover {
-    background: rgba(22, 131, 247, 0.14);
-    border-color: rgba(22, 131, 247, 0.4);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
     color: #60a5fa;
     transform: translateY(-1px);
   }
@@ -340,14 +340,14 @@
   }
 
   .rumi-msg-user .rumi-bubble {
-    background: var(--accent, #1683F7);
+    background: var(--accent);
     color: #ffffff;
     border-radius: 18px 18px 4px 18px;
     padding: 10px 14px;
     max-width: 82%;
     font-size: 14px;
     line-height: 1.45;
-    box-shadow: 0 3px 10px rgba(22, 131, 247, 0.25);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 25%, transparent);
     word-break: break-word;
   }
 
@@ -499,8 +499,8 @@
   }
 
   .rumi-input-box:focus-within {
-    border-color: var(--accent, #1683F7);
-    box-shadow: 0 0 0 2px var(--accent-soft, rgba(22, 131, 247, 0.25));
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft, color-mix(in srgb, var(--accent) 25%, transparent));
   }
 
   .rumi-textarea {
@@ -521,7 +521,7 @@
   }
 
   .rumi-send-button {
-    background: var(--accent, #1683F7);
+    background: var(--accent);
     color: #ffffff;
     border: none;
     border-radius: 50%;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>🛡️ Live Safety Beacon – {{ beacon.runner_name }} | RunRush</title>
+  <title>Live run: {{ beacon.runner_name }} | RunRush</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
   <meta name="theme-color" content="#07090c">
 
@@ -413,6 +413,31 @@
       from { opacity: 0; transform: translate(-50%, 8px); }
       to { opacity: 1; transform: translate(-50%, 0); }
     }
+
+    /* ── Track look (this page is always dark) ── */
+    .beacon-nav { background: #000; border: 0; padding: 12px 16px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .beacon-logo-shield { border: 0; border-radius: 19px; background: var(--accent-soft); }
+    .beacon-runner-name { font-size: 1.125rem; letter-spacing: -0.02em; }
+    .beacon-subtext { font-size: 0.8125rem; letter-spacing: 0; color: var(--text-secondary); }
+    .beacon-status-badge { padding: 8px 14px; border: 0; font-size: 0.875rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+    .beacon-map-btn { width: 44px; height: 44px; border: 0; border-radius: 22px; background: var(--bg-card); box-shadow: none; }
+    .beacon-safe-banner { background: var(--beacon-green); box-shadow: none; animation: none; }
+    .beacon-hud { margin-top: -28px; padding: 24px 24px calc(20px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 28px 28px 0 0; background: #000; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .beacon-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .beacon-stat-tile { align-items: flex-start; padding: 0; border: 0; background: none; text-align: left; }
+    .beacon-stat-tile:first-child { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 8px; }
+    .beacon-stat-val { font-family: inherit; font-size: 1.625rem; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    .beacon-stat-tile:first-child .beacon-stat-val { font-size: 4.5rem; font-weight: 800; letter-spacing: -0.06em; line-height: 0.9; }
+    .beacon-stat-lbl { margin-top: 4px; font-size: 0.875rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
+    .beacon-stat-tile:first-child .beacon-stat-lbl { margin: 0; font-size: 1.5rem; font-weight: 600; }
+    .beacon-meta-row { padding: 0; font-size: 0.875rem; }
+    .btn-emergency-call { min-height: 56px; background: #C62F28; box-shadow: none; font-size: 1.0625rem; }
+    .btn-emergency-call:hover { background: #A82620; transform: none; }
+    .btn-share-tool { width: 56px; height: 56px; border: 0; background: var(--bg-input); }
+    .radar-core { border-color: #F5F8F9; box-shadow: none; }
+    #beaconMap .leaflet-bottom { bottom: 28px; }
+    /* OpenStreetMap's light tiles, turned dark */
+    #beaconMap .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(0.55) brightness(0.8) contrast(0.95); }
   </style>
 </head>
 <body>
@@ -428,7 +453,7 @@
           <span>{{ beacon.profile_emoji }}</span>
           <span id="beaconRunnerName">{{ beacon.runner_name }}</span>
         </div>
-        <div class="beacon-subtext">Live Safety Beacon • RunRush</div>
+        <div class="beacon-subtext">Live location from RunRush</div>
       </div>
     </div>
 
@@ -451,7 +476,7 @@
     <!-- Safe Completion Banner -->
     <div id="beaconSafeBanner" class="beacon-safe-banner" style="display:{% if beacon.status == 'finished' %}flex{% else %}none{% endif %};">
       <i class="fa-solid fa-circle-check"></i>
-      <span>Run Completed Safely!</span>
+      <span>Finished safely</span>
     </div>
 
     <!-- Floating Map Control: Recenter -->
@@ -466,7 +491,7 @@
     <div class="beacon-stats-grid">
       <div class="beacon-stat-tile">
         <div id="hudDistance" class="beacon-stat-val">{{ "%.2f"|format(beacon.distance_km) }}</div>
-        <div class="beacon-stat-lbl">KM</div>
+        <div class="beacon-stat-lbl">km</div>
       </div>
       <div class="beacon-stat-tile">
         <div id="hudTime" class="beacon-stat-val">
@@ -478,7 +503,7 @@
       </div>
       <div class="beacon-stat-tile">
         <div id="hudPace" class="beacon-stat-val">{{ beacon.current_pace }}</div>
-        <div class="beacon-stat-lbl">Pace (/km)</div>
+        <div class="beacon-stat-lbl">Pace per km</div>
       </div>
       <div class="beacon-stat-tile">
         <div id="hudBattery" class="beacon-stat-val">
@@ -567,9 +592,9 @@
         }).setView([defaultLat, defaultLng], zoom);
 
         // Dark theme CartoDB basemap with high contrast
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 19,
-          subdomains: 'abcd'
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         }).addTo(map);
 
         // Custom pulsing marker icon
@@ -595,7 +620,7 @@
         // Initialize trail polyline
         const trailPts = (initialData.trail || []).filter(p => Array.isArray(p) && p.length >= 2);
         trailPolyline = L.polyline(trailPts, {
-          color: '#00d2ff',
+          color: '#2BD4F5',
           weight: 4.5,
           opacity: 0.9,
           lineJoin: 'round',

@@ -1,0 +1,11 @@
+/* Privacy and Terms. Follows the device theme, like the rest of the signed-out pages. */
+.legal-body { margin: 0; background: var(--bg-body); color: var(--text-primary); font-family: 'Inter', system-ui, sans-serif; line-height: 1.6; }
+.legal-main { max-width: 42rem; margin: 0 auto; padding: 32px 20px 72px; }
+.legal-brand { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-primary); font-weight: 700; font-size: 1.125rem; text-decoration: none; }
+.legal-main h1 { margin: 24px 0 8px; font-size: clamp(1.9rem, 6vw, 2.5rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.legal-main h2 { margin: 36px 0 8px; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+.legal-main p, .legal-main li { color: var(--text-secondary); }
+.legal-main strong { color: var(--text-primary); font-weight: 600; }
+.legal-main ul { padding-left: 1.2rem; }
+.legal-main li { margin: 6px 0; }
+.legal-main a:not(.legal-brand) { color: var(--accent); text-underline-offset: 3px; }

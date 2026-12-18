@@ -8,41 +8,28 @@
   <title>RunRush – Welcome</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0F141D">
+  <meta name="theme-color" id="themeColorMeta" content="#000000">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/inter.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css') }}?v=5">
   <style nonce="{{ csp_nonce() }}">
-    :root {
-      --bg: #0F141D;
-      --surface: #151C28;
-      --surface-hover: #182131;
-      --border: #334155;
-      --border-active: #1683F7;
-      --primary: #1683F7;
-      --primary-hover: #1168C4;
-      --cyan: #1683F7;
-      --success: #35D07F;
-      --text: #F8FAFC;
-      --text-muted: #94A3B8;
-      --error: #ef4444;
+    /* This page's own names, mapped onto tokens.css for both themes */
+    :root, html[data-theme="light"] {
+      --bg: var(--bg-body);
+      --surface: var(--bg-card);
+      --surface-hover: var(--bg-card-hover);
+      --border: var(--border-color);
+      --border-active: var(--accent);
+      --primary: var(--accent);
+      --primary-hover: var(--accent-hover);
+      --cyan: var(--accent);
+      --text: var(--text-primary);
+      --text-muted: var(--text-secondary);
+      --error: var(--danger);
     }
-
-    /* Light theme (Settings → Appearance / device preference) */
-    html[data-theme="light"] {
-      --bg: #F0F4F8;
-      --surface: #FFFFFF;
-      --surface-hover: #F1F5F9;
-      --border: #D8E0EA;
-      --text: #0F172A;
-      --text-muted: #64748B;
-    }
-    html[data-theme="light"] .form-control,
-    html[data-theme="light"] .form-control:focus,
-    html[data-theme="light"] .selection-card,
-    html[data-theme="light"] .chip { background: #FFFFFF; }
-    html[data-theme="light"] .input-group-text { background: #F1F5F9; }
 
     body {
       background-color: var(--bg);
@@ -59,12 +46,12 @@
 
     .onboarding-card {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 2.5rem 2rem;
+      border: 0;
+      border-radius: 28px;
+      padding: 2rem 1.5rem;
       width: 100%;
       max-width: 480px;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+      
       position: relative;
     }
 
@@ -90,9 +77,9 @@
 
     h2 {
       font-weight: 800;
-      font-size: 1.5rem;
+      font-size: 1.75rem;
       margin-bottom: 0.5rem;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.035em;
     }
 
     .subtitle {
@@ -104,35 +91,33 @@
     .form-label {
       font-weight: 600;
       font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
       color: var(--text-muted);
       margin-bottom: 0.75rem;
     }
 
     .form-control {
-      background: rgba(0, 0, 0, 0.2);
+      background: var(--bg-input);
       border: 1px solid var(--border);
       color: var(--text);
-      border-radius: 10px;
+      border-radius: 14px;
       padding: 0.8rem 1rem;
       font-weight: 500;
       transition: all 0.2s;
     }
 
     .form-control:focus {
-      background: rgba(0, 0, 0, 0.3);
+      background: var(--bg-input);
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(22, 131, 247, 0.2);
+      box-shadow: 0 0 0 3px var(--accent-soft);
       color: var(--text);
     }
 
     .form-control::placeholder {
-      color: rgba(148, 163, 184, 0.5);
+      color: var(--text-tertiary);
     }
 
     .input-group-text {
-      background: rgba(0, 0, 0, 0.2);
+      background: var(--bg-input);
       border: 1px solid var(--border);
       border-left: none;
       color: var(--text-muted);
@@ -145,7 +130,7 @@
       border: none; background: transparent; color: var(--text-muted);
       font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; cursor: pointer;
     }
-    .unit-toggle button.active { background: var(--primary); color: #fff; }
+    .unit-toggle button.active { background: var(--primary); color: var(--text-on-accent); }
     .bmi-preview {
       display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 0.9rem; border-radius: 12px;
       font-size: 0.85rem; color: var(--text-muted); border: 1px dashed var(--border);
@@ -157,9 +142,9 @@
 
     /* Selectable Cards */
     .selection-card {
-      background: rgba(0, 0, 0, 0.2);
+      background: var(--bg-input);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 18px;
       padding: 1rem;
       margin-bottom: 0.75rem;
       cursor: pointer;
@@ -170,11 +155,11 @@
 
     .selection-card:hover {
       background: var(--surface-hover);
-      border-color: rgba(255, 255, 255, 0.2);
+      
     }
 
     .selection-card.active {
-      background: rgba(22, 131, 247, 0.1);
+      background: var(--accent-soft);
       border-color: var(--border-active);
     }
 
@@ -182,7 +167,7 @@
       width: 40px;
       height: 40px;
       border-radius: 10px;
-      background: rgba(255, 255, 255, 0.05);
+      background: var(--bg-card);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -194,7 +179,7 @@
 
     .selection-card.active .icon {
       background: var(--primary);
-      color: white;
+      color: var(--text-on-accent);
     }
 
     .selection-card .content {
@@ -222,7 +207,7 @@
     }
 
     .chip {
-      background: rgba(0, 0, 0, 0.2);
+      background: var(--bg-input);
       border: 1px solid var(--border);
       border-radius: 99px;
       padding: 0.6rem 1rem;
@@ -244,16 +229,17 @@
     .chip.active {
       background: var(--primary);
       border-color: var(--primary);
-      color: white;
+      color: var(--text-on-accent);
     }
 
     /* Buttons */
     .btn-primary-rr {
       background-color: var(--primary);
-      color: white;
+      color: var(--text-on-accent);
       font-weight: 600;
       border: none;
-      border-radius: 10px;
+      border-radius: 999px;
+      min-height: 54px;
       padding: 0.8rem 1.5rem;
       transition: all 0.2s;
       width: 100%;
@@ -261,23 +247,24 @@
 
     .btn-primary-rr:hover, .btn-primary-rr:focus {
       background-color: var(--primary-hover);
-      color: white;
-      box-shadow: 0 4px 12px rgba(22, 131, 247, 0.3);
+      color: var(--text-on-accent);
+      
     }
 
     .btn-outline-rr {
       background-color: transparent;
       color: var(--text-muted);
       font-weight: 600;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      border: 0;
+      border-radius: 999px;
+      min-height: 54px;
       padding: 0.8rem 1.5rem;
       transition: all 0.2s;
       width: 100%;
     }
 
     .btn-outline-rr:hover {
-      background-color: rgba(255, 255, 255, 0.05);
+      background-color: var(--border-color);
       color: var(--text);
     }
 
@@ -308,7 +295,7 @@
 
     .dot.active {
       background: var(--primary);
-      box-shadow: 0 0 8px rgba(22, 131, 247, 0.5);
+      
     }
 
     .line {
@@ -328,7 +315,7 @@
 
     .user-badge {
       display: inline-block;
-      background: rgba(255, 255, 255, 0.05);
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 0.3rem 0.8rem;
@@ -341,6 +328,8 @@
       color: var(--text);
     }
 
+    .text-muted { color: var(--text-muted) !important; }
+
     @media (max-width: 480px) {
       .onboarding-card {
         padding: 2rem 1.5rem;
@@ -349,6 +338,11 @@
         background: transparent;
         box-shadow: none;
       }
+      /* No card on phones, so the controls sit on the page colour */
+      .form-control, .input-group-text, .selection-card, .chip { background: var(--bg-card); border-color: transparent; }
+      .selection-card .icon { background: var(--bg-input); }
+      .selection-card.active { background: var(--accent-soft); border-color: var(--accent); }
+      .selection-card.active .icon, .chip.active { background: var(--accent); }
       body {
         padding: 0;
         justify-content: flex-start;
@@ -372,7 +366,7 @@
       <!-- STEP 1 -->
       <div id="step1" class="step-container active">
         <div class="progress-dots">
-          STEP 1 OF 2
+          Step 1 of 2
           <div class="dot-line ms-2">
             <div class="dot active"></div>
             <div class="line"></div>
@@ -381,7 +375,7 @@
         </div>
 
         <div class="header-icon"><i class="fa-solid fa-bolt"></i></div>
-        <h2>WELCOME TO RUNRUSH</h2>
+        <h2>Welcome to RunRush</h2>
         <div class="subtitle">Let's personalize your running experience.</div>
 
         {% if error %}
@@ -451,7 +445,7 @@
       <!-- STEP 2 -->
       <div id="step2" class="step-container">
         <div class="progress-dots">
-          STEP 2 OF 2
+          Step 2 of 2
           <div class="dot-line ms-2">
             <div class="dot active"></div>
             <div class="line" style="background: var(--primary);"></div>
@@ -460,7 +454,7 @@
         </div>
 
         <div class="header-icon"><i class="fa-solid fa-bullseye"></i></div>
-        <h2>WHAT ARE YOU RUNNING TOWARD?</h2>
+        <h2>What are you running toward?</h2>
         <div class="subtitle">Tell us what you want to achieve.</div>
 
         <div class="mb-4">

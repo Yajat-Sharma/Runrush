@@ -291,9 +291,9 @@
   }
 
   .whats-new-icon-cyan {
-    background: rgba(0, 242, 255, 0.12);
-    color: #00f2ff;
-    border: 1px solid rgba(0, 242, 255, 0.25);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   }
 
   .whats-new-icon-green {
@@ -349,7 +349,7 @@
     white-space: nowrap;
   }
 
-  .tag-cyan { background: rgba(0, 242, 255, 0.12); color: #00f2ff; }
+  .tag-cyan { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
   .tag-green { background: rgba(16, 185, 129, 0.12); color: #10b981; }
   .tag-amber { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
   .tag-blue { background: rgba(59, 130, 246, 0.12); color: #3b82f6; }

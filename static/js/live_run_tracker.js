@@ -1020,7 +1020,7 @@
     let html = '';
     runSplits.forEach(s => {
       const fastestBadge = s.isFastest
-        ? `<span style="font-size:0.6rem;font-weight:800;background:rgba(16,185,129,0.2);color:#10b981;border:1px solid rgba(16,185,129,0.4);border-radius:10px;padding:1px 6px;margin-left:6px;"><i class="fa-solid fa-bolt me-1"></i>Fastest</span>`
+        ? `<span style="font-size:0.8125rem;font-weight:600;color:var(--danger);margin-left:8px;">Fastest</span>`
         : '';
 
       const distLabel = s.isPartial
@@ -1030,7 +1030,7 @@
       const ratio = (maxPace > minPace)
         ? 100 - Math.round(((s.paceMinPerKm - minPace) / (maxPace - minPace)) * 45)
         : 100;
-      const barColor = s.isFastest ? '#10b981' : '#3b82f6';
+      const barColor = s.isFastest ? 'var(--danger)' : '#C9D2D5';
       const hrPill = s.avgHr
         ? `<div style="font-size:0.68rem;color:#f87171;font-weight:700;margin-top:2px;display:flex;align-items:center;justify-content:flex-end;gap:3px;"><i class="fa-solid fa-heart" style="font-size:0.6rem;"></i>${s.avgHr} bpm</div>`
         : '';
@@ -1119,10 +1119,9 @@
       attributionControl: true
     });
 
-    const tileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      subdomains: 'abcd',
-      maxZoom: 20
+    const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19
     }).addTo(leafletMap);
 
     let tileErrorCount = 0;
@@ -1143,7 +1142,7 @@
 
     // Glowing casing polyline
     routeGlowPolyline = L.polyline([], {
-      color: 'rgba(34, 197, 94, 0.25)',
+      color: 'rgba(43, 212, 245, 0.25)',
       weight: 8,
       lineCap: 'round',
       lineJoin: 'round'
@@ -1151,7 +1150,7 @@
 
     // Core athletic trail polyline
     routePolyline = L.polyline([], {
-      color: '#22C55E',   // green trail; the fastest km is overlaid in red on the review map
+      color: '#2BD4F5',   // accent trail; the fastest km is overlaid in red on the review map
       weight: 4,
       opacity: 1.0,
       lineCap: 'round',
@@ -1599,7 +1598,7 @@
     if ($('lrtStartGroup')) $('lrtStartGroup').style.display = 'none';
     if ($('lrtActiveControlsGroup')) $('lrtActiveControlsGroup').style.display = 'flex';
     if ($('lrtHeaderTitle')) {
-      $('lrtHeaderTitle').innerHTML = '<i class="fa-solid fa-person-running me-2" style="color:var(--accent-lime, #22C55E);"></i>LIVE RUN';
+      $('lrtHeaderTitle').innerHTML = '<i class="fa-solid fa-person-running me-2" style="color:var(--accent);"></i>Live run';
     }
 
     if (preGpsWatchId !== null) {
@@ -1836,7 +1835,7 @@
     // 1. Update Header
     const headerTitle = $('lrtHeaderTitle');
     if (headerTitle) {
-      headerTitle.innerHTML = '<i class="fa-solid fa-flag-checkered me-2" style="color:var(--accent-lime, #22C55E);"></i>RUN COMPLETE — YOUR TRAIL';
+      headerTitle.innerHTML = '<i class="fa-solid fa-flag-checkered me-2" style="color:var(--accent);"></i>Run complete';
     }
 
     // 2. Hide live tracking HUD and controls
@@ -2103,7 +2102,7 @@
     if ($('lrtStartGroup')) $('lrtStartGroup').style.display = 'none';
     if ($('lrtActiveControlsGroup')) $('lrtActiveControlsGroup').style.display = 'flex';
     if ($('lrtHeaderTitle')) {
-      $('lrtHeaderTitle').innerHTML = '<i class="fa-solid fa-person-running me-2" style="color:var(--accent-lime, #22C55E);"></i>LIVE RUN';
+      $('lrtHeaderTitle').innerHTML = '<i class="fa-solid fa-person-running me-2" style="color:var(--accent);"></i>Live run';
     }
 
     if (finishMarker) { finishMarker.remove(); finishMarker = null; }
@@ -2366,7 +2365,7 @@
     if (ind) ind.style.display = 'none';
 
     if ($('lrtHeaderTitle')) {
-      $('lrtHeaderTitle').innerHTML = '<i class="fa-solid fa-person-running me-2" style="color:var(--accent-lime, #22C55E);"></i>LIVE RUN';
+      $('lrtHeaderTitle').innerHTML = '<i class="fa-solid fa-person-running me-2" style="color:var(--accent);"></i>Live run';
     }
     if ($('lrtElapsed')) $('lrtElapsed').textContent = '00:00';
     if ($('lrtDistance')) $('lrtDistance').textContent = '0.00';
@@ -2667,7 +2666,7 @@
       viewRuns.forEach(r => {
         if (r.pts.length < 2) return;
         L.polyline(r.pts.map(p => [p.lat, p.lng]), {
-          color: r.type === 'fast' ? '#EF4444' : '#22C55E',
+          color: r.type === 'fast' ? '#EF4444' : (getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#00799F'),
           weight: 5,
           opacity: 1,
           lineCap: 'round',
@@ -2777,7 +2776,7 @@
 
     const runs = splitRouteByFastest(points, range ? range.startKm : null, range ? range.endKm : null);
     const paths = runs.filter(r => r.pts.length > 1).map(r =>
-      `<path d="${pathOf(r.pts)}" fill="none" stroke="${r.type === 'fast' ? '#EF4444' : '#22C55E'}" stroke-width="${r.type === 'fast' ? 4 : 3.5}" stroke-linecap="round" stroke-linejoin="round" />`
+      `<path d="${pathOf(r.pts)}" fill="none" stroke="${r.type === 'fast' ? 'var(--rc-fast, #EF4444)' : 'var(--accent)'}" stroke-width="${r.type === 'fast' ? 4 : 3.5}" stroke-linecap="round" stroke-linejoin="round" />`
     ).join('');
 
     const startPt = toXY(points[0]);
@@ -2786,8 +2785,8 @@
     container.innerHTML = `
       <svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" style="display:block; overflow:visible;" role="img" aria-label="Route trail">
         ${paths}
-        <circle cx="${startPt[0].toFixed(1)}" cy="${startPt[1].toFixed(1)}" r="5" fill="#22C55E" stroke="#FFFFFF" stroke-width="2" />
-        <circle cx="${finishPt[0].toFixed(1)}" cy="${finishPt[1].toFixed(1)}" r="5" fill="#111827" stroke="#FFFFFF" stroke-width="2" />
+        <circle cx="${startPt[0].toFixed(1)}" cy="${startPt[1].toFixed(1)}" r="5" fill="var(--bg-card)" stroke="var(--text-primary)" stroke-width="3" />
+        <circle cx="${finishPt[0].toFixed(1)}" cy="${finishPt[1].toFixed(1)}" r="5" fill="var(--accent)" stroke="var(--bg-card)" stroke-width="2" />
       </svg>
     `;
   }
@@ -2958,7 +2957,8 @@
     }
 
     const runCard = splitsList ? splitsList.closest('.run-card-modern') : null;
-    const dateStr = runCard ? (runCard.querySelector('.rc-date')?.textContent?.trim() || '') : '';
+    const dateEl = runCard ? runCard.querySelector('.rc-date') : null;
+    const dateStr = dateEl ? (dateEl.dataset.date || dateEl.textContent.trim()) : '';
     const username = (window.userData && window.userData.username) || (document.getElementById('profileUsername')?.textContent?.trim() || 'runner').replace('@', '');
 
     window.openTrailShareModal({
@@ -3033,8 +3033,9 @@
     return points.slice(trimCount, points.length - trimCount);
   }
 
-  // Same colours as the run cards: green route, red fastest km.
-  const ROUTE_GREEN = '#22C55E';
+  // Same colours as the run cards: the accent route, red fastest km.
+  // (The name stays: the sticker option is still keyed 'green'.)
+  const ROUTE_GREEN = '#2BD4F5';
   const ROUTE_RED = '#EF4444';
 
   function generateTrailSvg(points, shapeName, w, h, options) {
@@ -3124,7 +3125,7 @@
           splitSvg = splits.map(s => {
             const [sx, sy] = toScreen(s.lat, s.lng);
             return `<g transform="translate(${sx},${sy})">
-              <circle r="10" fill="#0F1218" stroke="${isWhite ? '#ffffff' : ROUTE_GREEN}" stroke-width="2"/>
+              <circle r="10" fill="#000000" stroke="${isWhite ? '#ffffff' : ROUTE_GREEN}" stroke-width="2"/>
               <text y="3.5" font-size="9" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="'Inter', sans-serif">${s.km}</text>
             </g>`;
           }).join('');

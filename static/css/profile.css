@@ -3,25 +3,25 @@
 .profile-hero::before {
   content: '';
   position: absolute; inset: 0;
-  background: radial-gradient(ellipse at 50% -20%, rgba(22,131,247,0.06) 0, transparent 65%);
+  background: radial-gradient(ellipse at 50% -20%, color-mix(in srgb, var(--accent) 6%, transparent) 0, transparent 65%);
   pointer-events: none;
 }
 .avatar-ring {
   width: 96px; height: 96px;
   border-radius: 50%;
   border: 3px solid var(--accent);
-  box-shadow: 0 0 24px rgba(22,131,247,0.25);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 25%, transparent);
   position: relative; overflow: hidden; flex-shrink: 0;
   transition: box-shadow 0.3s ease;
 }
-.avatar-ring:hover { box-shadow: 0 0 36px rgba(22,131,247,0.4); }
+.avatar-ring:hover { box-shadow: 0 0 36px color-mix(in srgb, var(--accent) 40%, transparent); }
 .avatar-ring img { width: 100%; height: 100%; object-fit: cover; display: none; }
 .avatar-ring img.loaded { display: block; }
 .avatar-initials {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 2.2rem; font-weight: 800;
-  background: linear-gradient(135deg, rgba(22,131,247,0.12), rgba(22,131,247,0.04));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--accent) 4%, transparent));
   color: var(--accent);
 }
 .profile-name {
@@ -81,8 +81,8 @@ html[data-theme="light"] body .profile-name {
   background: var(--bg-card); padding: 1rem 0.8rem; text-align: center;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-.badge-card.earned { border-color: rgba(22,131,247,0.25); background: rgba(22,131,247,0.05); }
-.badge-card.earned:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(22,131,247,0.14); }
+.badge-card.earned { border-color: color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.badge-card.earned:hover { transform: translateY(-2px); box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 14%, transparent); }
 .badge-card.locked { opacity: 0.42; filter: grayscale(0.6); }
 .badge-icon { font-size: 2rem; display: block; margin-bottom: 0.4rem; }
 .badge-name { font-size: 0.78rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.2rem; }
@@ -106,19 +106,10 @@ html[data-theme="light"] body .profile-name {
 .profile-hm-grid { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; gap: 3px; }
 .profile-hm-cell { width: 13px; height: 13px; border-radius: 3px; background: var(--border-subtle); transition: transform 0.15s ease; }
 .profile-hm-cell:hover { transform: scale(1.4); cursor: pointer; }
-.profile-hm-cell[data-level="1"] { background: rgba(22,131,247,0.22); }
-.profile-hm-cell[data-level="2"] { background: rgba(22,131,247,0.45); }
-.profile-hm-cell[data-level="3"] { background: rgba(22,131,247,0.70); }
-.profile-hm-cell[data-level="4"] { background: #1683F7; box-shadow: 0 0 6px rgba(22,131,247,0.45); }
-/* Light mode: the dark-mode blue-intensity scale reads as low-contrast on
-   a light background (no override existed at all before this) -- reuse
-   the same GitHub-style green scale index.html's own heatmap already
-   uses in light mode, for cross-page consistency too. */
-html[data-theme="light"] .profile-hm-cell { background: #ebedf0; }
-html[data-theme="light"] .profile-hm-cell[data-level="1"] { background: #9be9a8; }
-html[data-theme="light"] .profile-hm-cell[data-level="2"] { background: #40c463; }
-html[data-theme="light"] .profile-hm-cell[data-level="3"] { background: #30a14e; }
-html[data-theme="light"] .profile-hm-cell[data-level="4"] { background: #216e39; box-shadow: none; }
+.profile-hm-cell[data-level="1"] { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.profile-hm-cell[data-level="2"] { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.profile-hm-cell[data-level="3"] { background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.profile-hm-cell[data-level="4"] { background: var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent); }
 .edit-panel {
   border: 1px solid rgba(34,197,94,0.18);
   background: rgba(34,197,94,0.03);
@@ -132,7 +123,7 @@ html[data-theme="light"] .profile-hm-cell[data-level="4"] { background: #216e39;
 }
 .form-control-dark:focus {
   outline: none; border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(22,131,247,0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
   background: rgba(0,0,0,0.4); color: var(--text-primary);
 }
 .char-count { font-size: 0.68rem; color: var(--text-tertiary); text-align: right; margin-top: 0.2rem; }
@@ -183,3 +174,26 @@ html[data-theme="light"] .profile-hm-cell[data-level="4"] { background: #216e39;
     width: 24px; height: 24px; font-size: 0.55rem;
   }
 }
+
+/* ── Track look ── */
+.profile-hero::before { display: none; }
+.profile-name, body.light-theme .profile-name, html[data-theme="light"] body .profile-name { background: none; -webkit-text-fill-color: currentColor; color: var(--text-primary); letter-spacing: -0.035em; }
+.avatar-ring, .avatar-ring:hover { box-shadow: none; }
+.avatar-initials { background: var(--bg-input); color: var(--text-primary); }
+.social-stat { text-align: left; }
+.social-stat .val, .stat-card .val, .pb-card .pb-val { color: var(--text-primary); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.social-stat .lbl, .stat-card .lbl, .pb-card .pb-label { font-size: 0.8125rem; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text-secondary); }
+.stat-card { text-align: left; }
+.stat-card .icon, .pb-card .pb-icon { display: none; }
+.section-header { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; text-transform: none; color: var(--text-primary); }
+.section-header::after { display: none; }
+.pb-card { border: 0; border-radius: 18px; }
+.pb-card:hover, .badge-card.earned:hover { transform: none; box-shadow: none; }
+.pb-card .pb-date, .badge-desc, .badge-date, .badge-progress-text { font-size: 0.8125rem; }
+.badge-name { font-size: 0.875rem; }
+.badge-card, .badge-card.earned { border: 0; border-radius: 18px; }
+.next-race-pill { border: 0; background: var(--accent-soft); color: var(--accent); }
+.edit-panel { border: 0; border-radius: 18px; background: var(--bg-input); }
+.edit-panel h6 { color: var(--text-primary); font-size: 1rem; letter-spacing: -0.01em; text-transform: none; }
+.profile-hm-cell { background: var(--lane); border-radius: 4px; }
+.profile-hm-cell[data-level="4"] { box-shadow: none; }

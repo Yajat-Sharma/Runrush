@@ -3,67 +3,29 @@
      ============================================== -->
 <div id="challengesView" style="display: none;" class="view-section fade-in">
   <!-- Challenges Header & Summary Stats -->
-  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-    <div>
-      <h2 class="h4 mb-0 fw-bold d-flex align-items-center gap-2" style="letter-spacing: -0.3px;">
-        Friendly Challenges
-      </h2>
-      <p class="text-secondary small mb-0 mt-1">Head-to-head running duels with fellow runners.</p>
-    </div>
-    <div class="d-flex align-items-center gap-2">
-      <button class="btn btn-sm rr-btn-primary d-flex align-items-center gap-2 px-3 py-2" data-action="openChallengeBuilder" data-args='[null, "GROUP"]'>
-        <i class="fa-solid fa-users"></i> Group Challenge
-      </button>
-      <button class="btn btn-sm btn-glass d-flex align-items-center gap-2 px-3 py-2" data-action="switchChallengeTab" data-args='["discover"]'>
-        <i class="fa-solid fa-plus"></i> New Duel
-      </button>
-    </div>
-  </div>
-
-  <!-- Summary Stats Card -->
-  <div class="glass p-3 mb-4" id="challengesSummaryCard" style="border-radius: 20px;">
-    <div class="row g-2 text-center align-items-center">
-      <div class="col-4 col-sm">
-        <div class="text-secondary" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px;">Played</div>
-        <div class="fw-bold fs-5" id="chStatParticipated" style="color: var(--text-main);">-</div>
-      </div>
-      <div class="col-4 col-sm" style="border-left: 1px solid var(--border-subtle);">
-        <div class="text-secondary" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px;">Wins</div>
-        <div class="fw-bold fs-5 text-success" id="chStatWins">-</div>
-      </div>
-      <div class="col-4 col-sm" style="border-left: 1px solid var(--border-subtle);">
-        <div class="text-secondary" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px;">Losses</div>
-        <div class="fw-bold fs-5 text-danger" id="chStatLosses">-</div>
-      </div>
-      <div class="col-6 col-sm" style="border-left: 1px solid var(--border-subtle);">
-        <div class="text-secondary" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px;">Draws</div>
-        <div class="fw-bold fs-5 text-warning" id="chStatDraws">-</div>
-      </div>
-      <div class="col-6 col-sm" style="border-left: 1px solid var(--border-subtle);">
-        <div class="text-secondary" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px;">Medals 🎖️</div>
-        <div class="fw-bold fs-5" id="chStatMedals" style="color: var(--accent);">-</div>
-      </div>
-    </div>
+  <header class="tk-page-head">
+    <h1>Duels</h1>
+    <button type="button" class="tk-btn tk-btn-quiet" data-action="openChallengeBuilder" data-args='[null, "GROUP"]'>New group duel</button>
+  </header>
+  <div class="tk-seg d-md-none">
+    <button type="button" class="is-on" aria-current="page" data-action="switchTab" data-args='["challenges"]'>Duels</button>
+    <button type="button" data-action="switchTab" data-args='["leaderboard"]'>Leaderboard</button>
   </div>
 
   <!-- Sub-Navigation Pills -->
   <div class="d-flex gap-2 mb-4 overflow-auto py-1 hide-scrollbar">
-    <button class="btn achievement-nav-pill active d-inline-flex align-items-center" id="btnChTabDiscover" data-action="switchChallengeTab" data-args='["discover"]'>
-      <i class="fa-solid fa-users-viewfinder me-2"></i>
-      <span>Discover Players</span>
+    <button class="btn achievement-nav-pill active d-inline-flex align-items-center" id="btnChTabOngoing" data-action="switchChallengeTab" data-args='["ongoing"]'>
+      <span>Running now</span>
+    </button>
+    <button class="btn achievement-nav-pill d-inline-flex align-items-center" id="btnChTabDiscover" data-action="switchChallengeTab" data-args='["discover"]'>
+      <span>Find runners</span>
     </button>
     <button class="btn achievement-nav-pill d-inline-flex align-items-center" id="btnChTabInvitations" data-action="switchChallengeTab" data-args='["invitations"]'>
-      <i class="fa-solid fa-envelope me-2"></i>
-      <span>Invitations</span>
+            <span>Invitations</span>
       <span class="badge rounded-pill bg-danger ms-2" id="chInvitationsBadge" style="display:none;">0</span>
     </button>
-    <button class="btn achievement-nav-pill d-inline-flex align-items-center" id="btnChTabOngoing" data-action="switchChallengeTab" data-args='["ongoing"]'>
-      <i class="fa-solid fa-fire me-2"></i>
-      <span>Ongoing</span>
-    </button>
     <button class="btn achievement-nav-pill d-inline-flex align-items-center" id="btnChTabHistory" data-action="switchChallengeTab" data-args='["history"]'>
-      <i class="fa-solid fa-clock-rotate-left me-2"></i>
-      <span>History</span>
+            <span>History</span>
     </button>
   </div>
 
@@ -168,6 +130,29 @@
       </button>
     </div>
   </div>
+
+  <h2 class="tk-month-head">Your record</h2>
+  <!-- Summary Stats Card -->
+  <div class="tk-card mb-3" id="challengesSummaryCard">
+    <div class="row g-2 text-center align-items-center">
+      <div class="col-4 col-sm"><div class="tk-stat-label">Played</div>
+        <div class="fw-bold fs-5" id="chStatParticipated" style="color: var(--text-main);">-</div>
+      </div>
+      <div class="col-4 col-sm"><div class="tk-stat-label">Wins</div>
+        <div class="fw-bold fs-5 text-success" id="chStatWins">-</div>
+      </div>
+      <div class="col-4 col-sm"><div class="tk-stat-label">Losses</div>
+        <div class="fw-bold fs-5 text-danger" id="chStatLosses">-</div>
+      </div>
+      <div class="col-6 col-sm"><div class="tk-stat-label">Draws</div>
+        <div class="fw-bold fs-5 text-warning" id="chStatDraws">-</div>
+      </div>
+      <div class="col-6 col-sm"><div class="tk-stat-label">Medals</div>
+        <div class="fw-bold fs-5" id="chStatMedals" style="color: var(--accent);">-</div>
+      </div>
+    </div>
+  </div>
+
 </div> <!-- /#challengesView -->
 
 <!-- ==============================================
@@ -175,7 +160,7 @@
      ============================================== -->
 <div class="modal fade" id="challengeBuilderModal" tabindex="-1" aria-labelledby="challengeBuilderModalTitle" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content glass text-light border-0" style="border-radius: 24px; overflow: hidden; background: var(--bg-card); border: 1px solid var(--border-color) !important;">
+    <div class="modal-content glass text-light border-0" style="border-radius: 24px; overflow: hidden; background: var(--bg-card);">
       
       <!-- Modal Header with Stepper -->
       <div class="modal-header border-0 pb-0 px-4 pt-4 d-flex justify-content-between align-items-center">
@@ -203,7 +188,7 @@
             <i class="fa-solid fa-user me-1"></i> 1v1 Duel
           </button>
           <button type="button" class="btn btn-sm flex-fill cb-mode-btn" id="cbModeGroupBtn" data-action="setBuilderMode" data-args='["GROUP"]'>
-            <i class="fa-solid fa-users me-1"></i> Group Showdown (3–10)
+            <i class="fa-solid fa-users me-1"></i> Group (3–10)
           </button>
         </div>
 
@@ -412,7 +397,7 @@
             Next <i class="fa fa-chevron-right ms-1"></i>
           </button>
           <button type="button" class="btn rr-btn-primary px-4" id="cbSubmitBtn" style="display:none;" data-action="submitChallengeForm">
-            <span id="cbSubmitText">⚔️ Send Challenge</span>
+            <span id="cbSubmitText">Send challenge</span>
             <span id="cbSubmitSpinner" class="spinner-border spinner-border-sm ms-1" style="display:none;"></span>
           </button>
         </div>
@@ -427,12 +412,12 @@
      ============================================== -->
 <div class="modal fade" id="challengeInvitationPopupModal" tabindex="-1" aria-labelledby="challengeInvitationPopupTitle" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content glass text-light border-0" style="border-radius: 24px; overflow: hidden; background: var(--bg-card); border: 1px solid var(--border-color) !important;">
+    <div class="modal-content glass text-light border-0" style="border-radius: 24px; overflow: hidden; background: var(--bg-card);">
       
       <!-- Popup Header -->
       <div class="modal-header border-0 pb-0 px-4 pt-4 d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-2">
-          <span class="badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308; font-weight: 700; border-radius: 8px;">⚔️ CHALLENGE INVITATION</span>
+          <span class="badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308; font-weight: 700; border-radius: 8px;">Duel invitation</span>
           <span id="popupInvitationCounter" class="text-secondary small" style="display:none;">1 of 1</span>
         </div>
         <button type="button" class="btn-close btn-close-white" data-action="dismissInvitationPopup" aria-label="Close"></button>
@@ -477,7 +462,7 @@
             Decline
           </button>
           <button type="button" class="btn rr-btn-primary flex-fill py-2" id="popupAcceptBtn" data-action="respondToPopupInvitation" data-args='["accept"]'>
-            ⚔️ Accept Challenge
+            Accept duel
           </button>
         </div>
         <div class="d-flex justify-content-between align-items-center w-100 pt-1">
@@ -502,7 +487,7 @@
      ============================================== -->
 <div class="modal fade" id="challengeDetailsModal" tabindex="-1" aria-labelledby="challengeDetailsModalTitle">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content glass text-light border-0" style="border-radius: 24px; overflow: hidden; background: var(--bg-card); border: 1px solid var(--border-color) !important;">
+    <div class="modal-content glass text-light border-0" style="border-radius: 24px; overflow: hidden; background: var(--bg-card);">
       <div class="modal-header border-0 pb-0 px-4 pt-4 d-flex justify-content-between align-items-center">
         <h5 class="modal-title fw-bold" id="challengeDetailsModalTitle">Challenge Details</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -522,7 +507,7 @@
      ============================================== -->
 <div class="modal fade" id="challengeProgressModal" tabindex="-1" aria-labelledby="challengeProgressModalTitle">
   <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-    <div class="modal-content glass text-light border-0" style="border-radius: 24px; overflow: hidden; background: var(--bg-card); border: 1px solid var(--border-color) !important;">
+    <div class="modal-content glass text-light border-0" style="border-radius: 24px; overflow: hidden; background: var(--bg-card);">
       
       <div class="modal-header border-0 pb-0 px-4 pt-4 d-flex justify-content-between align-items-center">
         <div>

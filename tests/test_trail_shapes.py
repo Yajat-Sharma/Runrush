@@ -165,7 +165,7 @@ def test_trail_share_design_rules():
     assert 'fill="#ffffff" text-anchor="middle" font-family="\'Inter\', sans-serif">${s.km}</text>' in svg_fn
 
     # 2. Route: the run cards' green, with the fastest km in red; start green, finish dark
-    assert "const ROUTE_GREEN = '#22C55E'" in js_content
+    assert "const ROUTE_GREEN = '#2BD4F5'" in js_content
     assert "const ROUTE_RED = '#EF4444'" in js_content
     assert 'stroke="${baseStroke}" stroke-width="6"' in svg_fn
     assert 'fill="${ROUTE_GREEN}" stroke="#ffffff" stroke-width="3"' in svg_fn
@@ -218,10 +218,10 @@ def test_live_run_modal_review_design_rules():
     assert 'color: #ffffff;' in content  # split badge text
 
     # Labels: Muted grey (#9ca3af)
-    assert 'color:#9ca3af;margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;">Distance</div>' in content
-    assert 'color:#9ca3af;margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;">Duration</div>' in content
-    assert 'color:#9ca3af;margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;">Avg Pace</div>' in content
-    assert 'color:#9ca3af;margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;">Calories</div>' in content
+    assert 'color:#9ca3af;margin-top:4px;">Distance</div>' in content
+    assert 'color:#9ca3af;margin-top:4px;">Duration</div>' in content
+    assert 'color:#9ca3af;margin-top:4px;">Avg Pace</div>' in content
+    assert 'color:#9ca3af;margin-top:4px;">Calories</div>' in content
 
     # Background: Deep charcoal / navy (#151a24 and rgba(18, 22, 32, 0.96))
     assert 'background:#151a24;' in content

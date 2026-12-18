@@ -39,9 +39,10 @@
 
   <!-- RunRush CSP Actions Dispatcher -->
   <script src="{{ url_for('static', filename='js/actions.js', v='act-v2') }}"></script>
+  <script src="{{ url_for('static', filename='js/format.js', v='fmt-v2') }}"></script>
 
   {% include "partials/_design_system_links.html" %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/challenges.css') }}?v=4">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/challenges.css') }}?v=5">
 
   <style nonce="{{ csp_nonce() }}">
 
@@ -138,9 +139,9 @@
       --premium-surface: #0F1218;
       --premium-hover:   #141820;
       --premium-border:  rgba(255, 255, 255, 0.08);
-      --primary-blue:    #00D2FF;
-      --bright-blue:     #00B4D8;
-      --cyan-accent:     #00D2FF;
+      --primary-blue:    var(--accent);
+      --bright-blue:     var(--accent);
+      --cyan-accent:     var(--accent);
       --text-main:   #F3F4F6;
       --text-muted:  #9BA3AF;
       --text-faint:  #6B7280;
@@ -151,9 +152,9 @@
       --premium-surface: #FFFFFF;
       --premium-hover:   #F8FAFC;
       --premium-border:  rgba(0, 0, 0, 0.1);
-      --primary-blue:    #007CC3;
-      --bright-blue:     #005C94;
-      --cyan-accent:     #007CC3;
+      --primary-blue:    var(--accent);
+      --bright-blue:     var(--accent);
+      --cyan-accent:     var(--accent);
       --text-main:   #0F172A;
       --text-muted:  #475569;
       --text-faint:  #64748B;
@@ -261,17 +262,17 @@
 
     /* ── GLASS CARDS ── */
     .glass {
-      background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.12) 0%, transparent 60%),
+      background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 60%),
                   linear-gradient(160deg, #161926 0%, #0e1017 100%);
       border-radius: 20px;
       border: 1px solid rgba(255, 255, 255, 0.09);
-      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(0, 210, 255, 0.03);
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in srgb, var(--accent) 3%, transparent);
       transition: all 0.25s ease;
     }
 
     .glass:hover {
-      border-color: rgba(0, 210, 255, 0.28);
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 20px rgba(0, 210, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 20px color-mix(in srgb, var(--accent) 8%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
 
     [data-theme="light"] .glass {
@@ -287,13 +288,13 @@
        generic "transition: 0.2s" before with no :active state at all. */
     /* "Start New Run" highlight on Home's Log a run card */
     @keyframes logRunGlow {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(22, 131, 247, 0); }
-      30%, 70% { box-shadow: 0 0 0 4px rgba(22, 131, 247, 0.55), 0 0 32px 6px rgba(22, 131, 247, 0.35); }
+      0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
+      30%, 70% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 32px 6px color-mix(in srgb, var(--accent) 35%, transparent); }
     }
     #quickStartSection { border-radius: 24px; }
     #quickStartSection.log-run-glow { animation: logRunGlow 1.5s ease-in-out 2; }
     @media (prefers-reduced-motion: reduce) {
-      #quickStartSection.log-run-glow { animation: none; box-shadow: 0 0 0 3px rgba(22, 131, 247, 0.55); }
+      #quickStartSection.log-run-glow { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); }
     }
 
     /* Log Run: saving animation */
@@ -330,19 +331,19 @@
     .voice-modal-header, .voice-modal-footer { border: 0; padding: 1.25rem 1.35rem; }
     .voice-modal-body { padding: 0 1.35rem 1.35rem; }
     .voice-eyebrow, .voice-section-label {
-      color: var(--accent, #1683F7); font-size: 0.7rem; font-weight: 800;
+      color: var(--accent); font-size: 0.7rem; font-weight: 800;
       letter-spacing: 0.1em; text-transform: uppercase;
     }
     .voice-subtitle { color: var(--text-muted); font-size: 0.84rem; }
     .voice-listen-card {
       display: flex; align-items: center; gap: 0.8rem; padding: 1rem;
-      border: 1px solid rgba(22, 131, 247, 0.25); border-radius: 18px;
-      background: linear-gradient(135deg, rgba(22, 131, 247, 0.12), rgba(22, 131, 247, 0.03));
+      border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 18px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--accent) 3%, transparent));
     }
     .voice-mic-button {
       display: inline-flex; align-items: center; gap: 0.5rem; border: 0;
       border-radius: 999px; padding: 0.7rem 1rem; color: #fff;
-      background: var(--accent, #1683F7); font-weight: 700; transition: 0.2s ease;
+      background: var(--accent); font-weight: 700; transition: 0.2s ease;
     }
     .voice-mic-button:hover { filter: brightness(1.08); transform: translateY(-1px); }
     .voice-mic-button.is-listening { background: #dc3545; animation: voicePulse 1.4s ease-in-out infinite; }
@@ -434,7 +435,7 @@
     /* ── STAT CARDS ── */
     .stat-card {
       border-radius: 16px;
-      background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.08) 0%, transparent 60%),
+      background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 60%),
                   linear-gradient(160deg, #161926 0%, #0e1017 100%);
       border: 1px solid rgba(255, 255, 255, 0.09);
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -445,15 +446,15 @@
     }
 
     html:not([data-theme="light"]) body .stat-card {
-      background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.08) 0%, transparent 60%),
+      background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 60%),
                   linear-gradient(160deg, #161926 0%, #0e1017 100%);
       border: 1px solid rgba(255, 255, 255, 0.09);
     }
 
     .stat-card:hover {
       transform: translateY(-3px) scale(1.01);
-      border-color: rgba(0, 210, 255, 0.35);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 16px rgba(0, 210, 255, 0.15);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 16px color-mix(in srgb, var(--accent) 15%, transparent);
     }
 
     [data-theme="light"] .stat-card {
@@ -555,7 +556,7 @@
     [data-theme="light"] .upload-dropzone:hover {
       background: var(--border-subtle);
       border-color: var(--accent) !important;
-      box-shadow: 0 0 16px rgba(0, 119, 136, 0.08);
+      box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 8%, transparent);
     }
 
     #screenshotDropZone:hover {
@@ -1174,7 +1175,7 @@
     }
     .dash-hero-spotlight {
       position: relative;
-      background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.12) 0%, transparent 60%),
+      background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 60%),
                   linear-gradient(160deg, #161926 0%, #0e1017 100%);
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 22px;
@@ -1182,7 +1183,7 @@
       box-shadow: 
         0 18px 45px rgba(0, 0, 0, 0.5),
         inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        inset 0 0 0 1px rgba(0, 210, 255, 0.03);
+        inset 0 0 0 1px color-mix(in srgb, var(--accent) 3%, transparent);
       overflow: hidden;
     }
     .dash-spotlight-ambient {
@@ -1204,14 +1205,14 @@
       width: 50px;
       height: 50px;
       border-radius: 16px;
-      background: linear-gradient(135deg, #00d2ff 0%, #1683f7 100%);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent) 100%);
       display: flex;
       align-items: center;
       justify-content: center;
       color: #fff;
       font-weight: 800;
       font-size: 1.25rem;
-      box-shadow: 0 0 18px rgba(0, 210, 255, 0.35);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
       flex-shrink: 0;
       overflow: hidden;
     }
@@ -1230,7 +1231,7 @@
       font-weight: 800;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: rgba(0, 210, 255, 0.75);
+      color: color-mix(in srgb, var(--accent) 75%, transparent);
       line-height: 1;
     }
     .dash-spotlight-level-tag {
@@ -1240,9 +1241,9 @@
       text-transform: uppercase;
       padding: 2px 8px;
       border-radius: 6px;
-      background: rgba(0, 210, 255, 0.1);
-      border: 1px solid rgba(0, 210, 255, 0.28);
-      color: #00d2ff;
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+      color: var(--accent);
       line-height: 1.2;
     }
     .dash-spotlight-name {
@@ -1335,9 +1336,9 @@
       gap: 4px;
       font-size: 0.65rem;
       font-weight: 700;
-      color: #00d2ff;
-      background: rgba(0, 210, 255, 0.1);
-      border: 1px solid rgba(0, 210, 255, 0.28);
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
       padding: 1px 7px;
       border-radius: 999px;
       white-space: nowrap;
@@ -1356,7 +1357,7 @@
       border-radius: 16px !important;
     }
     [data-theme="light"] .dash-spotlight-eyebrow {
-      color: #007AFF !important;
+      color: var(--accent) !important;
       font-weight: 700 !important;
       letter-spacing: 0.06em !important;
     }
@@ -1369,15 +1370,15 @@
       font-weight: 800 !important;
     }
     [data-theme="light"] .dash-spotlight-level-tag {
-      background: rgba(0, 122, 255, 0.08) !important;
-      color: #007AFF !important;
-      border: 1px solid rgba(0, 122, 255, 0.18) !important;
+      background: color-mix(in srgb, var(--accent) 8%, transparent) !important;
+      color: var(--accent) !important;
+      border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent) !important;
       border-radius: 100px !important;
       font-weight: 600 !important;
     }
     [data-theme="light"] .dash-spotlight-avatar {
-      background: linear-gradient(135deg, #007AFF 0%, #5856D6 100%) !important;
-      box-shadow: 0 4px 16px rgba(0, 122, 255, 0.35) !important;
+      background: linear-gradient(135deg, var(--accent) 0%, #5856D6 100%) !important;
+      box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 35%, transparent) !important;
       border-radius: 20px !important;
     }
 
@@ -1505,18 +1506,18 @@
       color: var(--text-main);
     }
     .achievement-nav-pill.active {
-      background: linear-gradient(135deg, #00d2ff 0%, #0099ff 100%) !important;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent) 100%) !important;
       color: #070a10 !important;
-      border-color: #00d2ff !important;
+      border-color: var(--accent) !important;
       font-weight: 700 !important;
-      box-shadow: 0 4px 14px rgba(0, 210, 255, 0.35) !important;
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent) !important;
     }
     [data-theme="light"] .achievement-nav-pill.active {
-      background: #007AFF !important;
-      border-color: #007AFF !important;
+      background: var(--accent) !important;
+      border-color: var(--accent) !important;
       color: #FFFFFF !important;
       font-weight: 700 !important;
-      box-shadow: 0 4px 14px rgba(0, 122, 255, 0.3) !important;
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent) !important;
     }
     .unachieved-record {
       opacity: 0.5;
@@ -1532,19 +1533,19 @@
     }
     /* Challenge cards */
     .challenge-card {
-      background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.10) 0%, transparent 60%),
+      background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 60%),
                   linear-gradient(160deg, #161926 0%, #0e1017 100%);
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 20px;
       padding: 1.1rem 1.25rem;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45),
                   inset 0 1px 0 rgba(255, 255, 255, 0.08),
-                  inset 0 0 0 1px rgba(0, 210, 255, 0.03);
+                  inset 0 0 0 1px color-mix(in srgb, var(--accent) 3%, transparent);
       transition: all 0.2s ease;
     }
     .challenge-card:hover {
-      border-color: rgba(0, 210, 255, 0.32);
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 18px rgba(0, 210, 255, 0.1);
+      border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 18px color-mix(in srgb, var(--accent) 10%, transparent);
     }
     .challenge-card.challenge-complete {
       border-color: var(--success);
@@ -1561,8 +1562,8 @@
     .challenge-progress-fill {
       height: 100%;
       border-radius: 99px;
-      background: linear-gradient(90deg, #00b4d8, #00d2ff);
-      box-shadow: 0 0 8px rgba(0, 210, 255, 0.35);
+      background: linear-gradient(90deg, var(--accent), var(--accent));
+      box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent);
       transition: width 0.4s ease;
     }
     .challenge-complete .challenge-progress-fill { background: var(--success); }
@@ -1573,9 +1574,9 @@
       font-size: 0.78rem;
       padding: 0.2rem 0.65rem;
       border-radius: 20px;
-      background: rgba(0, 210, 255, 0.1);
-      color: #00d2ff;
-      border: 1px solid rgba(0, 210, 255, 0.28);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
       margin-top: 0.5rem;
     }
     .challenge-complete .challenge-reward-pill {
@@ -1587,7 +1588,7 @@
       border-radius: 16px;
       padding: 0.9rem;
       border: 1px solid rgba(255, 255, 255, 0.08);
-      background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.08) 0%, transparent 60%),
+      background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 60%),
                   linear-gradient(160deg, #161926 0%, #0e1017 100%);
       text-align: center;
       transition: all 0.25s;
@@ -1595,13 +1596,13 @@
       overflow:hidden;
     }
     .badge-card.unlocked {
-      border-color: rgba(0, 210, 255, 0.35);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), 0 0 16px rgba(0, 210, 255, 0.12);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), 0 0 16px color-mix(in srgb, var(--accent) 12%, transparent);
     }
     .badge-card.unlocked:hover {
       transform: translateY(-3px);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 22px rgba(0, 210, 255, 0.25);
-      border-color: rgba(0, 210, 255, 0.5);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 22px color-mix(in srgb, var(--accent) 25%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 50%, transparent);
     }
     .badge-card.locked { opacity:0.45; filter:grayscale(0.6); }
     .badge-icon { font-size: 2rem; display:block; margin-bottom:0.4rem; }
@@ -1780,10 +1781,10 @@
       color: #8E8E93 !important;
     }
     [data-theme="light"] .bottom-tab-nav .nav-item.active {
-      color: #007AFF !important;
+      color: var(--accent) !important;
     }
     [data-theme="light"] .bottom-tab-nav .nav-item.active .icon {
-      color: #007AFF !important;
+      color: var(--accent) !important;
       transform: scale(1.12) !important;
     }
     
@@ -1879,7 +1880,7 @@
     }
     .share-card-tabs button:hover { color: #fff; }
     .share-card-tabs button[aria-selected="true"] { background: rgba(255,255,255,0.14); color: #fff; }
-    .share-card-tabs button:focus-visible { outline: 2px solid var(--accent, #00D2FF); outline-offset: 2px; }
+    .share-card-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     .share-card-actions {
       display: flex;
@@ -1897,7 +1898,7 @@
       transition: background-color 0.15s ease, border-color 0.15s ease;
       border: 1px solid transparent;
     }
-    .share-card-actions button:focus-visible { outline: 2px solid var(--accent, #00D2FF); outline-offset: 2px; }
+    .share-card-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .share-card-actions .btn-share-download {
       background: #F3F4F6;
       color: #07090C;
@@ -2056,9 +2057,9 @@
       color: var(--text-primary);
     }
     .drawer-nav-item.active {
-      background: rgba(22,131,247,0.08);
-      color: #1683F7;
-      border-left: 3px solid #1683F7;
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      color: var(--accent);
+      border-left: 3px solid var(--accent);
       border-radius: 0 8px 8px 0;
     }
     .drawer-nav-item .nav-icon {
@@ -2068,13 +2069,13 @@
       opacity: 0.8;
     }
     .drawer-nav-item.active .nav-icon {
-      color: #1683F7;
+      color: var(--accent);
       opacity: 1;
     }
     .drawer-motivation {
       background: #0F1420;
       border: 1px solid rgba(255,255,255,0.07);
-      border-left: 3px solid #1683F7;
+      border-left: 3px solid var(--accent);
       border-radius: 12px;
     }
     .drawer-logout-btn {
@@ -2093,7 +2094,7 @@
     }
     /* ── RUN CARDS: HIGH CONTRAST DARK MODE ── */
     html:not([data-theme="light"]) body .rc-primary { color: #F8FAFC !important; }
-    html:not([data-theme="light"]) body .rc-accent { color: #00D2FF !important; }
+    html:not([data-theme="light"]) body .rc-accent { color: var(--accent) !important; }
     html:not([data-theme="light"]) body .rc-muted { color: #94A3B8 !important; }
     html:not([data-theme="light"]) body .rc-light { color: #E2E8F0 !important; }
     
@@ -2104,16 +2105,16 @@
 
     /* ── WEEKLY GOAL SAVE BUTTON FIX ── */
     #saveGoalBtn {
-      background-color: #1683F7 !important;
+      background-color: var(--accent) !important;
       color: #FFFFFF !important;
       font-weight: 600 !important;
       border: none !important;
       transition: background-color 0.2s, box-shadow 0.2s;
     }
     #saveGoalBtn:hover, #saveGoalBtn:focus {
-      background-color: #1168c4 !important;
+      background-color: var(--accent) !important;
       color: #FFFFFF !important;
-      box-shadow: 0 4px 12px rgba(22, 131, 247, 0.3) !important;
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent) !important;
     }
     #saveGoalBtn:disabled {
       background-color: #0e4c8f !important;
@@ -2128,7 +2129,7 @@
         -webkit-backdrop-filter: none !important;
       }
       html:not([data-theme="light"]) body .glass {
-        background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.12) 0%, transparent 60%),
+        background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 60%),
                     linear-gradient(160deg, #161926 0%, #0e1017 100%) !important;
         border: 1px solid rgba(255, 255, 255, 0.09) !important;
       }
@@ -2164,7 +2165,7 @@
     }
     html:not([data-theme="light"]) body .alert-info {
       background: var(--bg-surface);
-      border-color: rgba(22, 131, 247, 0.18);
+      border-color: color-mix(in srgb, var(--accent) 18%, transparent);
       color: var(--accent);
     }
 
@@ -2179,7 +2180,7 @@
     /* Buttons — cyan → blue */
     html:not([data-theme="light"]) body .btn-primary-soft {
       background: var(--accent-soft) !important;
-      border-color: rgba(22, 131, 247, 0.35) !important;
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent) !important;
       color: var(--accent) !important;
     }
     html:not([data-theme="light"]) body .btn-warning {
@@ -2237,7 +2238,7 @@
     html:not([data-theme="light"]) body .rt-long {
       background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid rgba(0, 210, 255, 0.25);
+      border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
     }
     html:not([data-theme="light"]) body .rt-tempo {
       background: rgba(249,115,22,0.12);
@@ -2259,31 +2260,31 @@
     html:not([data-theme="light"]) body .pz-3 {
       background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid rgba(0, 210, 255, 0.22);
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
     }
 
     /* Achievement / badge cards — cyan accent */
     html:not([data-theme="light"]) body .badge-card.unlocked {
-      border-color: rgba(0, 210, 255, 0.35);
-      background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.12) 0%, transparent 60%),
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+      background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 60%),
                   linear-gradient(160deg, #161926 0%, #0e1017 100%);
     }
     html:not([data-theme="light"]) body .badge-card.unlocked:hover {
       transform: translateY(-3px);
-      box-shadow: 0 0 22px rgba(0, 210, 255, 0.25);
-      border-color: rgba(0, 210, 255, 0.6);
+      box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 25%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 60%, transparent);
     }
     html:not([data-theme="light"]) body .badge-glow {
-      background: radial-gradient(circle at 50% 0%, rgba(0, 210, 255, 0.15) 0%, transparent 70%);
+      background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 15%, transparent) 0%, transparent 70%);
     }
 
     /* Achievement nav pills */
     html:not([data-theme="light"]) body .achievement-nav-pill.active {
-      background: linear-gradient(135deg, #00d2ff 0%, #0099ff 100%) !important;
-      border-color: #00d2ff !important;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent) 100%) !important;
+      border-color: var(--accent) !important;
       color: #070a10 !important;
       font-weight: 700 !important;
-      box-shadow: 0 4px 14px rgba(0, 210, 255, 0.35) !important;
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent) !important;
     }
 
     /* Run card accent */
@@ -2305,14 +2306,14 @@
     /* ── Unified Dashboard Card Surface (Welcome Back, Weekly Leaderboard, Runners Feed, Goals, Track & Log) ── */
     html:not([data-theme="light"]) body .dw-card,
     html:not([data-theme="light"]) body .lar-card {
-      background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.12) 0%, transparent 60%),
+      background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 60%),
                   linear-gradient(160deg, #161926 0%, #0e1017 100%);
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 22px;
       box-shadow: 
         0 18px 45px rgba(0, 0, 0, 0.5),
         inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        inset 0 0 0 1px rgba(0, 210, 255, 0.03);
+        inset 0 0 0 1px color-mix(in srgb, var(--accent) 3%, transparent);
     }
 
     /* ── Unified Eyebrows & Icons (Matching Welcome Back Cyan Style) ── */
@@ -2321,42 +2322,42 @@
       font-weight: 800;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: rgba(0, 210, 255, 0.75);
+      color: color-mix(in srgb, var(--accent) 75%, transparent);
     }
     html:not([data-theme="light"]) body .dw-ic {
-      background: rgba(0, 210, 255, 0.1);
-      border: 1px solid rgba(0, 210, 255, 0.28);
-      color: #00d2ff;
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+      color: var(--accent);
     }
 
     /* ── Log A Run card — matching cyan ambient & eyebrow ── */
     html:not([data-theme="light"]) body .lar-ambient {
-      background: radial-gradient(ellipse 75% 55% at 50% 0%, rgba(0, 210, 255, 0.08) 0%, transparent 70%);
+      background: radial-gradient(ellipse 75% 55% at 50% 0%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 70%);
     }
     html:not([data-theme="light"]) body .lar-eyebrow {
       font-size: 0.65rem;
       font-weight: 800;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: rgba(0, 210, 255, 0.75);
+      color: color-mix(in srgb, var(--accent) 75%, transparent);
     }
     html:not([data-theme="light"]) body .lar-tile-manual .lar-ic {
-      background: rgba(0, 210, 255, 0.1);
-      border-color: rgba(0, 210, 255, 0.28);
-      color: #00d2ff;
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+      color: var(--accent);
     }
     html:not([data-theme="light"]) body .lar-tile-manual:hover {
-      border-color: rgba(0, 210, 255, 0.35);
-      box-shadow: 0 8px 24px rgba(0, 210, 255, 0.15);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+      box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 15%, transparent);
     }
 
     /* ── Leaderboard podium — align to new surfaces ── */
     html:not([data-theme="light"]) body .lb-pill-nav .nav-link.active {
-      background: linear-gradient(135deg, #00d2ff 0%, #0099ff 100%) !important;
-      border-color: #00d2ff !important;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent) 100%) !important;
+      border-color: var(--accent) !important;
       color: #070a10 !important;
       font-weight: 700 !important;
-      box-shadow: 0 4px 14px rgba(0, 210, 255, 0.35) !important;
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent) !important;
     }
 
     /* ── Sidebar ── */
@@ -2364,7 +2365,7 @@
       border-right: 1px solid rgba(255,255,255,0.06);
     }
     html:not([data-theme="light"]) body .premium-sidebar .tab-nav-item.active {
-      background-color: rgba(0, 210, 255, 0.1) !important;
+      background-color: color-mix(in srgb, var(--accent) 10%, transparent) !important;
       color: var(--accent) !important;
     }
     html:not([data-theme="light"]) body .premium-sidebar .tab-nav-item.active i {
@@ -2373,7 +2374,7 @@
 
     /* ── Mobile drawer active state ── */
     html:not([data-theme="light"]) body .drawer-nav-item.active {
-      background: rgba(0, 210, 255, 0.08) !important;
+      background: color-mix(in srgb, var(--accent) 8%, transparent) !important;
       color: var(--accent) !important;
       border-left-color: var(--accent) !important;
     }
@@ -2396,7 +2397,7 @@
 
     /* ── Scrollbar ── */
     html:not([data-theme="light"]) body ::-webkit-scrollbar-thumb {
-      background: rgba(22,131,247,0.35);
+      background: color-mix(in srgb, var(--accent) 35%, transparent);
     }
 
     /* ── Offcanvas (mobile menu) ── */
@@ -2564,7 +2565,7 @@
     
   .hover-opacity-link { opacity: 0.85; transition: opacity 0.2s; } .hover-opacity-link:hover { opacity: 1 !important; }
 </style>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}?v=2">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}?v=3">
 </head>
 
 <body>
@@ -2802,19 +2803,19 @@
       
       <div class="sidebar-menu flex-grow-1 px-3">
         <a href="#" class="nav-item tab-nav-item active" data-tab="home" data-action="switchTab" data-args='["home"]'>
-          <i class="fas fa-home"></i> Home
+          <svg class="tk-side-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg> Today
         </a>
         <a href="#" class="nav-item tab-nav-item" data-tab="runs" data-action="switchTab" data-args='["runs"]'>
-          <i class="fas fa-shoe-prints"></i> Runs
-        </a>
-        <a href="#" class="nav-item tab-nav-item" data-tab="leaderboard" data-action="switchTab" data-args='["leaderboard"]'>
-          <i class="fas fa-trophy"></i> Leaderboard
-        </a>
-        <a href="#" class="nav-item tab-nav-item" data-tab="analytics" data-action="switchTab" data-args='["analytics"]'>
-          <i class="fas fa-chart-line"></i> Analytics
+          <svg class="tk-side-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg> Runs
         </a>
         <a href="#" class="nav-item tab-nav-item" data-tab="challenges" data-action="switchTab" data-args='["challenges"]'>
-          <span class="me-2" style="display:inline-block; width:20px; text-align:center; font-size:1.05rem;">⚔️</span> Challenges
+          <svg class="tk-side-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="7"/><rect x="7" y="10" width="10" height="4" rx="2"/></svg> Duels
+        </a>
+        <a href="#" class="nav-item tab-nav-item" data-tab="leaderboard" data-action="switchTab" data-args='["leaderboard"]'>
+          <svg class="tk-side-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg> Leaderboard
+        </a>
+        <a href="#" class="nav-item tab-nav-item" data-tab="analytics" data-action="switchTab" data-args='["analytics"]'>
+          <svg class="tk-side-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-6M12 20V5M19 20v-9"/></svg> Progress
         </a>
       </div>
       
@@ -2839,7 +2840,7 @@
             <i class="fas fa-bars text-white"></i>
           </button>
           <div class="d-flex align-items-center ms-1">
-            <span class="fw-bold tracking-tight" style="font-size: 1.08rem; letter-spacing: -0.02em; color: var(--text-main);">Run<span style="color: var(--cyan-accent, #00f2ff);">Rush</span></span>
+            <span class="fw-bold tracking-tight" style="font-size: 1.08rem; letter-spacing: -0.02em; color: var(--text-main);">Run<span style="color: var(--cyan-accent);">Rush</span></span>
           </div>
         </div>
         
@@ -2902,10 +2903,10 @@
     <!-- OFFLINE RUNS PANEL -->
     <div id="offlineRunsPanel" class="glass p-3 mb-3" style="display: none;">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <h5 class="mb-0">📤 Offline Runs</h5>
+        <h5 class="mb-0">Offline runs</h5>
         <div>
           <span id="syncStatus" class="text-muted small me-2"></span>
-          <button id="syncNowBtn" data-action="syncNow" class="btn btn-primary btn-sm">🔄 Sync Now</button>
+          <button id="syncNowBtn" data-action="syncNow" class="btn btn-primary btn-sm">Sync now</button>
         </div>
       </div>
       <div id="offlineRunsList"></div>
@@ -3034,98 +3035,61 @@
            ============================================== -->
       <div id="homeView">
 
-        <!-- DASHBOARD HERO — greeting + today's predicted run (from /api/predict-next-run) -->
-        <div class="dash-hero mb-3 rr-anim-fade-in">
-          <div class="dash-hero-spotlight">
-            <div class="dash-spotlight-ambient" aria-hidden="true"></div>
-            
-            <!-- Top Row: Avatar + Welcome info -->
-            <div class="dash-spotlight-header">
-              <div class="dash-spotlight-avatar">
-                {% if has_avatar %}
-                  <img src="/avatar/{{ username }}" alt="Profile" class="dash-spotlight-avatar-img">
-                {% else %}
-                  <span class="dash-spotlight-avatar-initial">{{ (display_name or username or 'R')[0]|upper }}</span>
-                {% endif %}
-              </div>
-              <div class="dash-spotlight-meta">
-                <div class="d-flex align-items-center gap-2">
-                  <span class="dash-spotlight-eyebrow">WELCOME BACK</span>
-                  <span class="dash-spotlight-level-tag"><i class="fas fa-person-running" aria-hidden="true"></i> Runner</span>
-                </div>
-                <h1 class="dash-spotlight-name">{{ display_name or username }}</h1>
-              </div>
+        <!-- WELCOME: who you are, streak, next target (/api/predict-next-run), running plan -->
+        <section class="tk-card tk-welcome dash-hero" aria-label="Welcome">
+          <div class="tk-welcome-head">
+            <div class="tk-avatar">
+              {% if has_avatar %}
+                <img src="/avatar/{{ username }}" alt="">
+              {% else %}
+                <span>{{ (display_name or username or 'R')[0]|upper }}</span>
+              {% endif %}
             </div>
-
-            <!-- Two Stat Capsules: Streak & Next Target -->
-            <div class="dash-spotlight-stats">
-              <!-- Stat Capsule 1: Streak -->
-              <div class="dash-stat-capsule">
-                <div class="dash-stat-top">
-                  <span class="dash-stat-label">Current Streak</span>
-                  <span class="dash-stat-icon-streak"><i class="fas fa-fire" style="color:#ff6e3a;" aria-hidden="true"></i></span>
-                </div>
-                <div class="dash-stat-value">
-                  {% if current_streak and current_streak > 0 %}
-                    {{ current_streak }} <span class="dash-stat-unit">Day{{ 's' if current_streak != 1 else '' }}</span>
-                  {% else %}
-                    0 <span class="dash-stat-unit">Days</span>
-                  {% endif %}
-                </div>
-                <div class="dash-stat-sub text-streak">
-                  {% if current_streak and current_streak > 0 %}
-                    Keep it burning 🔥
-                  {% else %}
-                    Run today to start a streak!
-                  {% endif %}
-                </div>
-              </div>
-
-              <!-- Stat Capsule 2: Prediction Target -->
-              <div class="dash-stat-capsule" id="heroPrediction" data-ran-today="{{ 'true' if ran_today else 'false' }}">
-                <div class="dash-stat-top">
-                  <span class="dash-stat-label">Next Target</span>
-                  <span class="dash-stat-icon-predict" id="heroPredictionStatusIcon">
-                    <i class="fas fa-crosshairs" style="color:var(--cyan-accent, #00f2ff);" aria-hidden="true"></i>
-                  </span>
-                </div>
-                <div class="dash-stat-value" id="heroPredictionVal">
-                  -- <span class="dash-stat-unit">km</span>
-                </div>
-                <div class="dash-stat-sub" id="heroPredictionSub">
-                  Calculating next target...
-                </div>
-              </div>
+            <div class="tk-welcome-name">
+              <p>Welcome back</p>
+              <h1>{{ display_name or username }}</h1>
             </div>
-
-            <!-- Small Circle: Running Plan Launcher -->
-            <div class="dash-spotlight-actions d-flex align-items-center justify-content-between mt-3 pt-2 border-top border-white border-opacity-10" id="dashRunningPlanRow">
-              <div class="d-flex align-items-center gap-2">
-                <button type="button" class="running-plan-circle-btn" id="runningPlanCircleBtn" data-action="openRunningPlanModal" aria-label="Running Plan" title="Running Plan">
-                  <span class="running-plan-circle-ring" id="runningPlanCircleRing"></span>
-                  <span class="running-plan-circle-inner">
-                    <i class="fa-solid fa-flag-checkered" id="runningPlanCircleIcon" aria-hidden="true"></i>
-                    <span class="running-plan-circle-badge" id="runningPlanCircleBadge" style="display:none;"></span>
-                  </span>
-                </button>
-                <div class="running-plan-circle-meta">
-                  <div class="running-plan-circle-title fw-bold" id="runningPlanCircleTitle">Running Plan</div>
-                  <div class="running-plan-circle-sub" id="runningPlanCircleSub">Set a race target &amp; train with AI</div>
-                </div>
-              </div>
-              <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 py-1 fw-bold" id="runningPlanOpenActionBtn" data-action="openRunningPlanModal" style="font-size:0.75rem; border-color: rgba(0, 210, 255, 0.4); color: var(--cyan-accent);">
-                Open Plan
-              </button>
-            </div>
-
           </div>
-        </div>
+
+          <div class="tk-pair">
+            <div class="tk-tile">
+              <span class="tk-tile-label">Streak</span>
+              <span class="tk-tile-value">{{ current_streak or 0 }} <small>day{{ '' if current_streak == 1 else 's' }}</small></span>
+              <span class="tk-tile-note">{% if ran_today %}Done for today{% elif current_streak %}Run today to make it {{ current_streak + 1 }}{% else %}Run today to start one{% endif %}</span>
+            </div>
+            <div class="tk-tile" id="heroPrediction" data-ran-today="{{ 'true' if ran_today else 'false' }}">
+              <span class="tk-tile-label">Next target <span id="heroPredictionStatusIcon"></span></span>
+              <span class="tk-tile-value" id="heroPredictionVal">-- <small>km</small></span>
+              <span class="tk-tile-note" id="heroPredictionSub">Working it out…</span>
+            </div>
+          </div>
+
+          <div class="tk-plan" id="dashRunningPlanRow">
+            <button type="button" class="running-plan-circle-btn" id="runningPlanCircleBtn" data-action="openRunningPlanModal" aria-label="Running plan" title="Running plan">
+              <span class="running-plan-circle-ring" id="runningPlanCircleRing"></span>
+              <span class="running-plan-circle-inner">
+                <i class="fa-solid fa-flag-checkered" id="runningPlanCircleIcon" aria-hidden="true"></i>
+                <span class="running-plan-circle-badge" id="runningPlanCircleBadge" style="display:none;"></span>
+              </span>
+            </button>
+            <div class="running-plan-circle-meta">
+              <div class="running-plan-circle-title" id="runningPlanCircleTitle">Running Plan</div>
+              <div class="running-plan-circle-sub" id="runningPlanCircleSub">Set a race target &amp; train with AI</div>
+            </div>
+            <button type="button" class="tk-btn tk-btn-quiet" id="runningPlanOpenActionBtn" data-action="openRunningPlanModal">Open Plan</button>
+          </div>
+        </section>
+
+        <!-- DUEL: filled in by static/js/track.js from /api/challenges/ongoing -->
+        <section class="tk-card tk-duel" id="duelCard" aria-live="polite">
+          <div id="duelCardBody"><div class="tk-duel-loading" aria-hidden="true"></div></div>
+        </section>
 
         <style nonce="{{ csp_nonce() }}">
           /* Home: header prediction, leaderboard extras, Goals & Progress */
           .dash-hero-predict { display: block; margin-top: 2px; line-height: 1.45; }
           .dash-hero-predict b { color: var(--text-primary); font-weight: 700; }
-          .dw-row-me { border-color: rgba(0, 210, 255, 0.35) !important; background: rgba(0, 210, 255, 0.08) !important; }
+          .dw-row-me { border-color: color-mix(in srgb, var(--accent) 35%, transparent) !important; background: color-mix(in srgb, var(--accent) 8%, transparent) !important; }
 
           /* Small Circle: Running Plan */
           .running-plan-circle-btn {
@@ -3150,14 +3114,14 @@
             position: absolute;
             inset: -2px;
             border-radius: 50%;
-            background: linear-gradient(135deg, #00d2ff, #3b82f6, #a855f7);
+            background: linear-gradient(135deg, var(--accent), #3b82f6, #a855f7);
             z-index: 0;
             opacity: 0.85;
             transition: box-shadow 0.3s ease, opacity 0.3s ease;
           }
           .running-plan-circle-btn.has-plan .running-plan-circle-ring {
             opacity: 1;
-            box-shadow: 0 0 14px rgba(0, 210, 255, 0.5), 0 0 24px rgba(59, 130, 246, 0.3);
+            box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 50%, transparent), 0 0 24px rgba(59, 130, 246, 0.3);
             animation: planRingPulse 3s infinite alternate;
           }
           @keyframes planRingPulse {
@@ -3174,7 +3138,7 @@
             align-items: center;
             justify-content: center;
             z-index: 1;
-            color: #00d2ff;
+            color: var(--accent);
             font-size: 1rem;
             border: 1px solid rgba(255, 255, 255, 0.1);
           }
@@ -3182,7 +3146,7 @@
             position: absolute;
             top: -3px;
             right: -3px;
-            background: #00d2ff;
+            background: var(--accent);
             color: #07090c;
             font-size: 8px;
             font-weight: 800;
@@ -3204,16 +3168,16 @@
           [data-theme="light"] .running-plan-circle-inner {
             background: #FFFFFF !important;
             border-color: rgba(0, 0, 0, 0.08) !important;
-            color: #0284C7 !important;
+            color: var(--accent) !important;
           }
           [data-theme="light"] .running-plan-circle-ring {
-            background: linear-gradient(135deg, #0284c7, #6366f1) !important;
+            background: linear-gradient(135deg, var(--accent), #6366f1) !important;
           }
           .dw-cta {
             display: block; width: 100%; margin-top: 12px; padding: 8px; border: none; border-radius: 12px;
-            background: transparent; color: #00d2ff; font-size: 0.8rem; font-weight: 700; text-align: center;
+            background: transparent; color: var(--accent); font-size: 0.8rem; font-weight: 700; text-align: center;
           }
-          .dw-cta:hover { background: rgba(0, 210, 255, 0.08); }
+          .dw-cta:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
           .gp-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
           .gp-month { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; }
           .gp-big { font-size: 1.35rem; font-weight: 800; color: var(--text-primary); line-height: 1; }
@@ -3253,7 +3217,7 @@
           .cm-follow {
             flex-shrink: 0; font-size: 0.7rem; font-weight: 700;
             padding: 3px 10px; border-radius: 999px; line-height: 1.4;
-            border: 1px solid var(--accent, #1683F7); background: transparent; color: var(--accent, #1683F7);
+            border: 1px solid var(--accent); background: transparent; color: var(--accent);
           }
           .cm-follow.following { border-color: var(--border-color); color: var(--text-muted); }
           .cm-like {
@@ -3290,7 +3254,7 @@
             background: transparent; color: var(--text-tertiary, #8b93a1); font-size: 0.7rem;
             display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
           }
-          .rk-info:hover { color: var(--accent, #1683F7); border-color: var(--accent, #1683F7); }
+          .rk-info:hover { color: var(--accent); border-color: var(--accent); }
           .rk-ladder-row .rk-togo { font-size: 0.68rem; color: var(--text-tertiary, #8b93a1); }
           .rk-pop .rk-big i { color: var(--rk); }
           /* Light theme: darken the rank colour so text stays readable on white */
@@ -3368,14 +3332,14 @@
 
   /* Shared card surface — matches Log A Run & Hero Spotlight */
   .dw-card {
-    background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.12) 0%, transparent 60%),
+    background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 60%),
                 linear-gradient(160deg, #161926 0%, #0e1017 100%);
     border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 22px;
     padding: 18px 18px 16px;
     box-shadow: 0 18px 45px rgba(0, 0, 0, 0.5),
                 inset 0 1px 0 rgba(255, 255, 255, 0.08),
-                inset 0 0 0 1px rgba(0, 210, 255, 0.03);
+                inset 0 0 0 1px color-mix(in srgb, var(--accent) 3%, transparent);
     position: relative;
     overflow: hidden;
   }
@@ -3390,7 +3354,7 @@
     font-weight: 800;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: rgba(0, 210, 255, 0.75);
+    color: color-mix(in srgb, var(--accent) 75%, transparent);
     margin-bottom: 12px;
     line-height: 1;
   }
@@ -3404,9 +3368,9 @@
     align-items: center;
     justify-content: center;
     font-size: 0.65rem;
-    border: 1px solid rgba(0, 210, 255, 0.28);
-    background: rgba(0, 210, 255, 0.1);
-    color: #00d2ff;
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent);
     flex-shrink: 0;
   }
 
@@ -3467,7 +3431,7 @@
   [data-theme="light"] .dw-ic {
     background: transparent !important;
     border: none !important;
-    color: #007AFF !important;
+    color: var(--accent) !important;
     width: auto !important;
     height: auto !important;
     margin-right: 4px !important;
@@ -3486,7 +3450,7 @@
   [data-theme="light"] .dw-rank-3 { background: rgba(162, 132, 94, 0.12) !important; color: #A2845E !important; border: 1px solid rgba(162, 132, 94, 0.25) !important; }
   [data-theme="light"] .dw-eyebrow {
     background: transparent !important;
-    color: #007AFF !important;
+    color: var(--accent) !important;
     border: none !important;
     padding: 0 !important;
     border-radius: 0 !important;
@@ -3508,12 +3472,9 @@
 <!-- PINNED RUNNING PLAN (HOME SCREEN WIDGET) -->
     <div class="dw-card mb-card" id="pinnedRunningPlanCard" style="display:none;">
       <div class="d-flex justify-content-between align-items-start mb-2">
-        <div class="dw-eyebrow mb-0">
-          <span class="dw-ic"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i></span>
-          Running Plan &bull; Race Roadmap
-        </div>
+        <h2 class="tk-h2">Running Plan &bull; Race Roadmap</h2>
         <div class="d-flex align-items-center gap-2">
-          <span class="badge rounded-pill" id="pinnedPlanBadge" style="background: rgba(0,210,255,0.15); color: #00d2ff; font-size: 0.65rem; border: 1px solid rgba(0,210,255,0.3);">ACTIVE</span>
+          <span class="badge rounded-pill" id="pinnedPlanBadge" style="background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-size: 0.65rem; border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);">ACTIVE</span>
           <button type="button" class="btn btn-sm p-0 text-muted" id="pinnedPlanUnpinBtn" data-action="togglePinnedRunningPlan" title="Unpin from Home" aria-label="Unpin from Home" style="font-size: 0.75rem;">
             <i class="fas fa-thumbtack" style="transform: rotate(45deg);"></i>
           </button>
@@ -3526,7 +3487,7 @@
           <div class="text-muted" style="font-size: 0.78rem;" id="pinnedPlanCountdown"><i class="fa-regular fa-calendar-check text-accent me-1" aria-hidden="true"></i>Target: Oct 18</div>
         </div>
         <div class="text-end flex-shrink-0">
-          <span class="fw-bold" style="font-size: 1.15rem; color: #00d2ff;" id="pinnedPlanWeekFocus">-- km</span>
+          <span class="fw-bold" style="font-size: 1.15rem; color: var(--accent);" id="pinnedPlanWeekFocus">-- km</span>
           <div style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">This Week's Long Run</div>
         </div>
       </div>
@@ -3534,13 +3495,13 @@
       <!-- Progress track -->
       <div class="dw-progress-track mb-2">
         <div id="pinnedPlanProgressBar" class="progress-bar" role="progressbar"
-             style="width:0%;height:100%;border-radius:100px;background:linear-gradient(90deg,#00b4d8,#00d2ff);box-shadow:0 0 8px rgba(0,210,255,0.3);transition:width 0.8s ease;"
+             style="width:0%;height:100%;border-radius:100px;background:linear-gradient(90deg,var(--accent),var(--accent));box-shadow:0 0 8px color-mix(in srgb, var(--accent) 30%, transparent);transition:width 0.8s ease;"
              aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
       </div>
 
       <div class="d-flex justify-content-between align-items-center mb-3">
         <span style="font-size: 0.72rem; color: var(--text-muted);" id="pinnedPlanProgressText">Week 1 of 8</span>
-        <span style="font-size: 0.72rem; font-weight: 700; color: #00d2ff;" id="pinnedPlanDaysText">3 runs / week</span>
+        <span style="font-size: 0.72rem; font-weight: 700; color: var(--accent);" id="pinnedPlanDaysText">3 runs / week</span>
       </div>
 
       <!-- Quick Workouts Preview for current week -->
@@ -3551,136 +3512,32 @@
       </button>
     </div>
 
-<!-- WEEKLY LEADERBOARD -->
-    <div class="dw-card mb-card" id="weeklyLeaderboardCard"
-      style="cursor: {% if weekly_leaderboard|length > 3 %}pointer{% else %}default{% endif %}; transition: border-color 0.2s ease;">
-
-      <div class="d-flex justify-content-between align-items-center">
-        <div class="dw-eyebrow">
-          <span class="dw-ic"><i class="fas fa-trophy" aria-hidden="true"></i></span>
-          Weekly Leaderboard
-        </div>
-        {% if weekly_leaderboard|length > 3 %}
-        <span class="chevron-icon text-muted" id="lbChevron" style="font-size:0.75rem; opacity:0.5; transition: transform 0.2s;">▼</span>
-        {% endif %}
-      </div>
-
-      {% set lb_me = namespace(rank=0, km=0) %}
-      {% for u in weekly_leaderboard %}{% if u.username == username %}{% set lb_me.rank = loop.index %}{% set lb_me.km = u.total_dist %}{% endif %}{% endfor %}
-      {% if weekly_leaderboard %}
-      <div class="mb-2" style="font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);opacity:0.55;">Active Runners</div>
-      <div id="lb-top3">
-        {% for u in weekly_leaderboard[:3] %}
-        <div class="dw-row{{ ' dw-row-me' if u.username == username else '' }}">
-          <span class="dw-rank dw-rank-{{ loop.index }}">{{ loop.index }}</span>
-          <a href="/u/{{ u.username }}" data-action="stopPropagation" class="lb-profile-link fw-bold text-light" style="flex:1; font-size:0.88rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ u.display_name }}</a> {{ rank_chip(u.rank, true) }}
-          <span style="font-size:0.85rem; font-weight:800; color:{% if loop.index == 1 %}#F59E0B{% elif loop.index == 2 %}#CBD5E1{% else %}#D4975E{% endif %}; white-space:nowrap;">
-            {{ "%.2f"|format(u.total_dist) }} <small style="font-size:0.62rem; font-weight:600; opacity:0.7;">KM</small>
-          </span>
-        </div>
-        {% endfor %}
-      </div>
-      {% if lb_me.rank > 3 %}
-      <div class="dw-row dw-row-me mt-1" id="lb-my-rank">
-        <span class="dw-rank dw-rank-n">{{ lb_me.rank }}</span>
-        <span class="fw-bold text-light" style="flex:1; font-size:0.85rem;">You</span>
-        <span style="font-size:0.82rem; font-weight:700; white-space:nowrap;">{{ "%.2f"|format(lb_me.km) }} <small style="font-size:0.6rem; font-weight:400;">KM</small></span>
-      </div>
-      {% endif %}
-
-      {% if weekly_leaderboard|length > 3 %}
-      <div id="lb-rest" class="d-none mt-1">
-        <hr class="dw-divider my-2">
-        {% for u in weekly_leaderboard[3:] %}
-        <div class="dw-row{{ ' dw-row-me' if u.username == username else '' }}">
-          <span class="dw-rank dw-rank-n">{{ loop.index + 3 }}</span>
-          <a href="/u/{{ u.username }}" data-action="stopPropagation" class="lb-profile-link text-light" style="flex:1; font-size:0.85rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ u.display_name }}</a> {{ rank_chip(u.rank, true) }}
-          <span class="text-muted" style="font-size:0.82rem; font-weight:700; white-space:nowrap;">{{ "%.2f"|format(u.total_dist) }} <small style="font-size:0.6rem; font-weight:400;">KM</small></span>
-        </div>
-        {% endfor %}
-      </div>
-      <script nonce="{{ csp_nonce() }}">
-        document.getElementById('weeklyLeaderboardCard').addEventListener('click', function () {
-          const rest = document.getElementById('lb-rest');
-          const chevron = document.getElementById('lbChevron');
-          if (rest) {
-            rest.classList.toggle('d-none');
-            if (chevron) chevron.style.transform = rest.classList.contains('d-none') ? '' : 'rotate(180deg)';
-          }
-        });
-      </script>
-      {% endif %}
-
-      {% else %}
-      <div class="text-center py-3" style="color:var(--text-muted);font-size:0.83rem;">
-        <i class="fas fa-flag-checkered mb-2 d-block" style="font-size:1.2rem;opacity:0.3;"></i>
-        No qualified runners yet. Be the first to log 1 km!
-      </div>
-      {% endif %}
-
-      {% if weekly_leaderboard_unranked %}
-      <hr class="dw-divider">
-      <div class="mb-1" style="font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);opacity:0.5;">Still to Run</div>
-      {% for u in weekly_leaderboard_unranked %}
-      <div class="d-flex justify-content-between align-items-center py-1 px-1" style="opacity:0.65;">
-        <div class="d-flex align-items-center gap-2">
-          <i class="fas fa-user-circle" style="width:18px;font-size:0.8rem;color:var(--text-muted);opacity:0.6;" aria-hidden="true"></i>
-          <a href="/u/{{ u.username }}" data-action="stopPropagation" class="lb-profile-link text-muted" style="font-size:0.78rem;">{{ u.display_name }}</a>
-        </div>
-        <span style="font-size:0.68rem;color:var(--text-muted);opacity:0.7;">{{ u.motivational }}</span>
-      </div>
-      {% endfor %}
-      {% endif %}
-
-      <button type="button" class="dw-cta" data-action="goToLeaderboard">
-        View full leaderboard <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i>
-      </button>
-    </div>
-
-<!-- RUNNERS FEED — everyone's runs from the last 24 hours (loadCommunity) -->
-    <div class="dw-card mb-card" id="runnersFeedCard">
-      <div class="d-flex justify-content-between align-items-center">
-        <div class="dw-eyebrow">
-          <span class="dw-ic"><i class="fas fa-users" aria-hidden="true"></i></span>
-          Runners Feed
-        </div>
-        <span class="cm-window">Last 24 hours</span>
-      </div>
-      <div class="cm-list" id="activityFeedList">
-        <div class="cm-empty">Loading runs…</div>
-      </div>
-      <button type="button" class="cm-more" id="activityFeedMore" style="display:none;"
-              data-bs-toggle="modal" data-bs-target="#feedModal"></button>
-    </div>
-
 <!-- GOALS & PROGRESS — weekly goal (loadWeeklyGoal) + this month (loadMonthProgress) -->
     <div class="dw-card mb-card" id="goalsProgressCard">
-      <div class="dw-eyebrow">
-        <span class="dw-ic"><i class="fas fa-bullseye" aria-hidden="true"></i></span>
-        Goals &amp; Progress
-      </div>
-
       <div class="gp-section" id="weeklyGoalCard">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <div class="gp-label">Weekly Goal</div>
-          <a href="#" data-action="toggleGoalEdit" id="editGoalBtn"
-             style="font-size:0.75rem;font-weight:600;color:rgba(0,210,255,0.65);text-decoration:none;letter-spacing:0.04em;display:none;"
-             aria-label="Edit weekly goal">Edit</a>
+        <div class="tk-card-head">
+          <h2>Weekly Goal</h2>
+          <a href="#" class="tk-link" data-action="toggleGoalEdit" id="editGoalBtn" style="display:none;" aria-label="Edit weekly goal">Edit</a>
+        </div>
+        <div class="tk-week">
+          <div class="tk-week-total">
+            <b id="goalCurrent">{{ '%.1f'|format(weekly_km or 0) }}</b>
+            <span id="weekOf">km this week</span>
+          </div>
+          <div class="tk-bars" id="weekBars" role="img" aria-label="Kilometres run each day this week"></div>
         </div>
       <!-- Loading State -->
-      <div id="goalLoading" class="py-1" style="color:var(--text-muted);font-size:0.82rem;">
+      <div id="goalLoading" class="tk-note">
         Loading…
       </div>
 
       <!-- No Goal State -->
       <div id="goalSetup" style="display:none;">
-        <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">Set a weekly distance target to stay on track.</p>
+        <p class="tk-note">Set a weekly distance to aim for.</p>
         <div class="d-flex gap-2">
-          <input type="number" id="goalInput" class="form-control form-control-sm flex-grow-1"
-                 placeholder="e.g. 30 km" min="0.1" max="500" step="0.1"
-                 style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:var(--text-primary);border-radius:10px;">
-          <button class="btn btn-sm px-3" data-action="saveWeeklyGoal" id="saveGoalBtn"
-                  style="background:rgba(0,210,255,0.12);border:1px solid rgba(0,210,255,0.28);color:#00d2ff;border-radius:10px;font-weight:700;font-size:0.8rem;white-space:nowrap;">
+          <input type="number" id="goalInput" class="form-control flex-grow-1"
+                 placeholder="e.g. 30 km" min="0.1" max="500" step="0.1">
+          <button type="button" class="tk-btn" data-action="saveWeeklyGoal" id="saveGoalBtn">
             Save
           </button>
         </div>
@@ -3688,33 +3545,24 @@
 
       <!-- Goal Progress State -->
       <div id="goalProgressContainer" style="display:none;">
-        <div class="d-flex justify-content-between align-items-baseline mb-1">
-          <div style="font-size:0.82rem;color:var(--text-muted);line-height:1;">
-            <span id="goalCurrent" class="text-light fw-bold" style="font-size:1.25rem;line-height:1;">0.0</span>
-            <span style="opacity:0.5; margin:0 3px;">/</span>
-            <span id="goalTarget" style="font-size:0.82rem;">0.0</span>
-            <span style="font-size:0.62rem;font-weight:700;letter-spacing:0.06em;opacity:0.6;margin-left:2px;">KM</span>
-          </div>
-          <div id="goalPercent" class="fw-bold" style="font-size:0.92rem;color:#00d2ff;">0%</div>
-        </div>
-
+        <span id="goalTarget" hidden>0.0</span>
         <div class="dw-progress-track">
           <div id="goalProgressBar" class="progress-bar" role="progressbar"
-               style="width:0%;height:100%;border-radius:100px;background:linear-gradient(90deg,#00b4d8,#00d2ff);box-shadow:0 0 6px rgba(0,210,255,0.25);transition:width 1s ease-out,background-color 0.3s;"
+               style="width:0%"
                aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
         </div>
 
-        <div class="d-flex justify-content-between align-items-center">
-          <div id="goalStatusText" class="fw-bold" style="font-size:0.82rem;color:var(--text-primary);">Keep it up!</div>
-          <div id="goalDaysLeft" style="font-size:0.72rem;color:var(--text-muted);opacity:0.75;"></div>
+        <div class="tk-week-foot">
+          <span><b id="goalPercent">0%</b> <span id="goalStatusText">Keep it up!</span></span>
+          <span id="goalDaysLeft"></span>
         </div>
       </div>
       </div>
 
-      <hr class="dw-divider my-3">
+      <hr class="dw-divider">
 
       <div class="gp-section">
-        <div class="gp-label mb-2">This Month</div>
+        <div class="tk-card-head"><h2>This Month</h2></div>
         {% set mp_min = month_avg_pace|int %}{% set mp_sec = ((month_avg_pace - mp_min) * 60)|round|int %}
         {% if mp_sec == 60 %}{% set mp_min = mp_min + 1 %}{% set mp_sec = 0 %}{% endif %}
         <div class="gp-month">
@@ -3725,19 +3573,31 @@
         </div>
         <div id="monthGoalProgress" style="display:none;">
           <div class="dw-progress-track">
-            <div id="monthGoalBar" class="progress-bar" role="progressbar"
-                 style="width:0%;height:100%;border-radius:100px;background:linear-gradient(90deg,#16a34a,#22C55E);transition:width 1s ease-out;"></div>
+            <div id="monthGoalBar" class="progress-bar" role="progressbar" style="width:0%"></div>
           </div>
           <div class="d-flex justify-content-between gp-note">
             <span id="monthGoalText"></span>
-            <span id="monthGoalPercent" class="fw-bold" style="color:#22C55E;"></span>
+            <span id="monthGoalPercent" class="fw-bold"></span>
           </div>
         </div>
         <div class="gp-note" id="monthCompareText"></div>
       </div>
     </div>
 
-<div id="quickStartSection" class="mb-4 mt-2">
+<!-- RUNNERS FEED — everyone's runs from the last 24 hours (loadCommunity) -->
+    <div class="dw-card mb-card" id="runnersFeedCard">
+      <div class="tk-card-head">
+        <h2>Runners Feed</h2>
+        <span class="cm-window">Last 24 hours</span>
+      </div>
+      <div class="cm-list" id="activityFeedList">
+        <div class="cm-empty">Loading runs…</div>
+      </div>
+      <button type="button" class="cm-more" id="activityFeedMore" style="display:none;"
+              data-bs-toggle="modal" data-bs-target="#feedModal"></button>
+    </div>
+
+<div id="quickStartSection">
 <!-- LOG A RUN — Premium Widget v3 -->
 <style nonce="{{ csp_nonce() }}">
   /* ══ LAR: Log A Run widget ══ */
@@ -3757,7 +3617,7 @@
     position: absolute;
     inset: -12px;
     background: radial-gradient(ellipse 75% 55% at 50% 0%,
-      rgba(0,210,255,0.08) 0%, transparent 70%);
+      color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 70%);
     border-radius: 30px;
     pointer-events: none;
     z-index: 0;
@@ -3776,7 +3636,7 @@
     box-shadow:
       0 16px 48px rgba(0,0,0,0.4),
       inset 0 1px 0 rgba(255,255,255,0.06),
-      inset 0 0 0 1px rgba(0,210,255,0.03);
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 3%, transparent);
   }
 
   /* header block */
@@ -3785,7 +3645,7 @@
     font-weight: 800;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #00d2ff;
+    color: var(--accent);
     margin-bottom: 4px;
     line-height: 1.2;
   }
@@ -3811,7 +3671,7 @@
     font-weight: 800;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: rgba(0,210,255,0.8);
+    color: color-mix(in srgb, var(--accent) 80%, transparent);
     margin-bottom: 4px;
     animation: larIntroUp 0.5s ease both;
   }
@@ -3939,17 +3799,17 @@
 
   /* ── Manual: cyan ── */
   .lar-tile-manual .lar-ic {
-    background: rgba(0,210,255,0.07);
-    border-color: rgba(0,210,255,0.22);
-    color: #00d2ff;
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--accent);
   }
   .lar-tile-manual:hover {
     transform: translateY(-3px);
-    border-color: rgba(0,210,255,0.28);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.35), 0 0 18px rgba(0,210,255,0.09);
-    background: rgba(0,210,255,0.04);
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35), 0 0 18px color-mix(in srgb, var(--accent) 9%, transparent);
+    background: color-mix(in srgb, var(--accent) 4%, transparent);
   }
-  .lar-tile-manual:hover .lar-ic { box-shadow: 0 0 14px rgba(0,210,255,0.28); }
+  .lar-tile-manual:hover .lar-ic { box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 28%, transparent); }
 
   /* ── Watch: lime ── */
   .lar-tile-watch .lar-ic {
@@ -3973,7 +3833,7 @@
 
   /* focus */
   .lar-tile:focus-visible {
-    outline: 2px solid rgba(0,210,255,0.5);
+    outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent);
     outline-offset: 2px;
   }
 
@@ -4039,8 +3899,8 @@
 
     <!-- ── Header: eyebrow + dynamic context ── -->
     <div id="larHeader">
-      <div class="lar-eyebrow">TRACK &amp; LOG</div>
-      <div class="lar-sub">Choose how you'd like to record today's run.</div>
+      <h2 class="tk-h2">Add a run</h2>
+      
       <span id="primaryLogBtnText" class="d-none"></span>
     </div>
 
@@ -4056,11 +3916,11 @@
             <polygon points="3 11 22 2 13 21 11 13 3 11"/>
           </svg>
         </div>
-        <span class="lar-lbl">Live Tracking</span>
-        <span class="lar-slbl">Live GPS tracker</span>
+        <span class="lar-lbl">Live run</span>
+        <span class="lar-slbl">Track with GPS</span>
       </button>
 
-      <!-- Strava & Garmin -->
+      <!-- Import (screenshot or CSV from Strava, Garmin and others; not a live sync) -->
       <button type="button" class="lar-tile lar-tile-strava"
               data-bs-toggle="modal" data-bs-target="#importRunsModal"
               data-action="openImportTab" data-args='["screenshot"]'
@@ -4073,8 +3933,8 @@
             <rect x="3" y="14" width="7" height="7" rx="2"/>
           </svg>
         </div>
-        <span class="lar-lbl">Strava &amp; Garmin</span>
-        <span class="lar-slbl">Strava, Garmin &amp; apps</span>
+        <span class="lar-lbl">Import</span>
+        <span class="lar-slbl">Screenshot or CSV</span>
       </button>
 
       <!-- Manual -->
@@ -4086,8 +3946,8 @@
             <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/>
           </svg>
         </div>
-        <span class="lar-lbl">Manual</span>
-        <span class="lar-slbl">Enter run details</span>
+        <span class="lar-lbl">Type it in</span>
+        <span class="lar-slbl">Distance and time</span>
       </button>
 
       <!-- Watch -->
@@ -4103,7 +3963,7 @@
           </svg>
         </div>
         <span class="lar-lbl">Watch</span>
-        <span class="lar-slbl">Photo of watch face</span>
+        <span class="lar-slbl">Photo of the screen</span>
       </button>
 
     </div><!-- /.lar-grid -->
@@ -4119,13 +3979,92 @@
 
     </div>
 
+<!-- WEEKLY LEADERBOARD -->
+    <div class="dw-card mb-card" id="weeklyLeaderboardCard"
+      style="cursor: {% if weekly_leaderboard|length > 3 %}pointer{% else %}default{% endif %}; transition: border-color 0.2s ease;">
+
+      <div class="d-flex justify-content-between align-items-center">
+        <h2 class="tk-h2">Weekly Leaderboard</h2>
+        {% if weekly_leaderboard|length > 3 %}
+        <i class="fas fa-chevron-down chevron-icon tk-chev" id="lbChevron" aria-hidden="true"></i>
+        {% endif %}
+      </div>
+
+      {% set lb_me = namespace(rank=0, km=0) %}
+      {% for u in weekly_leaderboard %}{% if u.username == username %}{% set lb_me.rank = loop.index %}{% set lb_me.km = u.total_dist %}{% endif %}{% endfor %}
+      {% if weekly_leaderboard %}
+      <div id="lb-top3">
+        {% for u in weekly_leaderboard[:3] %}
+        <div class="dw-row{{ ' dw-row-me' if u.username == username else '' }}">
+          <span class="dw-rank dw-rank-{{ loop.index }}">{{ loop.index }}</span>
+          <a href="/u/{{ u.username }}" data-action="stopPropagation" class="lb-profile-link fw-bold text-light">{{ u.display_name }}</a> {{ rank_chip(u.rank, true) }}
+          <span class="tk-km">
+            {{ "%.2f"|format(u.total_dist) }} <small>km</small>
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% if lb_me.rank > 3 %}
+      <div class="dw-row dw-row-me mt-1" id="lb-my-rank">
+        <span class="dw-rank dw-rank-n">{{ lb_me.rank }}</span>
+        <span class="tk-me">You</span>
+        <span class="tk-km">{{ "%.2f"|format(lb_me.km) }} <small>km</small></span>
+      </div>
+      {% endif %}
+
+      {% if weekly_leaderboard|length > 3 %}
+      <div id="lb-rest" class="d-none mt-1">
+        <hr class="dw-divider my-2">
+        {% for u in weekly_leaderboard[3:] %}
+        <div class="dw-row{{ ' dw-row-me' if u.username == username else '' }}">
+          <span class="dw-rank dw-rank-n">{{ loop.index + 3 }}</span>
+          <a href="/u/{{ u.username }}" data-action="stopPropagation" class="lb-profile-link text-light">{{ u.display_name }}</a> {{ rank_chip(u.rank, true) }}
+          <span class="tk-km">{{ "%.2f"|format(u.total_dist) }} <small>km</small></span>
+        </div>
+        {% endfor %}
+      </div>
+      <script nonce="{{ csp_nonce() }}">
+        document.getElementById('weeklyLeaderboardCard').addEventListener('click', function () {
+          const rest = document.getElementById('lb-rest');
+          const chevron = document.getElementById('lbChevron');
+          if (rest) {
+            rest.classList.toggle('d-none');
+            if (chevron) chevron.style.transform = rest.classList.contains('d-none') ? '' : 'rotate(180deg)';
+          }
+        });
+      </script>
+      {% endif %}
+
+      {% else %}
+      <div class="text-center py-3" style="color:var(--text-muted);font-size:0.83rem;">
+        <i class="fas fa-flag-checkered mb-2 d-block" style="font-size:1.2rem;opacity:0.3;"></i>
+        No qualified runners yet. Be the first to log 1 km!
+      </div>
+      {% endif %}
+
+      {% if weekly_leaderboard_unranked %}
+      <hr class="dw-divider">
+      <div class="mb-1" style="font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);opacity:0.5;">Still to Run</div>
+      {% for u in weekly_leaderboard_unranked %}
+      <div class="d-flex justify-content-between align-items-center py-1 px-1" style="opacity:0.65;">
+        <div class="d-flex align-items-center gap-2">
+          <i class="fas fa-user-circle" style="width:18px;font-size:0.8rem;color:var(--text-muted);opacity:0.6;" aria-hidden="true"></i>
+          <a href="/u/{{ u.username }}" data-action="stopPropagation" class="lb-profile-link text-muted">{{ u.display_name }}</a>
+        </div>
+        <span style="font-size:0.68rem;color:var(--text-muted);opacity:0.7;">{{ u.motivational }}</span>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      <button type="button" class="dw-cta" data-action="goToLeaderboard">
+        View full leaderboard <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i>
+      </button>
+    </div>
+
 <!-- RANK: distance-only level ladder (loadRank) -->
     <div class="dw-card mb-card" id="rankCard">
       <div class="d-flex justify-content-between align-items-center">
-        <div class="dw-eyebrow">
-          <span class="dw-ic"><i class="fas fa-medal" aria-hidden="true"></i></span>
-          Your Rank
-        </div>
+        <h2 class="tk-h2">Your Rank</h2>
         <button type="button" class="rk-info" id="rankInfoBtn" aria-label="How ranks work" title="See the full ranking system">
           <i class="fas fa-info" aria-hidden="true"></i>
         </button>
@@ -4142,10 +4081,7 @@
 
 <!-- RUNNERS TO FOLLOW -->
     <div class="dw-card mb-card" id="suggestedRunnersCard">
-      <div class="dw-eyebrow">
-        <span class="dw-ic"><i class="fas fa-user-plus" aria-hidden="true"></i></span>
-        Runners to Follow
-      </div>
+      <h2 class="tk-h2">Runners to Follow</h2>
       <div class="cm-sugg" id="suggestedRunnersList">
         <div class="cm-empty w-100">Loading runners…</div>
       </div>
@@ -4167,6 +4103,9 @@
 
     
 
+        <div class="tk-startbar" id="homeStartBar">
+          <button type="button" class="tk-btn tk-start" data-action="openLiveRunTracker">Start run</button>
+        </div>
       </div> <!-- /#homeView -->
 
 
@@ -4954,7 +4893,7 @@
                 <rect x="14" y="14" width="7" height="7" rx="2"/>
                 <rect x="3" y="14" width="7" height="7" rx="2"/>
               </svg>
-              <span>Strava, Garmin &amp; Other Apps</span>
+              <span>Import a run</span>
             </h5>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
@@ -5227,48 +5166,25 @@
            1.5. RUNS VIEW
            ============================================== -->
       <div id="runsView" style="display: none; padding-bottom: 100px; max-width: 900px; margin: 0 auto;">
-        <h3 class="mb-3 mt-md-1 fw-bold" style="letter-spacing: -0.5px;">Your Runs</h3>
-        
-      <!-- ALL TIME -->
-      <div class="col-12 mb-4">
-        <div class="glass p-3 h-100">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="stat-label text-uppercase fw-bold" style="letter-spacing: 0.08em; font-size: 0.72rem;"><i class="fas fa-chart-pie me-1 text-info"></i> All Time</span>
-          </div>
-          <div class="row g-2">
-            <div class="col-4">
-              <div class="stat-card text-center h-100">
-                <div class="mb-1"><i class="fas fa-route text-info" style="opacity: 0.9;"></i></div>
-                <div class="stat-label mb-1">Total KM</div>
-                <div class="stat-value">{{ total_km }}</div>
-              </div>
-            </div>
-            <div class="col-4">
-              <div class="stat-card text-center h-100">
-                <div class="mb-1"><i class="fas fa-fire text-warning" style="opacity: 0.9;"></i></div>
-                <div class="stat-label mb-1">Calories</div>
-                <div class="stat-value" style="font-size: clamp(0.9rem, 4.5vw, 1.5rem);">{{ total_cal }}</div>
-              </div>
-            </div>
-            <div class="col-4">
-              <div class="stat-card text-center h-100">
-                <div class="mb-1"><i class="fas fa-stopwatch text-info" style="opacity: 0.9;"></i></div>
-                <div class="stat-label mb-1">Avg Pace</div>
-                <div class="stat-value">{{ avg_pace }}</div>
-                <small class="text-muted">min/km</small>
-              </div>
-            </div>
-          </div>
+        <header class="tk-page-head">
+          <h1>Runs</h1>
+          <button type="button" class="tk-btn tk-btn-quiet" data-bs-toggle="modal" data-bs-target="#addRunSheet">Add run</button>
+        </header>
+
+        {% set mn = ['January','February','March','April','May','June','July','August','September','October','November','December'] %}
+        {% set mc = namespace(n=0) %}
+        {% for r in runs %}{% if (r['date']|string)[:7] == (today|string)[:7] %}{% set mc.n = mc.n + 1 %}{% endif %}{% endfor %}
+        {% if mc.n %}
+        <p class="tk-summary">You've run <b>{{ month_km }} km</b> in {{ mn[(today|string)[5:7]|int - 1] }} over <b>{{ mc.n }} run{{ '' if mc.n == 1 else 's' }}</b>, averaging <b>{{ month_avg_pace|pace }}</b> per km.</p>
+        {% elif runs %}
+        <p class="tk-summary">No runs yet in {{ mn[(today|string)[5:7]|int - 1] }}.</p>
+        {% endif %}
+
+        <div class="tk-totals" aria-label="All-time totals">
+          <div><b>{{ total_km }}</b><span>km in total</span></div>
+          <div><b><span id="runCount">{{ total_runs_count }}</span></b><span>runs</span></div>
+          <div><b>{{ avg_pace|pace }}</b><span>avg per km</span></div>
         </div>
-      </div>
-        
-    <!-- HISTORY HEADER -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-      <div>
-        <h4 class="mb-0 fw-bold" style="letter-spacing: -0.3px;">Recent Runs</h4>
-        <div class="text-secondary small mt-1"><span id="runCount">{{ runs|length }}</span> runs recorded</div>
-      </div>
-    </div>
 
     <style nonce="{{ csp_nonce() }}">
       .monthly-progress-compact {
@@ -5441,14 +5357,13 @@
     }
 
     </style>
-    <div id="monthly-progress-container" class="glass p-3 p-md-4 mb-4 d-flex flex-column justify-content-between mx-auto" style="border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2); position: relative; overflow: hidden; max-width: 480px; width: 100%; border-radius: 20px; ">
-      <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle at top right, rgba(22, 131, 247, 0.04), transparent 60%); pointer-events: none;"></div>
-      <div style="position: relative; z-index: 1;" class="d-flex flex-column h-100">
-      
+    <div id="monthly-progress-container" class="tk-card tk-month">
+      <div class="d-flex flex-column h-100">
+
       <div class="d-flex align-items-center gap-2 order-1" style="min-width: 160px;">
-        <button class="btn btn-link text-muted p-0 text-decoration-none" data-action="shiftMonth" data-args="[-1]" style="padding: 0.2rem 0.5rem !important;"><i class="fas fa-chevron-left fa-sm"></i></button>
+        <button class="btn btn-link text-muted p-0 text-decoration-none" data-action="shiftMonth" data-args="[-1]" aria-label="Previous month" style="padding: 0.2rem 0.5rem !important;"><i class="fas fa-chevron-left fa-sm"></i></button>
         <span id="monthly-progress-title" class="text-secondary small fw-bold text-uppercase text-center flex-grow-1" style="letter-spacing: 0.5px; cursor: pointer;" data-action="openGoalModal"></span>
-        <button class="btn btn-link text-muted p-0 text-decoration-none" data-action="shiftMonth" data-args="[1]" style="padding: 0.2rem 0.5rem !important;"><i class="fas fa-chevron-right fa-sm"></i></button>
+        <button class="btn btn-link text-muted p-0 text-decoration-none" data-action="shiftMonth" data-args="[1]" aria-label="Next month" style="padding: 0.2rem 0.5rem !important;"><i class="fas fa-chevron-right fa-sm"></i></button>
       </div>
 
       <div id="monthly-progress-stats" class="text-end order-2 order-md-3 small" style="min-width: 120px; cursor: pointer;" data-action="openGoalModal">
@@ -5456,8 +5371,8 @@
       </div>
       
       <div id="monthly-progress-bar-container" class="monthly-progress-bar-wrap" style="display: none;">
-        <div class="progress" style="height: 6px; background-color: rgba(255,255,255,0.1); border-radius: 3px;">
-          <div id="monthly-progress-bar" class="progress-bar" role="progressbar" style="width: 0%; background-color: var(--accent); border-radius: 3px; transition: width 0.3s ease;"></div>
+        <div class="dw-progress-track">
+          <div id="monthly-progress-bar" class="progress-bar" role="progressbar" style="width: 0%;"></div>
         </div>
       </div>
       
@@ -5467,6 +5382,7 @@
     <!-- CARDS VIEW -->
     <div id="runsCardView" class="mb-4">
       {% set ns = namespace(last_month='') %}
+      {% set run_glyph %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>{% endset %}
       <div id="runsCardContainer">
       {% for r in runs[:15] %}
         
@@ -5496,7 +5412,7 @@
           {% endif %}
           {% if current_month and current_month != ns.last_month %}
             {% set ns.last_month = current_month %}
-            <h6 class="text-uppercase fw-bold text-secondary mb-3 mt-4 month-header-raw" style="letter-spacing: 1px; font-size: 0.85rem;" data-month="{{ current_month }}"></h6>
+            <h2 class="tk-month-head month-header-raw" data-month="{{ current_month }}"></h2>
           {% endif %}
         {% endif %}
 
@@ -5505,40 +5421,34 @@
 
         <div class="card glass mb-3 border-0 run-card-modern" style="--rt: {{ border_color }};" data-action="toggleRunCard" data-args='["{{ r["id"] }}"]'>
           <div class="rc-body">
-            <div class="rc-row">
-              <div>
-                <div class="rc-date">{{ (r['date']|string)[:10] }}</div>
-                {% if r['id'] in pb_run_ids %}
-                  {% for pb_title in pb_run_ids[r['id']] %}
-                    <span class="badge mt-1" style="background:rgba(255,215,0,0.15);color:var(--gold);border:1px solid rgba(255,215,0,0.3);font-size:0.65rem;" title="{{ pb_title }}">🏆 NEW PERSONAL BEST</span>
-                  {% endfor %}
-                {% endif %}
+            <div class="rc-top">
+              <div class="rc-thumb" aria-hidden="true"{% if r['id'] in runs_with_route %} data-route-run="{{ r['id'] }}"{% endif %}>{{ run_glyph }}</div>
+              <div class="rc-main">
+                <div class="rc-date" data-date="{{ (r['date']|string)[:10] }}">{{ r['date']|run_day }}</div>
+                <div class="rc-sub">{{ r['time_min']|duration }} at {{ r|run_pace }} per km</div>
               </div>
               <div class="rc-dist">{{ r['distance_km'] }}<small>km</small></div>
             </div>
 
-            <div class="rc-row rc-row-mid">
+            <div class="rc-row rc-row-foot">
               <div class="rc-tags">
                 <span class="rc-type">{{ rt|capitalize }}</span>
                 <span class="run-type-badge pz-badge" data-pace="{{ r['pace'] }}"></span>
                 {% if not (r['is_private'] is defined and r['is_private'] == 0) %}
-                <span class="rc-private" title="Private run — visible only to you"><i class="fas fa-lock"></i></span>
+                <span class="rc-private" title="Private run, visible only to you"><i class="fas fa-lock"></i></span>
                 {% endif %}
-              </div>
-              <div class="rc-pace">{{ r['pace'] }}<small>/km</small></div>
-            </div>
-
-            <div class="rc-row rc-row-foot">
-              <div class="rc-sub">
-                <span>{{ r['time_min'] }} min</span>
-                <span>{{ r['calories']|int }} kcal</span>
+                {% if r['id'] in pb_run_ids %}
+                  {% for pb_title in pb_run_ids[r['id']] %}
+                    <span class="rc-pb" title="{{ pb_title }}">Personal best</span>
+                  {% endfor %}
+                {% endif %}
               </div>
               <div class="rc-foot-actions">
                 {% set lc = run_like_counts.get(r['id'], 0) if run_like_counts else 0 %}
-                <button type="button" class="run-likes-btn{{ ' has-likes' if lc else '' }}" data-likers-run="{{ r['id'] }}"
-                        data-action="stopPropagation" title="See who liked this run">
-                  <i class="{{ 'fas' if lc else 'far' }} fa-heart"></i> {{ lc }}
-                </button>
+                {% if lc %}
+                <button type="button" class="run-likes-btn has-likes" data-likers-run="{{ r['id'] }}"
+                        data-action="stopPropagation" title="See who cheered this run">{{ lc }} cheer{{ '' if lc == 1 else 's' }}</button>
+                {% endif %}
                 <button type="button" class="run-insights-pill-btn" id="insightsBtn-{{ r['id'] }}" data-action="toggleRunCard" data-args='["{{ r["id"] }}"]' aria-expanded="false" aria-controls="runCardDetails-{{ r['id'] }}">
                   <span class="pill-text">Details</span>
                   <i class="fas fa-chevron-down pill-chevron" id="chevron-{{ r['id'] }}"></i>
@@ -5553,8 +5463,8 @@
                 <!-- Totals -->
                 <div class="rc-stats run-totals-grid">
                   <div class="rc-stat"><span class="rc-stat-label">Distance</span><b>{{ r['distance_km'] }}<small>km</small></b></div>
-                  <div class="rc-stat"><span class="rc-stat-label">Time</span><b>{{ r['time_min'] }}<small>min</small></b></div>
-                  <div class="rc-stat"><span class="rc-stat-label">Avg pace</span><b>{{ r['pace'] }}<small>/km</small></b></div>
+                  <div class="rc-stat"><span class="rc-stat-label">Time</span><b>{{ r['time_min']|duration }}</b></div>
+                  <div class="rc-stat"><span class="rc-stat-label">Avg pace</span><b>{{ r|run_pace }}<small>/km</small></b></div>
                   <div class="rc-stat"><span class="rc-stat-label">Calories</span><b>{{ r['calories']|int }}<small>kcal</small></b></div>
                 </div>
                 {% if r['weather_emoji'] and r['weather_temp'] is not none %}
@@ -5571,7 +5481,7 @@
                        data-run-id="{{ r['id'] }}"
                        data-distance="{{ r['distance_km'] }}"
                        data-time="{{ r['time_min'] }}"
-                       data-pace="{{ r['pace'] }}"
+                       data-pace="{{ r|run_pace }}"
                        data-calories="{{ r['calories']|int }}"
                        data-notes="{{ (r['notes'] or '')|e }}">
                   </div>
@@ -5664,7 +5574,7 @@
       </div>
       {% if total_runs_count > 15 %}
         <div class="text-center mt-4 mb-3" id="loadMoreContainer">
-          <button class="btn rounded-pill px-4 fw-bold" data-action="loadMoreRuns" style="border:1px solid rgba(22,131,247,0.35);background:rgba(22,131,247,0.07);color:#1683F7;"><i class="fas fa-chevron-down me-2"></i>Load More (<span id="loadMoreCount">{{ total_runs_count - 15 }}</span> left)</button>
+          <button type="button" class="tk-btn tk-btn-quiet" data-action="loadMoreRuns">Load more (<span id="loadMoreCount">{{ total_runs_count - 15 }}</span> left)</button>
         </div>
         
         <!-- Fetch remaining runs dynamically -->
@@ -5762,11 +5672,6 @@
       }
     });
 
-    // Show run count
-    const runCountEl = document.getElementById('runCount');
-    if (runCountEl) {
-      runCountEl.textContent = document.querySelectorAll('.run-card-modern').length;
-    }
 
     // Pace live calculation and hints
     function updatePaceDisplay() {
@@ -6040,21 +5945,16 @@
       }
 
       progressChart = new Chart(ctx, {
-        type: 'line',
+        type: 'bar',
         data: {
           labels: labels,
           datasets: [{
             label: 'Distance (km)',
             data: data,
-            borderColor: accent,
-            backgroundColor: accentSoft,
-            tension: 0.1,
-            fill: true,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-            pointBackgroundColor: accent,
-            pointBorderColor: textPrimary,
-            pointBorderWidth: 2
+            backgroundColor: accent,
+            borderRadius: 6,
+            borderSkipped: false,
+            maxBarThickness: 34
           }]
         },
         options: {
@@ -6120,10 +6020,7 @@
       const bgCardHover = computedStyle.getPropertyValue('--bg-card-hover').trim();
 
       const dataset = progressChart.data.datasets[0];
-      dataset.borderColor = accent;
-      dataset.backgroundColor = accentSoft;
-      dataset.pointBackgroundColor = accent;
-      dataset.pointBorderColor = textPrimary;
+      dataset.backgroundColor = accent;
 
       const options = progressChart.options;
       options.plugins.tooltip.backgroundColor = bgCardHover;
@@ -6267,18 +6164,14 @@
                 {
                   label: data.this_month_name,
                   data: data.this_month,
-                  backgroundColor: hexToRgba(accent, 0.65),
-                  borderColor: hexToRgba(accent, 0.9),
-                  borderWidth: 1.5,
+                  backgroundColor: accent,
                   borderRadius: 6,
                   borderSkipped: false,
                 },
                 {
                   label: data.last_month_name,
                   data: data.last_month,
-                  backgroundColor: hexToRgba(textSec, 0.25),
-                  borderColor: hexToRgba(textSec, 0.4),
-                  borderWidth: 1.5,
+                  backgroundColor: cs.getPropertyValue('--rival').trim(),
                   borderRadius: 6,
                   borderSkipped: false,
                 }
@@ -6805,21 +6698,19 @@
       const iconEl = document.getElementById('heroPredictionStatusIcon');
 
       if (data.prediction_km === null) {
-        if (valEl) valEl.innerHTML = '<span style="font-size:0.95rem;font-weight:600;">--</span>';
-        if (subEl) subEl.textContent = 'Log runs to unlock target';
+        if (valEl) valEl.textContent = '--';
+        if (subEl) subEl.textContent = 'Shows after a few runs';
       } else {
         const ranToday = el.dataset.ranToday === 'true';
         if (valEl) {
-          valEl.innerHTML = `${data.prediction_km} <span class="dash-stat-unit">km</span>`;
+          valEl.innerHTML = `${data.prediction_km} <small>km</small>`;
         }
         if (subEl) {
-          const time = data.predicted_time_min ? `Estimated ~${data.predicted_time_min} min` : 'Next predicted pace';
+          const time = data.predicted_time_min ? `About ${data.predicted_time_min} min` : 'Based on your runs';
           subEl.textContent = time;
         }
         if (iconEl) {
-          iconEl.innerHTML = ranToday
-            ? '<i class="fas fa-circle-check" style="color:#10b981;" aria-hidden="true" title="Done today"></i>'
-            : '<i class="fas fa-crosshairs" style="color:var(--cyan-accent, #00f2ff);" aria-hidden="true"></i>';
+          iconEl.innerHTML = ranToday ? '<i class="fas fa-circle-check" aria-hidden="true" title="Done today"></i>' : '';
         }
       }
     } catch (e) {
@@ -6953,7 +6844,7 @@
   // CONFETTI on badge unlock
   // ──────────────────────────────────────────────
   function launchConfetti() {
-    const colors = ['#00f2ff','#b0ff4f','#ff6e3a','#ff6b6b','#c084fc','#ffffff'];
+    const colors = ['var(--accent)','#b0ff4f','#ff6e3a','#ff6b6b','#c084fc','#ffffff'];
     for (let i = 0; i < 60; i++) {
       const p = document.createElement('div');
       p.className = 'confetti-piece';
@@ -7050,8 +6941,8 @@
         const names = { 'FIRST_5K':'First 5K','FIRST_10K':'First 10K','TOTAL_50KM':'50 KM Club','TOTAL_100KM':'100 KM Legend','STREAK_7DAY':'Week Warrior','STREAK_30DAY':'Month of Miles' };
         const earned = badgesWon.map(k => names[k] || k).join(', ');
         const toast = document.createElement('div');
-        toast.style.cssText = 'position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:rgba(7,9,12,0.95);border:1px solid rgba(22,131,247,0.4);border-radius:14px;padding:1rem 1.5rem;color:#fff;z-index:9999;text-align:center;animation:slideIn 0.4s ease;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,0.6);';
-        toast.innerHTML = '<div style="font-size:1.5rem;margin-bottom:0.3rem">Badge Unlocked!</div><div style="color:#1683F7;font-weight:700;">' + earned + '</div>';
+        toast.style.cssText = 'position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:rgba(7,9,12,0.95);border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);border-radius:14px;padding:1rem 1.5rem;color:#fff;z-index:9999;text-align:center;animation:slideIn 0.4s ease;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,0.6);';
+        toast.innerHTML = '<div style="font-size:1.5rem;margin-bottom:0.3rem">Badge Unlocked!</div><div style="color:var(--accent);font-weight:700;">' + earned + '</div>';
         document.body.appendChild(toast);
         setTimeout(() => toast.remove(), 5000);
       }
@@ -7710,8 +7601,8 @@
           <td>${r.date}</td>
           <td>${escapeHtml(r.name)}</td>
           <td>${r.distance} km</td>
-          <td>${r.time} min</td>
-          <td>${r.pace} min/km</td>
+          <td>${RR_FORMAT.duration(r.time)}</td>
+          <td>${RR_FORMAT.runPace(r.distance, r.time)} /km</td>
           <td><span class="badge bg-success">Ready</span></td>
         `;
         tbody.appendChild(tr);
@@ -7724,8 +7615,8 @@
           <td>${r.date}</td>
           <td>${escapeHtml(r.name)}</td>
           <td>${r.distance} km</td>
-          <td>${r.time} min</td>
-          <td>${r.pace} min/km</td>
+          <td>${RR_FORMAT.duration(r.time)}</td>
+          <td>${RR_FORMAT.runPace(r.distance, r.time)} /km</td>
           <td><span class="badge bg-warning text-dark">Duplicate</span></td>
         `;
         tbody.appendChild(tr);
@@ -8332,10 +8223,10 @@
           }
           .lb-pill-nav .nav-link.active,
           .lb-pill-nav .nav-link.show {
-            background: linear-gradient(135deg, #00d2ff 0%, #0099ff 100%) !important;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent) 100%) !important;
             color: #070a10 !important;
             font-weight: 700 !important;
-            box-shadow: 0 4px 12px rgba(0, 210, 255, 0.35);
+            box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent);
           }
           .lb-pill-nav .nav-link:hover:not(.active) {
             color: #ffffff;
@@ -8554,14 +8445,14 @@
             gap: 12px;
             padding: 10px 12px;
             border-radius: 14px;
-            background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.06) 0%, transparent 60%),
+            background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 60%),
                         linear-gradient(160deg, #161926 0%, #0e1017 100%);
             border: 1px solid rgba(255, 255, 255, 0.08);
             margin-bottom: 8px;
           }
           .lb-list-row.lb-me {
-            background: rgba(0, 210, 255, 0.08);
-            border: 1px solid rgba(0, 210, 255, 0.35);
+            background: color-mix(in srgb, var(--accent) 8%, transparent);
+            border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
           }
           [data-theme="light"] .lb-list-row {
             background: #FFFFFF !important;
@@ -8569,8 +8460,8 @@
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
           }
           [data-theme="light"] .lb-list-row.lb-me {
-            background: rgba(0, 122, 255, 0.06) !important;
-            border: 1px solid rgba(0, 122, 255, 0.25) !important;
+            background: color-mix(in srgb, var(--accent) 6%, transparent) !important;
+            border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent) !important;
           }
           .lb-list-rn {
             font-size: 0.82rem; font-weight: 700;
@@ -8657,9 +8548,9 @@
                   {% else %}{{ ranked[1].display_name[0] | upper }}{% endif %}
                 </a>
                 <div class="lb-meta lb-ani">
-                  <div class="lb-bdg lb-bdg-2">2ND</div>
+                  <div class="lb-bdg lb-bdg-2">2nd</div>
                   <a href="/u/{{ ranked[1].username }}" class="lb-nm lb-nm-23 lb-profile-link d-block">{{ ranked[1].display_name }}</a>
-                  <div class="lb-km lb-km-2">{{ "%.2f"|format(ranked[1].total_dist) }}<span class="lb-km-unit">KM</span></div>
+                  <div class="lb-km lb-km-2">{{ "%.2f"|format(ranked[1].total_dist) }}<span class="lb-km-unit">km</span></div>
                 </div>
                 <div class="lb-pf lb-pf-2 lb-ani"></div>
               </div>
@@ -8672,9 +8563,9 @@
                   {% else %}{{ ranked[0].display_name[0] | upper }}{% endif %}
                 </a>
                 <div class="lb-meta lb-ani">
-                  <div class="lb-bdg lb-bdg-1">WINNER</div>
+                  <div class="lb-bdg lb-bdg-1">1st</div>
                   <a href="/u/{{ ranked[0].username }}" class="lb-nm lb-nm-1 lb-profile-link d-block">{{ ranked[0].display_name }}</a>
-                  <div class="lb-km lb-km-1">{{ "%.2f"|format(ranked[0].total_dist) }}<span class="lb-km-unit">KM</span></div>
+                  <div class="lb-km lb-km-1">{{ "%.2f"|format(ranked[0].total_dist) }}<span class="lb-km-unit">km</span></div>
                 </div>
                 <div class="lb-pf lb-pf-1 lb-ani"></div>
               </div>
@@ -8687,9 +8578,9 @@
                   {% else %}{{ ranked[2].display_name[0] | upper }}{% endif %}
                 </a>
                 <div class="lb-meta lb-ani">
-                  <div class="lb-bdg lb-bdg-3">3RD</div>
+                  <div class="lb-bdg lb-bdg-3">3rd</div>
                   <a href="/u/{{ ranked[2].username }}" class="lb-nm lb-nm-23 lb-profile-link d-block">{{ ranked[2].display_name }}</a>
-                  <div class="lb-km lb-km-3">{{ "%.2f"|format(ranked[2].total_dist) }}<span class="lb-km-unit">KM</span></div>
+                  <div class="lb-km lb-km-3">{{ "%.2f"|format(ranked[2].total_dist) }}<span class="lb-km-unit">km</span></div>
                 </div>
                 <div class="lb-pf lb-pf-3 lb-ani"></div>
               </div>
@@ -8707,9 +8598,9 @@
                 {% if ranked[0].has_avatar %}<img src="/avatar/{{ ranked[0].username }}" alt="">
                 {% else %}{{ ranked[0].display_name[0] | upper }}{% endif %}
               </a>
-              <div class="lb-bdg lb-bdg-1 mx-auto mb-2" style="display:inline-block;">WINNER</div>
+              <div class="lb-bdg lb-bdg-1 mx-auto mb-2" style="display:inline-block;">1st</div>
               <a href="/u/{{ ranked[0].username }}" class="lb-nm lb-nm-1 lb-profile-link d-block">{{ ranked[0].display_name }}</a>
-              <div class="lb-km lb-km-1 mt-1">{{ "%.2f"|format(ranked[0].total_dist) }}<span class="lb-km-unit">KM</span></div>
+              <div class="lb-km lb-km-1 mt-1">{{ "%.2f"|format(ranked[0].total_dist) }}<span class="lb-km-unit">km</span></div>
             </div>
             {% endif %}
 
@@ -8760,8 +8651,10 @@
         {% endmacro %}
 
         <!-- Leaderboard Header -->
-        <div class="text-center mb-3 mt-md-2">
-          <h3 class="fw-bold mb-0" style="letter-spacing: -0.5px;">Leaderboard</h3>
+        <header class="tk-page-head"><h1>Leaderboard</h1></header>
+        <div class="tk-seg d-md-none">
+          <button type="button" data-action="switchTab" data-args='["challenges"]'>Duels</button>
+          <button type="button" class="is-on" aria-current="page" data-action="switchTab" data-args='["leaderboard"]'>Leaderboard</button>
         </div>
 
         <!-- Pill tab switcher -->
@@ -8800,68 +8693,8 @@
            3. ANALYTICS VIEW
            ============================================== -->
       <div id="analyticsView" style="display: none;">
-        <h3 class="mb-3 mt-md-1 fw-bold" style="letter-spacing: -0.5px;">Analytics & Insights</h3>
+        <header class="tk-page-head"><h1>Progress</h1></header>
         
-        <!-- RUNRUSH INSIGHTS -->
-        <div class="glass p-3 p-md-4 mb-4" id="insightsSection">
-          <div class="d-flex align-items-center gap-2 mb-1">
-            <h4 class="mb-0 fw-bold">RunRush Insights</h4>
-          </div>
-          <p class="text-muted mb-3" style="font-size: 0.85rem;">Personalized observations from your running data</p>
-          <div id="insightsContainer" class="row g-2">
-            <div class="col-12 text-center text-muted py-3" id="insightsLoading">
-              <i class="fas fa-spinner fa-spin me-2"></i>Analyzing your runs…
-            </div>
-          </div>
-          <div id="insightsEmpty" class="text-center text-muted py-3" style="display: none;">
-            <i class="fas fa-running me-2"></i>Log more runs to unlock personalized insights.
-          </div>
-        </div>
-
-        <!-- HEATMAP CALENDAR -->
-        <div class="glass p-3 p-md-4 mb-4" id="heatmapSection">
-          <div class="d-flex justify-content-between align-items-center mb-3 position-relative flex-wrap gap-2">
-            <h4 class="mb-0 fw-bold">
-              Run Activity Heatmap
-              <button class="btn btn-link text-muted p-0 border-0 ms-2 align-baseline" id="heatmapInfoBtn" data-action="toggleHeatmapInfo" style="text-decoration:none; font-size:0.85em;" aria-label="Info">
-                <i class="fas fa-info-circle"></i>
-              </button>
-            </h4>
-            <span class="small text-muted text-nowrap">Past 52 weeks</span>
-            
-            <!-- Heatmap Info Popover -->
-            <div id="heatmapInfoPopover" class="glass p-3 shadow-lg" style="display:none; position:absolute; top:100%; left:0; z-index:100; width:calc(100vw - 3rem); max-width:320px; margin-top:8px; border-radius:12px; font-size:0.9rem; line-height:1.5;">
-              This shows your running activity over the past year. Each little square is one day — the darker green it is, the more you ran that day. Empty (grey) squares mean no run was logged that day. Hover or tap any square to see the exact date and distance.
-            </div>
-          </div>
-          <div class="position-relative">
-            <!-- Day labels -->
-            <div class="heatmap-days-y d-flex flex-column text-muted position-absolute" style="font-size: 0.65rem; left: 0; top: 20px;">
-              <span style="height: 12px; margin-bottom: 3px;"></span>
-              <span style="height: 12px; margin-bottom: 3px; line-height: 12px;">Mon</span>
-              <span style="height: 12px; margin-bottom: 3px;"></span>
-              <span style="height: 12px; margin-bottom: 3px; line-height: 12px;">Wed</span>
-              <span style="height: 12px; margin-bottom: 3px;"></span>
-              <span style="height: 12px; margin-bottom: 3px; line-height: 12px;">Fri</span>
-            </div>
-            
-            <div class="heatmap-scroll-container" style="margin-left: 28px; width: calc(100% - 28px);">
-              <div class="heatmap-months" id="heatmapMonths"></div>
-              <div class="heatmap-grid" id="heatmapGrid"></div>
-            </div>
-          </div>
-          <div class="d-flex align-items-center gap-2 mt-2" style="font-size: 0.75rem;">
-            <span class="text-muted flex-grow-1">Learn how we count contributions</span>
-            <small class="text-muted">Less</small>
-            <span class="heatmap-cell" style="display:inline-block; margin: 0;"></span>
-            <span class="heatmap-cell hm-1" style="display:inline-block; margin: 0;"></span>
-            <span class="heatmap-cell hm-2" style="display:inline-block; margin: 0;"></span>
-            <span class="heatmap-cell hm-3" style="display:inline-block; margin: 0;"></span>
-            <span class="heatmap-cell hm-4" style="display:inline-block; margin: 0;"></span>
-            <small class="text-muted">More</small>
-          </div>
-        </div>
-
         <!-- Progress Graph -->
         <div class="glass p-3 p-md-4 mb-4" id="progressSection">
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -8914,12 +8747,56 @@
     </div>
 
 
+        <!-- HEATMAP CALENDAR -->
+        <div class="glass p-3 p-md-4 mb-4" id="heatmapSection">
+          <div class="d-flex justify-content-between align-items-center mb-3 position-relative flex-wrap gap-2">
+            <h4 class="mb-0 fw-bold">
+              Run Activity Heatmap
+              <button class="btn btn-link text-muted p-0 border-0 ms-2 align-baseline" id="heatmapInfoBtn" data-action="toggleHeatmapInfo" style="text-decoration:none; font-size:0.85em;" aria-label="Info">
+                <i class="fas fa-info-circle"></i>
+              </button>
+            </h4>
+            <span class="small text-muted text-nowrap">Past 52 weeks</span>
+            
+            <!-- Heatmap Info Popover -->
+            <div id="heatmapInfoPopover" class="glass p-3 shadow-lg" style="display:none; position:absolute; top:100%; left:0; z-index:100; width:calc(100vw - 3rem); max-width:320px; margin-top:8px; border-radius:12px; font-size:0.9rem; line-height:1.5;">
+              This shows your running activity over the past year. Each little square is one day — the darker green it is, the more you ran that day. Empty (grey) squares mean no run was logged that day. Hover or tap any square to see the exact date and distance.
+            </div>
+          </div>
+          <div class="position-relative">
+            <!-- Day labels -->
+            <div class="heatmap-days-y d-flex flex-column text-muted position-absolute" style="font-size: 0.65rem; left: 0; top: 20px;">
+              <span style="height: 12px; margin-bottom: 3px;"></span>
+              <span style="height: 12px; margin-bottom: 3px; line-height: 12px;">Mon</span>
+              <span style="height: 12px; margin-bottom: 3px;"></span>
+              <span style="height: 12px; margin-bottom: 3px; line-height: 12px;">Wed</span>
+              <span style="height: 12px; margin-bottom: 3px;"></span>
+              <span style="height: 12px; margin-bottom: 3px; line-height: 12px;">Fri</span>
+            </div>
+            
+            <div class="heatmap-scroll-container" style="margin-left: 28px; width: calc(100% - 28px);">
+              <div class="heatmap-months" id="heatmapMonths"></div>
+              <div class="heatmap-grid" id="heatmapGrid"></div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 mt-2" style="font-size: 0.75rem;">
+            <span class="flex-grow-1"></span>
+            <small class="text-muted">Less</small>
+            <span class="heatmap-cell" style="display:inline-block; margin: 0;"></span>
+            <span class="heatmap-cell hm-1" style="display:inline-block; margin: 0;"></span>
+            <span class="heatmap-cell hm-2" style="display:inline-block; margin: 0;"></span>
+            <span class="heatmap-cell hm-3" style="display:inline-block; margin: 0;"></span>
+            <span class="heatmap-cell hm-4" style="display:inline-block; margin: 0;"></span>
+            <small class="text-muted">More</small>
+          </div>
+        </div>
+
         <!-- ── MONTHLY DISTANCE COMPARISON ── -->
         <div class="glass p-3 p-md-4 mb-4" id="monthlyCompareSection">
           <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
             <div>
-              <h4 class="mb-1">📊 Monthly Distance Comparison</h4>
-              <small class="text-muted">This month vs last month — by week</small>
+              <h4 class="mb-1">Monthly Distance Comparison</h4>
+              <small class="text-muted">This month and last month, week by week</small>
             </div>
             <div id="monthlyDeltaBadge" class="badge fs-6 px-3 py-2" style="background:var(--accent-soft);border:1px solid var(--accent-soft);color:var(--accent);border-radius:10px;"></div>
           </div>
@@ -8933,7 +8810,7 @@
               <small class="text-muted" id="thisMonthLegend">This Month</small>
             </div>
             <div class="d-flex align-items-center gap-2">
-              <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--border-color);"></span>
+              <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--rival);"></span>
               <small class="text-muted" id="lastMonthLegend">Last Month</small>
             </div>
           </div>
@@ -8943,8 +8820,8 @@
         <div class="glass p-3 p-md-4 mb-4" id="paceTrendSection">
           <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
             <div>
-              <h4 class="mb-1">⚡ Pace Improvement Trend</h4>
-              <small class="text-muted">Average pace per run — last 90 days (lower = faster)</small>
+              <h4 class="mb-1">Pace Improvement Trend</h4>
+              <small class="text-muted">Average pace of each run over 90 days. Lower is faster.</small>
             </div>
             <div id="paceTrendBadge" class="badge fs-6 px-3 py-2" style="border-radius:10px;"></div>
           </div>
@@ -8964,11 +8841,27 @@
         </div>
 
 
+        <!-- RUNRUSH INSIGHTS -->
+        <div class="glass p-3 p-md-4 mb-4" id="insightsSection">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <h4 class="mb-0 fw-bold">RunRush Insights</h4>
+          </div>
+          <p class="text-muted mb-3" style="font-size: 0.9375rem;">What your runs say about you</p>
+          <div id="insightsContainer" class="row g-2">
+            <div class="col-12 text-center text-muted py-3" id="insightsLoading">
+              <i class="fas fa-spinner fa-spin me-2"></i>Analyzing your runs…
+            </div>
+          </div>
+          <div id="insightsEmpty" class="text-center text-muted py-3" style="display: none;">
+            <i class="fas fa-running me-2"></i>Log more runs to unlock personalized insights.
+          </div>
+        </div>
+
         <!-- ── TRAINING LOAD (ACWR) ── -->
         <div class="glass p-3 p-md-4 mb-4" id="trainingLoadSection">
           <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
             <div>
-              <h4 class="mb-1">🏋️ Training Load (ACWR)</h4>
+              <h4 class="mb-1">Training Load (ACWR)</h4>
               <button class="btn btn-link text-muted p-0 border-0 ms-2 align-baseline" id="acwrInfoBtn" data-action="toggleAcwrInfo" style="text-decoration:none; font-size:0.85em;" aria-label="Info">
                 <i class="fas fa-info-circle"></i>
               </button>
@@ -9006,7 +8899,7 @@
       <div id="achievementsView" style="display: none;" class="view-section fade-in">
         <div class="row align-items-center mb-3">
           <div class="col">
-            <h2 class="h4 mb-0 fw-bold">🏆 Achievements</h2>
+            <h2 class="h4 mb-0 fw-bold">Achievements</h2>
             <p class="text-secondary small mb-0 mt-1">Unlock badges and set new personal bests.</p>
           </div>
         </div>
@@ -9206,7 +9099,7 @@
         <div class="modal-header border-secondary">
           <div>
             <h5 class="modal-title" id="feedModalTitle"><i class="fas fa-bolt me-2" style="color:var(--accent);"></i>Runners Feed</h5>
-            <div class="cm-window mt-1">Last 24 hours · most liked first</div>
+            <div class="cm-window mt-1">Last 24 hours, most cheered first</div>
           </div>
           <button type="button" class="btn-close btn-close-white profile-modal-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
@@ -9225,7 +9118,7 @@
       <div class="modal-content glass text-light">
         <div class="modal-header border-secondary">
           <div>
-            <h5 class="modal-title" id="likersModalTitle"><i class="fas fa-heart me-2" style="color:#ff4d6d;"></i>Liked by</h5>
+            <h5 class="modal-title" id="likersModalTitle">Cheered by</h5>
             <div class="cm-window mt-1" id="likersModalSubtitle"></div>
           </div>
           <button type="button" class="btn-close btn-close-white profile-modal-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -9362,7 +9255,7 @@
       <!-- Footer -->
       <div style="display:flex; justify-content:space-between; align-items:center; padding-top:34px; border-top:2px solid rgba(255,255,255,0.08);">
         <div id="sc-username" data-sc="username" style="font-size:36px; font-weight:600;">@runner</div>
-        <div style="font-size:28px; color:#6B7280;">runrush.app</div>
+        <div style="font-size:28px; color:#6B7280;">{{ public_host }}</div>
       </div>
     </div>
 
@@ -9398,7 +9291,7 @@
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; padding-top:34px; border-top:2px solid rgba(255,255,255,0.14);">
         <div data-sc="username" style="font-size:36px; font-weight:600;">@runner</div>
-        <div style="font-size:28px; color:#6B7280;">runrush.app</div>
+        <div style="font-size:28px; color:#6B7280;">{{ public_host }}</div>
       </div>
     </div>
 
@@ -9436,7 +9329,25 @@
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; padding-top:34px; border-top:2px solid rgba(255,255,255,0.14);">
         <div data-sc="username" style="font-size:36px; font-weight:600;">@runner</div>
-        <div style="font-size:28px; color:#6B7280;">runrush.app</div>
+        <div style="font-size:28px; color:#6B7280;">{{ public_host }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD A RUN: every way to record one, from the Runs tab -->
+  <div class="modal fade tk-sheet" id="addRunSheet" tabindex="-1" aria-labelledby="addRunSheetTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="tk-h2" id="addRunSheetTitle">Add a run</h2>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <button type="button" class="tk-option" data-bs-dismiss="modal" data-action="openLiveRunTracker"><b>Live run</b><span>Track with GPS</span></button>
+          <button type="button" class="tk-option" data-bs-toggle="modal" data-bs-target="#addRunModal"><b>Type it in</b><span>Distance and time</span></button>
+          <button type="button" class="tk-option" data-bs-toggle="modal" data-bs-target="#importRunsModal" data-action="openImportTab" data-args='["screenshot"]'><b>Import</b><span>A screenshot or a Strava CSV file</span></button>
+          <button type="button" class="tk-option" data-bs-toggle="modal" data-bs-target="#watchPhotoModal"><b>Watch</b><span>A photo of the screen</span></button>
+        </div>
       </div>
     </div>
   </div>
@@ -9447,36 +9358,22 @@
   <!-- ==============================================
        BOTTOM TAB NAV (MOBILE ONLY)
        ============================================== -->
-  <nav class="bottom-tab-nav d-md-none">
+  <nav class="bottom-tab-nav d-md-none" aria-label="Main">
     <a href="#" class="nav-item tab-nav-item active" data-tab="home" data-action="switchTab" data-args='["home"]'>
-      <span class="icon">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="feather feather-home"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-      </span>
-      Home
+      <span class="icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
+      Today
     </a>
     <a href="#" class="nav-item tab-nav-item" data-tab="runs" data-action="switchTab" data-args='["runs"]'>
-      <span class="icon">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="feather feather-list"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-      </span>
+      <span class="icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg></span>
       Runs
     </a>
-    <a href="#" class="nav-item tab-nav-item" data-tab="leaderboard" data-action="switchTab" data-args='["leaderboard"]'>
-      <span class="icon">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="feather feather-award"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
-      </span>
-      Leaderboard
+    <a href="#" class="nav-item tab-nav-item" data-tab="challenges" data-action="switchTab" data-args='["challenges"]'>
+      <span class="icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="7"/><rect x="7" y="10" width="10" height="4" rx="2"/></svg></span>
+      Duels
     </a>
     <a href="#" class="nav-item tab-nav-item" data-tab="analytics" data-action="switchTab" data-args='["analytics"]'>
-      <span class="icon">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="feather feather-bar-chart-2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-      </span>
-      Analytics
-    </a>
-    <a href="#" class="nav-item tab-nav-item" data-tab="challenges" data-action="switchTab" data-args='["challenges"]'>
-      <span class="icon">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="feather feather-swords"><line x1="3" y1="4" x2="19" y2="20"></line><line x1="12.9" y1="18.1" x2="17.1" y2="13.9"></line><line x1="21" y1="4" x2="5" y2="20"></line><line x1="6.9" y1="13.9" x2="11.1" y2="18.1"></line></svg>
-      </span>
-      Challenges
+      <span class="icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-6M12 20V5M19 20v-9"/></svg></span>
+      Progress
     </a>
   </nav>
   
@@ -9510,6 +9407,8 @@
       tabCache.achievements_challenges = false;
       tabCache.achievements_personalGoals = false;
     }
+
+    const RUN_GLYPH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>';
 
     async function loadMoreRuns() {
       const container = document.getElementById('runsCardContainer');
@@ -9567,7 +9466,7 @@
           let pbBadges = '';
           if (window.pbRunIds[r.id]) {
             window.pbRunIds[r.id].forEach(title => {
-              pbBadges += `<span class="badge mt-1" style="background:rgba(255,215,0,0.15);color:var(--gold);border:1px solid rgba(255,215,0,0.3);font-size:0.65rem;" title="${title}">🏆 NEW PERSONAL BEST</span> `;
+              pbBadges += `<span class="rc-pb" title="${title}">Personal best</span>`;
             });
           }
           
@@ -9596,7 +9495,7 @@
 
           const editOrLocked = r.is_locked
             ? `<span class="rc-btn is-static" title="Locked (>24h old)"><i class="fas fa-lock"></i> Locked</span>`
-            : `<a href="/run/${r.id}/edit" class="rc-btn"><i class="fas fa-pen"></i> Edit</a>`;
+            : `<a href="/edit/${r.id}" class="rc-btn"><i class="fas fa-pen"></i> Edit</a>`;
 
           const shareData = {
             date: r.date, distance_km: r.distance_km, time_min: r.time_min, pace: r.pace, calories: r.calories,
@@ -9614,33 +9513,25 @@
           card.dataset.args = JSON.stringify([String(r.id)]);
           card.innerHTML = `
             <div class="rc-body">
-              <div class="rc-row">
-                <div>
-                  <div class="rc-date">${r.date}</div>
-                  ${pbBadges}
+              <div class="rc-top">
+                <div class="rc-thumb" aria-hidden="true"${r.has_route ? ` data-route-run="${r.id}"` : ''}>${RUN_GLYPH}</div>
+                <div class="rc-main">
+                  <div class="rc-date" data-date="${String(r.date).slice(0, 10)}">${RR_FORMAT.runDay(r.date)}</div>
+                  <div class="rc-sub">${RR_FORMAT.duration(r.time_min)} at ${RR_FORMAT.runPace(r.distance_km, r.time_min)} per km</div>
                 </div>
                 <div class="rc-dist">${r.distance_km}<small>km</small></div>
               </div>
 
-              <div class="rc-row rc-row-mid">
+              <div class="rc-row rc-row-foot">
                 <div class="rc-tags">
                   <span class="rc-type">${rt.charAt(0).toUpperCase() + rt.slice(1)}</span>
                   <span class="run-type-badge pz-badge" data-pace="${r.pace}"></span>
-                  ${r.is_private === 0 ? '' : '<span class="rc-private" title="Private run — visible only to you"><i class="fas fa-lock"></i></span>'}
-                </div>
-                <div class="rc-pace">${r.pace}<small>/km</small></div>
-              </div>
-
-              <div class="rc-row rc-row-foot">
-                <div class="rc-sub">
-                  <span>${r.time_min} min</span>
-                  <span>${r.calories} kcal</span>
+                  ${r.is_private === 0 ? '' : '<span class="rc-private" title="Private run, visible only to you"><i class="fas fa-lock"></i></span>'}
+                  ${pbBadges}
                 </div>
                 <div class="rc-foot-actions">
-                  <button type="button" class="run-likes-btn${r.like_count ? ' has-likes' : ''}" data-likers-run="${r.id}"
-                          data-action="stopPropagation" title="See who liked this run">
-                    <i class="${r.like_count ? 'fas' : 'far'} fa-heart"></i> ${r.like_count || 0}
-                  </button>
+                  ${r.like_count ? `<button type="button" class="run-likes-btn has-likes" data-likers-run="${r.id}"
+                          data-action="stopPropagation" title="See who cheered this run">${r.like_count} cheer${r.like_count === 1 ? '' : 's'}</button>` : ''}
                   <button type="button" class="run-insights-pill-btn" id="insightsBtn-${r.id}" data-action="toggleRunCard" data-args='["${r.id}"]' aria-expanded="false" aria-controls="runCardDetails-${r.id}">
                     <span class="pill-text">Details</span>
                     <i class="fas fa-chevron-down pill-chevron" id="chevron-${r.id}"></i>
@@ -9653,8 +9544,8 @@
 
                   <div class="rc-stats run-totals-grid">
                     <div class="rc-stat"><span class="rc-stat-label">Distance</span><b>${r.distance_km}<small>km</small></b></div>
-                    <div class="rc-stat"><span class="rc-stat-label">Time</span><b>${r.time_min}<small>min</small></b></div>
-                    <div class="rc-stat"><span class="rc-stat-label">Avg pace</span><b>${r.pace}<small>/km</small></b></div>
+                    <div class="rc-stat"><span class="rc-stat-label">Time</span><b>${RR_FORMAT.duration(r.time_min)}</b></div>
+                    <div class="rc-stat"><span class="rc-stat-label">Avg pace</span><b>${RR_FORMAT.runPace(r.distance_km, r.time_min)}<small>/km</small></b></div>
                     <div class="rc-stat"><span class="rc-stat-label">Calories</span><b>${r.calories}<small>kcal</small></b></div>
                   </div>
                   ${weatherHtml}
@@ -9668,7 +9559,7 @@
                          data-run-id="${r.id}"
                          data-distance="${r.distance_km}"
                          data-time="${r.time_min}"
-                         data-pace="${r.pace}"
+                         data-pace="${RR_FORMAT.runPace(r.distance_km, r.time_min)}"
                          data-calories="${Math.round(r.calories || 0)}"
                          data-notes="${esc(r.notes || '')}">
                     </div>
@@ -9713,7 +9604,7 @@
 
                   <div class="rc-actions rc-footer">
                     ${editOrLocked}
-                    <form action="/run/${r.id}/delete" method="post">
+                    <form action="/delete/${r.id}" method="post">
                       <input type="hidden" name="csrf_token" value="${window.userData.csrf_token}">
                       <button type="button" class="rc-btn danger delete-btn" data-action="handleDeleteClick">
                         <i class="fas fa-trash"></i> <span>Delete</span>
@@ -9726,6 +9617,7 @@
             </div>
           `;
           container.appendChild(card);
+          if (window.RR_TRACK) window.RR_TRACK.watchThumbs(card);
           
           
           // Pace zone label (same thresholds as the server-rendered cards)
@@ -9741,7 +9633,7 @@
           const totalRuns = {{ total_runs_count|default(0) }};
           const left = Math.max(0, totalRuns - window.currentRunOffset);
           if (left > 0) {
-            btn.innerHTML = `<i class="fas fa-chevron-down me-2"></i>Load More (<span id="loadMoreCount">${left}</span> left)`;
+            btn.innerHTML = `Load more (<span id="loadMoreCount">${left}</span> left)`;
             btn.disabled = false;
           } else {
             if (btnContainer) btnContainer.style.display = 'none';
@@ -9766,6 +9658,13 @@
         document.querySelectorAll(`.tab-nav-item[data-tab="${tabId}"]`).forEach(i => i.classList.add('active'));
       }
 
+      // Phones have no Leaderboard tab: it lives inside Duels
+      if (tabId === 'leaderboard') {
+        document.querySelectorAll('.bottom-tab-nav [data-tab="challenges"]').forEach(i => i.classList.add('active'));
+      }
+      const scroller = document.querySelector('main');
+      if (scroller) scroller.scrollTop = 0;
+
       ['homeView', 'runsView', 'leaderboardView', 'analyticsView', 'achievementsView', 'challengesView'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
@@ -9778,6 +9677,7 @@
       if (tabId === 'home') {
         loadWeeklyGoal();
         if (typeof loadCommunity === 'function') loadCommunity();
+        if (window.RR_TRACK) window.RR_TRACK.loadHome();
       }
 
       if (tabId === 'analytics') {
@@ -9787,6 +9687,8 @@
           loadPaceTrend();
           loadTrainingLoad();
           tabCache.analytics = true;
+          const strip = document.querySelector('#heatmapSection .heatmap-scroll-container');
+          if (strip) strip.scrollLeft = strip.scrollWidth;
         }
       }
 
@@ -9877,11 +9779,11 @@
         .then(res => res.json())
         .then(data => {
            let html = '';
-           html += createRecordCard("Fastest 5K", "fas fa-bolt", data.fastest_5k ? data.fastest_5k.time_min + " min" : null, data.fastest_5k ? data.fastest_5k.date : null);
-           html += createRecordCard("Fastest 10K", "fas fa-tachometer-alt", data.fastest_10k ? data.fastest_10k.time_min + " min" : null, data.fastest_10k ? data.fastest_10k.date : null);
+           html += createRecordCard("Fastest 5K", "fas fa-bolt", data.fastest_5k ? RR_FORMAT.duration(data.fastest_5k.time_min) : null, data.fastest_5k ? data.fastest_5k.date : null);
+           html += createRecordCard("Fastest 10K", "fas fa-tachometer-alt", data.fastest_10k ? RR_FORMAT.duration(data.fastest_10k.time_min) : null, data.fastest_10k ? data.fastest_10k.date : null);
            html += createRecordCard("Longest Run", "fas fa-route", data.longest_distance ? data.longest_distance.distance_km + " km" : null, data.longest_distance ? data.longest_distance.date : null);
-           html += createRecordCard("Longest Duration", "fas fa-stopwatch", data.longest_duration ? data.longest_duration.time_min + " min" : null, data.longest_duration ? data.longest_duration.date : null);
-           html += createRecordCard("Best Pace", "fas fa-wind", data.best_pace ? data.best_pace.pace.toFixed(2) + " min/km" : null, data.best_pace ? data.best_pace.date : null);
+           html += createRecordCard("Longest Duration", "fas fa-stopwatch", data.longest_duration ? RR_FORMAT.duration(data.longest_duration.time_min) : null, data.longest_duration ? data.longest_duration.date : null);
+           html += createRecordCard("Best Pace", "fas fa-wind", data.best_pace ? RR_FORMAT.pace(data.best_pace.pace) + " per km" : null, data.best_pace ? data.best_pace.date : null);
            html += createRecordCard("Most Calories", "fas fa-fire-alt", data.highest_calories ? data.highest_calories.calories + " kcal" : null, data.highest_calories ? data.highest_calories.date : null);
            grid.innerHTML = html;
         })
@@ -10035,14 +9937,15 @@
             
             document.getElementById('goalSetup').style.display = 'none';
             document.getElementById('goalProgressContainer').style.display = 'block';
-            document.getElementById('editGoalBtn').style.display = 'block';
+            document.getElementById('editGoalBtn').style.display = 'inline-flex';
             
             // Populate progress
             document.getElementById('goalCurrent').innerText = data.current_km.toFixed(1);
             document.getElementById('goalTarget').innerText = data.goal_km.toFixed(1);
+            document.getElementById('weekOf').innerHTML = `of ${data.goal_km.toFixed(1).replace(/\.0$/, '')} km<br>this week`;
             document.getElementById('goalPercent').innerText = Math.round(data.percent_complete) + '%';
             
-            let daysText = data.days_remaining_in_week === 1 ? '1 day remaining' : data.days_remaining_in_week + ' days remaining';
+            let daysText = data.days_remaining_in_week === 1 ? '1 day left' : data.days_remaining_in_week + ' days left';
             if (data.days_remaining_in_week === 0) daysText = 'Last day';
             document.getElementById('goalDaysLeft').innerText = daysText;
             
@@ -10059,13 +9962,13 @@
             
             if (data.percent_complete >= 100) {
               let over = (data.current_km - data.goal_km).toFixed(1);
-              statusEl.innerHTML = `🎉 Goal smashed! <span style="font-size: 0.8rem; font-weight: normal; color: var(--accent);">+${over} km</span>`;
-              barEl.style.backgroundColor = '#b0ff4f'; // Green for completion
-              percentEl.style.color = '#b0ff4f';
+              statusEl.textContent = over > 0 ? `done, ${over} km over` : 'done';
+              barEl.style.backgroundColor = 'var(--success)';
+              percentEl.style.color = 'var(--success)';
             } else {
-              statusEl.innerText = 'Keep it up!';
+              statusEl.innerText = 'of your goal';
               barEl.style.backgroundColor = 'var(--accent)';
-              percentEl.style.color = 'var(--accent)';
+              percentEl.style.color = '';
             }
           }
           
@@ -10296,7 +10199,7 @@
       // Populate every format (textContent only: run data is user-supplied)
       scSet('distance', data.distance_km);
       scSet('duration', formatDuration(data.time_min));
-      scSet('pace', data.pace);
+      scSet('pace', RR_FORMAT.runPace(data.distance_km, data.time_min));
       scSet('calories', data.calories);
       scSet('date', formatShareDate(data.date));
       scSet('username', '@' + data.username);
@@ -10441,14 +10344,14 @@
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         navigator.share({
           title: 'My RunRush Run',
-          text: _shareCardData.distance_km + ' km in ' + _shareCardData.time_min + ' min, ' + _shareCardData.pace + ' min/km pace',
+          text: _shareCardData.distance_km + ' km in ' + RR_FORMAT.duration(_shareCardData.time_min) + ', ' + RR_FORMAT.runPace(_shareCardData.distance_km, _shareCardData.time_min) + ' per km',
           files: [file],
         }).catch(() => {});
       } else {
         // Fallback: copy stats text to clipboard
         const text = 'RunRush run, ' + _shareCardData.date + '\n'
-          + _shareCardData.distance_km + ' km in ' + _shareCardData.time_min + ' min\n'
-          + _shareCardData.pace + ' min/km pace, ' + _shareCardData.calories + ' kcal';
+          + _shareCardData.distance_km + ' km in ' + RR_FORMAT.duration(_shareCardData.time_min) + '\n'
+          + RR_FORMAT.runPace(_shareCardData.distance_km, _shareCardData.time_min) + ' per km, ' + _shareCardData.calories + ' kcal';
         navigator.clipboard.writeText(text).then(() => {
           const btn = document.getElementById('shareCardShareBtn');
           btn.innerHTML = '<i class="fas fa-check"></i> Copied';
@@ -10537,7 +10440,7 @@
     }
 
     function formatMonthHeaders() {
-      const months = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
+      const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
       document.querySelectorAll('.month-header-raw').forEach(el => {
         const raw = el.getAttribute('data-month'); // e.g. "2026-09"
         if (raw && raw.length >= 7) {
@@ -10802,10 +10705,40 @@
         : open + cmEsc(rk.title) + ' <span class="rk-lv">Lv ' + rk.level + '</span></span>';
     }
 
+    // A like is called a cheer everywhere people see it
+    function cheerCount(n) { return n + (n === 1 ? ' cheer' : ' cheers'); }
+    function cheerBtnHtml(r) {
+      if (r.is_own) {
+        return '<span class="cm-cheers" data-cheers-for="' + r.id + '">' + (r.like_count ? cheerCount(r.like_count) : '') + '</span>';
+      }
+      return '<button type="button" class="cm-cheer' + (r.liked ? ' liked' : '') + '" data-like-run="' + r.id + '" aria-pressed="' + !!r.liked + '">' +
+        cheerLabel(r) + '</button>';
+    }
+    function cheerLabel(r) {
+      return (r.liked ? 'Cheered' : 'Cheer') + (r.like_count ? ' <small>' + r.like_count + '</small>' : '');
+    }
+    function agoLong(mins) {
+      if (mins == null) return '';
+      if (mins < 1) return 'just now';
+      if (mins < 60) return mins + ' min ago';
+      var h = Math.floor(mins / 60);
+      return h === 1 ? 'an hour ago' : h + ' hours ago';
+    }
+
+    // One line per run on Home; the popup has the full card
+    function feedRowHtml(r) {
+      var pace = cmPace(r.pace).replace('/km', '');
+      return '<div class="cm-row" data-run-id="' + r.id + '">' + cmAvatar(r) +
+        '<div class="cm-body">' +
+          '<div class="cm-row-title"><a href="/u/' + encodeURIComponent(r.username) + '" class="lb-profile-link">' + cmEsc(r.is_own ? 'You' : r.display_name) +
+            '</a> ran ' + r.distance_km.toFixed(1) + ' km</div>' +
+          '<div class="cm-row-sub">' + (pace ? pace + ' per km, ' : '') + agoLong(r.minutes_ago) + '</div>' +
+        '</div>' + cheerBtnHtml(r) + '</div>';
+    }
+
     function feedItemHtml(r) {
       var typeLabel = r.run_type.charAt(0).toUpperCase() + r.run_type.slice(1) + ' Run';
       var profile = '/u/' + encodeURIComponent(r.username);
-      var likes = r.like_count + (r.like_count === 1 ? ' like' : ' likes');
       return '<div class="cm-item cm-run' + (feedMedals[r.id] ? ' cm-podium cm-podium-' + feedMedals[r.id] : '') + '" data-run-id="' + r.id + '"' +
         (feedMedals[r.id] ? ' title="Top ' + feedMedals[r.id] + ' run of the last 24 hours"' : '') + '>' +
         '<div class="cm-run-head">' +
@@ -10827,9 +10760,7 @@
           '<div><b>' + (cmPace(r.pace).replace('/km', '') || '–') + '</b><span>/km</span></div>' +
         '</div>' +
         '<div class="cm-run-foot">' +
-          '<button type="button" class="cm-like' + (r.liked ? ' liked' : '') + '" data-like-run="' + r.id + '"' +
-            (r.is_own ? ' disabled title="You can\'t like your own run"' : '') + '>' +
-            '<i class="' + (r.liked ? 'fas' : 'far') + ' fa-heart"></i> <span>' + likes + '</span></button>' +
+          cheerBtnHtml(r) +
         '</div>' +
       '</div>';
     }
@@ -10839,14 +10770,14 @@
       var more = document.getElementById('activityFeedMore');
       if (!feedRuns.length) {
         list.innerHTML = '<div class="cm-empty py-3">' +
-          '<i class="fas fa-running d-block mb-2" style="font-size:1.4rem;color:var(--cyan-accent, #00f2ff);opacity:0.8;"></i>' +
+          '<i class="fas fa-running d-block mb-2" style="font-size:1.4rem;color:var(--cyan-accent);opacity:0.8;"></i>' +
           '<div style="color:var(--text-main, #ffffff);font-weight:700;font-size:0.88rem;margin-bottom:3px;">No runs in the last 24 hours</div>' +
           '<div style="color:var(--text-secondary, #9ca3af);font-size:0.78rem;">Log a run to kick off the community feed!</div></div>';
         more.style.display = 'none';
         return;
       }
       // feedRuns arrive most-liked first, so Home shows the top 3
-      list.innerHTML = feedRuns.slice(0, FEED_HOME_COUNT).map(feedItemHtml).join('');
+      list.innerHTML = feedRuns.slice(0, FEED_HOME_COUNT).map(feedRowHtml).join('');
       more.style.display = feedRuns.length > FEED_HOME_COUNT ? '' : 'none';
       more.textContent = 'See all ' + feedRuns.length + ' runs';
     }
@@ -10854,14 +10785,14 @@
     document.getElementById('feedModal').addEventListener('show.bs.modal', function () {
       document.getElementById('feedModalList').innerHTML = feedRuns.length
         ? feedRuns.map(feedItemHtml).join('')
-        : '<div class="cm-empty py-3"><i class="fas fa-running d-block mb-2" style="font-size:1.4rem;color:var(--cyan-accent, #00f2ff);opacity:0.8;"></i><div style="color:var(--text-main, #ffffff);font-weight:700;font-size:0.88rem;margin-bottom:3px;">No runs in the last 24 hours</div><div style="color:var(--text-secondary, #9ca3af);font-size:0.78rem;">Log a run to kick off the community feed!</div></div>';
+        : '<div class="cm-empty py-3"><i class="fas fa-running d-block mb-2" style="font-size:1.4rem;color:var(--cyan-accent);opacity:0.8;"></i><div style="color:var(--text-main, #ffffff);font-weight:700;font-size:0.88rem;margin-bottom:3px;">No runs in the last 24 hours</div><div style="color:var(--text-secondary, #9ca3af);font-size:0.78rem;">Log a run to kick off the community feed!</div></div>';
     });
 
     function renderSuggestions(runners) {
       var list = document.getElementById('suggestedRunnersList');
       runners = runners.filter(function (p) { return !p.following && !p.is_self; });
       if (!runners.length) {
-        list.innerHTML = '<div class="cm-empty w-100">You\'re following everyone who has run lately. 🎉<br>New runners will show up here.</div>';
+        list.innerHTML = '<div class="cm-empty w-100">You\'re following everyone who has run lately.<br>New runners will show up here.</div>';
         return;
       }
       list.innerHTML = runners.slice(0, SUGGESTIONS_HOME_COUNT).map(function (p) {
@@ -10946,8 +10877,8 @@
           run.like_count = res.like_count;
           document.querySelectorAll('[data-like-run="' + runId + '"]').forEach(function (btn) {
             btn.classList.toggle('liked', run.liked);
-            btn.querySelector('i').className = (run.liked ? 'fas' : 'far') + ' fa-heart';
-            btn.querySelector('span').textContent = run.like_count + (run.like_count === 1 ? ' like' : ' likes');
+            btn.setAttribute('aria-pressed', String(!!run.liked));
+            btn.innerHTML = cheerLabel(run);
           });
         } catch (err) {
           console.error('Like failed', err);
@@ -10980,18 +10911,18 @@
         var resp = await fetch('/api/runs/' + encodeURIComponent(runId) + '/likers');
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         var data = await resp.json();
-        subtitle.textContent = data.like_count + (data.like_count === 1 ? ' like' : ' likes');
+        subtitle.textContent = cheerCount(data.like_count);
         list.innerHTML = data.likers.length ? data.likers.map(function (p) {
           return '<div class="cm-item">' + cmAvatar(p) +
             '<div class="cm-body"><div class="rk-namerow"><a href="/u/' + encodeURIComponent(p.username) + '" class="cm-name lb-profile-link">' +
               cmEsc(p.is_self ? 'You' : p.display_name) + '</a>' +
               rankChipHtml(p.rank, true) + '</div>' +
-              '<div class="cm-ago">@' + cmEsc(p.username) + ' · liked ' + cmAgo(p.minutes_ago) + '</div></div>' +
+              '<div class="cm-ago">@' + cmEsc(p.username) + ' · cheered ' + cmAgo(p.minutes_ago) + '</div></div>' +
             cmFollowBtn(p) + '</div>';
-        }).join('') : '<div class="cm-empty"><i class="far fa-heart d-block mb-2" style="font-size:1.3rem;opacity:0.4;"></i>No likes yet.<br>Runs show up in the Runners Feed for 24 hours.</div>';
+        }).join('') : '<div class="cm-empty">No cheers yet.<br>Runs show up in the Runners Feed for 24 hours.</div>';
       } catch (err) {
         console.error('Likers failed', err);
-        list.innerHTML = '<div class="cm-empty">Couldn\'t load likes right now.</div>';
+        list.innerHTML = '<div class="cm-empty">Couldn\'t load cheers right now.</div>';
       }
     });
 
@@ -11086,7 +11017,7 @@
   <script nonce="{{ csp_nonce() }}">
     let currentMonth = new Date().getMonth() + 1;
     let currentYear = new Date().getFullYear();
-    const monthNames = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
     function shiftMonth(dir) {
         currentMonth += dir;
@@ -11138,18 +11069,18 @@
                 let percent = Math.min((data.total_distance / data.target_km) * 100, 100);
                 barContainer.style.display = "block";
                 barEl.style.width = percent + "%";
-                statsEl.innerHTML = `<div><span class="fw-bold rc-primary" style="font-size: 1.05rem;">${data.total_distance}</span> <span class="text-secondary" style="font-size: 0.9rem;">/ ${data.target_km} KM</span></div>`;
+                statsEl.innerHTML = `<div><span class="fw-bold rc-primary" style="font-size: 1.05rem;">${data.total_distance}</span> <span class="text-secondary" style="font-size: 0.9rem;">of ${data.target_km} km</span></div>`;
             } else {
-                statsEl.innerHTML = `<div><span class="fw-bold rc-primary" style="font-size: 1.05rem;">${data.total_distance} KM</span> <span class="text-secondary small">TOTAL</span> <button class="btn btn-sm text-info ms-2 px-2 py-0 fw-bold" style="font-size: 0.75rem; background:rgba(0,212,255,0.1); border-radius: 12px; margin-top:-2px;" data-action="openGoalModalStop">+ SET GOAL</button></div>`;
+                statsEl.innerHTML = `<div><span class="fw-bold rc-primary" style="font-size: 1.05rem;">${data.total_distance} km</span> <button type="button" class="tk-link ms-2" data-action="openGoalModalStop">Set a goal</button></div>`;
             }
         } else if (isPast) {
-            let goalHtml = data.target_km ? `<div class="text-secondary mt-1" style="font-size: 0.75rem; opacity: 0.8;">Goal: ${data.target_km} KM</div>` : "";
-            statsEl.innerHTML = `<div><span class="fw-bold rc-primary" style="font-size: 1.05rem;">${data.total_distance} KM</span> <span class="text-secondary small">TOTAL</span></div>${goalHtml}`;
+            let goalHtml = data.target_km ? `<div class="text-secondary mt-1" style="font-size: 0.75rem; opacity: 0.8;">Goal: ${data.target_km} km</div>` : "";
+            statsEl.innerHTML = `<div><span class="fw-bold rc-primary" style="font-size: 1.05rem;">${data.total_distance} km</span></div>${goalHtml}`;
         } else if (isFuture) {
             if (data.target_km) {
-                statsEl.innerHTML = `<div><span class="fw-bold rc-primary" style="font-size: 1.05rem;">0</span> <span class="text-secondary" style="font-size: 0.9rem;">/ ${data.target_km} KM</span></div>`;
+                statsEl.innerHTML = `<div><span class="fw-bold rc-primary" style="font-size: 1.05rem;">0</span> <span class="text-secondary" style="font-size: 0.9rem;">of ${data.target_km} km</span></div>`;
             } else {
-                statsEl.innerHTML = `<div><span class="fw-bold rc-primary" style="font-size: 1.05rem;">0 KM</span></div>`;
+                statsEl.innerHTML = `<div><span class="fw-bold rc-primary" style="font-size: 1.05rem;">0 km</span></div>`;
             }
         }
     }
@@ -11307,8 +11238,8 @@
             PROMO:                { icon: 'fa-star',               color: 'var(--warning)',  label: 'Promo' },
             ALERT:                { icon: 'fa-exclamation-circle', color: 'var(--danger)',   label: 'Alert' },
             FOLLOW:               { icon: 'fa-user-plus',          color: 'var(--accent)',   label: 'New follower' },
-            LIKE:                 { icon: 'fa-heart',              color: '#ff4d6d',         label: 'Like' },
-            FRIEND_RUN:           { icon: 'fa-running',            color: '#ff6e3a',         label: 'Friend run' },
+            LIKE:                 { icon: 'fa-hands-clapping',     color: 'var(--accent)',   label: 'Cheer' },
+            FRIEND_RUN:           { icon: 'fa-running',            color: 'var(--accent)',         label: 'Friend run' },
             LEVEL_UP:             { icon: 'fa-medal',              color: '#EAB308',         label: 'Level up' },
             CHALLENGE_INVITATION: { icon: 'fa-bolt',               color: 'var(--accent)',   label: 'Challenge invite' },
             CHALLENGE_ACCEPTED:   { icon: 'fa-handshake',          color: 'var(--success)',  label: 'Challenge accepted' },
@@ -11507,10 +11438,11 @@
 {% endif %}
 <script src="{{ url_for('static', filename='js/rumi_chat.js', v='rumi-v1') }}"></script>
 <script src="{{ url_for('static', filename='js/running_plan.js', v='plan-v5') }}"></script>
-<script src="{{ url_for('static', filename='js/voice_quick_log.js', v='voice-v3') }}"></script>
+<script src="{{ url_for('static', filename='js/voice_quick_log.js', v='voice-v4') }}"></script>
 <script src="{{ url_for('static', filename='js/monthly-report.js', v='report-v1') }}"></script>
-<script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v19') }}"></script>
-<script src="{{ url_for('static', filename='js/challenges.js', v='ch-v5') }}"></script>
+<script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v20') }}"></script>
+<script src="{{ url_for('static', filename='js/track.js', v='track-v1') }}"></script>
+<script src="{{ url_for('static', filename='js/challenges.js', v='ch-v7') }}"></script>
 </body>
 
 </html>

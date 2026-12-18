@@ -1,6 +1,6 @@
 <!-- Share trail: story card, feed post and transparent photo sticker.
      Styled like the rest of the app (flat dark surfaces, the run-card stats row,
-     green route with the fastest km in red). The off-screen containers at the bottom
+     cyan route with the fastest km in red). The off-screen containers at the bottom
      are what html2canvas turns into the PNGs. -->
 <style nonce="{{ csp_nonce() }}">
   .trail-share-overlay {
@@ -279,7 +279,7 @@
         </div>
 
         <div id="tscLegend" class="ts-legend" style="display:none;">
-          <span><i style="background:#22C55E;"></i>Route</span>
+          <span><i style="background:#2BD4F5;"></i>Route</span>
           <span><i style="background:#EF4444;"></i>Fastest km</span>
         </div>
 
@@ -322,7 +322,7 @@
           <div style="display:flex;align-items:center;gap:6px;">
             <span class="ts-label">Trail colour</span>
             <button type="button" class="btn-stk-pill active" id="stkColorWhiteBtn" data-action="toggleStickerTrailColor" data-args='["white"]'><i class="ts-dot" style="background:#F3F4F6;"></i>White</button>
-            <button type="button" class="btn-stk-pill" id="stkColorGreenBtn" data-action="toggleStickerTrailColor" data-args='["green"]'><i class="ts-dot" style="background:#22C55E;"></i>Green</button>
+            <button type="button" class="btn-stk-pill" id="stkColorGreenBtn" data-action="toggleStickerTrailColor" data-args='["green"]'><i class="ts-dot" style="background:#2BD4F5;"></i>Colour</button>
           </div>
           <!-- Privacy start/finish concealment for Real Route -->
           <button type="button" class="btn-stk-pill btn-stk-privacy" id="stickerPrivacyBtn" data-action="toggleStickerPrivacy" title="Conceal exact start and finish coordinates for home/work privacy">
@@ -381,7 +381,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
         <div class="exportRunDate" style="font-size:32px;font-weight:500;color:#9BA3AF;">Today</div>
         <div class="exportLegend" style="display:none;align-items:center;gap:28px;font-size:26px;color:#9BA3AF;">
-          <span style="display:flex;align-items:center;gap:10px;"><span style="display:inline-block;width:30px;height:6px;border-radius:3px;background:#22C55E;"></span>Route</span>
+          <span style="display:flex;align-items:center;gap:10px;"><span style="display:inline-block;width:30px;height:6px;border-radius:3px;background:#2BD4F5;"></span>Route</span>
           <span style="display:flex;align-items:center;gap:10px;"><span style="display:inline-block;width:30px;height:6px;border-radius:3px;background:#EF4444;"></span>Fastest km</span>
         </div>
       </div>
@@ -413,7 +413,7 @@
   <!-- Footer -->
   <div style="display:flex;justify-content:space-between;align-items:center;padding-top:34px;border-top:2px solid rgba(255,255,255,0.08);">
     <div class="exportRunnerName" style="font-size:36px;font-weight:600;">@runner</div>
-    <div style="font-size:28px;color:#6B7280;">runrush.app</div>
+    <div style="font-size:28px;color:#6B7280;">{{ public_host }}</div>
   </div>
 </div>
 
@@ -433,7 +433,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
         <div class="exportRunDate" style="font-size:28px;font-weight:500;color:#9BA3AF;">Today</div>
         <div class="exportLegend" style="display:none;align-items:center;gap:24px;font-size:24px;color:#9BA3AF;">
-          <span style="display:flex;align-items:center;gap:10px;"><span style="display:inline-block;width:28px;height:6px;border-radius:3px;background:#22C55E;"></span>Route</span>
+          <span style="display:flex;align-items:center;gap:10px;"><span style="display:inline-block;width:28px;height:6px;border-radius:3px;background:#2BD4F5;"></span>Route</span>
           <span style="display:flex;align-items:center;gap:10px;"><span style="display:inline-block;width:28px;height:6px;border-radius:3px;background:#EF4444;"></span>Fastest km</span>
         </div>
       </div>
@@ -465,7 +465,7 @@
   <!-- Footer -->
   <div style="display:flex;justify-content:space-between;align-items:center;padding-top:28px;border-top:2px solid rgba(255,255,255,0.08);">
     <div class="exportRunnerName" style="font-size:32px;font-weight:600;">@runner</div>
-    <div style="font-size:26px;color:#6B7280;">runrush.app</div>
+    <div style="font-size:26px;color:#6B7280;">{{ public_host }}</div>
   </div>
 </div>
 

@@ -24,6 +24,7 @@ import calendar
 import html as _html
 
 from services.monthly_summary_service import MonthlySummary
+from utils.public_url import public_base_url
 
 _BG = "#09090f"
 _PANEL_BG = "#0d0d1a"
@@ -166,11 +167,11 @@ def _shell(name, month_label, body_html, footer_note):
     <p style="color:#666;text-transform:uppercase;letter-spacing:0.05em;font-size:0.75rem;margin:0 0 4px;">Your {_e(month_label)}</p>
     {body_html}
     <div style="text-align:center;margin-top:28px;">
-      <a href="https://runrush.app/dashboard"
+      <a href="{public_base_url()}/dashboard"
          style="background:{_ACCENT};color:#fff;padding:13px 32px;border-radius:50px;text-decoration:none;font-weight:700;font-size:0.95rem;display:inline-block;">Open RunRush &rarr;</a>
     </div>
     <p style="color:{_TEXT_FAINT};font-size:0.72rem;text-align:center;margin-top:24px;">{footer_note}
-      <a href="https://runrush.app/settings" style="color:{_TEXT_FAINT};">Email preferences / unsubscribe</a>
+      <a href="{public_base_url()}/settings" style="color:{_TEXT_FAINT};">Email preferences / unsubscribe</a>
     </p>
   </div>
 </div></body></html>"""

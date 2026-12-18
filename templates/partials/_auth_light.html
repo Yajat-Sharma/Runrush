@@ -1,84 +1,43 @@
 {#
-  Light theme for the logged-out pages (login, register, forgot-PIN flow,
-  set PIN, 403). Their own <style nonce="{{ csp_nonce() }}"> blocks are dark-only with hard-coded
-  colours, so this partial overrides them under html[data-theme="light"].
-  Include it AFTER the page's own <style nonce="{{ csp_nonce() }}"> block, with partials/_theme_init.html
-  at the top of <head> and static/js/theme.js before </body>.
-  Inline style="" colours need attribute selectors + !important.
+  Shared look for the small standalone pages (forgot-PIN flow, set PIN, 403).
+  Include it AFTER the page's own <style nonce="{{ csp_nonce() }}"> block, with partials/_theme_init.html at the
+  top of <head>: it brings in the design tokens and restyles those pages for
+  light and dark. Colours written inline in the markup need !important.
 #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/inter.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css') }}?v=5">
 <style nonce="{{ csp_nonce() }}">
-  html[data-theme="light"] body {
-    background: radial-gradient(circle at 25% 35%, #FFFFFF 0%, #EAF0F7 90%);
-    color: #0F172A;
-  }
-  html[data-theme="light"] ::-webkit-scrollbar-track { background: #EAF0F7; }
-
-  /* Illustration panel (login / register) */
-  html[data-theme="light"] .auth-visual { background: radial-gradient(circle at 40% 50%, #E3EEFB 0%, #F0F4F8 85%); }
-  html[data-theme="light"] .visual-tagline h2 { background: linear-gradient(130deg, #0F172A, #16A34A, #1683F7); -webkit-background-clip: text; background-clip: text; }
-  html[data-theme="light"] .visual-tagline p { color: #64748B; }
-
-  /* Card */
-  html[data-theme="light"] .auth-card,
-  html[data-theme="light"] .card {
-    background: #FFFFFF;
-    border-color: #D8E0EA;
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
-  }
-  html[data-theme="light"] .brand h2 { color: #0F172A; }
-  html[data-theme="light"] .brand small,
-  html[data-theme="light"] .auth-link,
-  html[data-theme="light"] .form-group label { color: #64748B; }
-  html[data-theme="light"] .auth-link a { color: #16A34A; }
-
-  /* Inputs */
-  html[data-theme="light"] .input-wrap input,
-  html[data-theme="light"] .pin-row input,
-  html[data-theme="light"] .code-input,
-  html[data-theme="light"] .card input {
-    background: #FFFFFF;
-    border-color: #CBD5E1;
-    color: #0F172A;
-  }
-  html[data-theme="light"] .input-wrap input:focus,
-  html[data-theme="light"] .pin-row input:focus,
-  html[data-theme="light"] .card input:focus { background: #FFFFFF; }
-  html[data-theme="light"] .input-wrap input::placeholder,
-  html[data-theme="light"] .pin-row input::placeholder,
-  html[data-theme="light"] .code-input::placeholder { color: #94A3B8; }
-  html[data-theme="light"] .input-wrap i.field-icon { color: #94A3B8; }
-  html[data-theme="light"] .pin-toggle { background: #FFFFFF; border-color: #CBD5E1; color: #64748B; }
-  html[data-theme="light"] .pin-toggle:hover { color: #1683F7; background: #F8FAFC; border-color: #94A3B8; }
-  html[data-theme="light"] .pin-row input:focus ~ .pin-toggle { border-color: #1683F7; }
+  html[data-theme] *, html[data-theme] *::before, html[data-theme] *::after { box-sizing: border-box; }
+  html[data-theme] button, html[data-theme] input { font-family: inherit; }
+  html[data-theme] body { background: var(--bg-body); color: var(--text-primary); font-family: var(--font-family-base); }
+  html[data-theme] .auth-card, html[data-theme] .card { background: var(--bg-card); border: 0; border-radius: 28px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; animation: none; }
+  html[data-theme] .brand-icon { border: 0; border-radius: 18px; box-shadow: none; background: var(--accent-soft); color: var(--accent); font-size: 1.25rem; }
+  html[data-theme] .brand h2, html[data-theme] .card h2 { font-size: 1.625rem; font-weight: 800; letter-spacing: -0.035em; color: var(--text-primary); }
+  html[data-theme] .brand small { font-size: 0.9375rem; color: var(--text-secondary); }
+  html[data-theme] label { font-size: 0.9375rem !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text-secondary) !important; }
+  html[data-theme] input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]) { min-height: 54px; background: var(--bg-input); border: 1px solid transparent; border-radius: 16px; color: var(--text-primary); font-size: 1rem; box-shadow: none; }
+  html[data-theme] input:not([type="hidden"]):focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--bg-input-focus); }
+  html[data-theme] input::placeholder { color: var(--text-tertiary); }
+  html[data-theme] .input-wrap i.field-icon { color: var(--text-tertiary); }
+  html[data-theme] .pin-toggle { border: 0; border-radius: 16px; background: var(--bg-input); color: var(--text-secondary); }
+  html[data-theme] .btn-glow { min-height: 56px; border: 0; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; box-shadow: none; }
+  html[data-theme] .btn-glow:hover { background: var(--accent-hover); box-shadow: none; transform: none; }
+  html[data-theme] .btn-glow:disabled { opacity: 0.5; }
+  html[data-theme] .method-btn, html[data-theme] .method-btn-google { border: 0; border-radius: 18px; background: var(--bg-input); color: var(--text-primary); box-shadow: none; }
+  html[data-theme] .auth-link { font-size: 0.9375rem; color: var(--text-secondary); }
+  html[data-theme] a { color: var(--accent); text-shadow: none; }
+  html[data-theme] .info-box, html[data-theme] .auth-alert-info, html[data-theme] .no-method-card { border: 0; border-radius: 18px; background: var(--bg-input); color: var(--text-secondary); font-size: 0.9375rem; }
+  html[data-theme] .auth-alert:not(.auth-alert-info), html[data-theme] .error { border: 0; border-radius: 18px; background: var(--danger-soft); color: var(--danger); }
+  html[data-theme] .no-method-card p { color: var(--text-secondary); }
+  html[data-theme] .divider-line { background: var(--border-color); }
+  html[data-theme] .divider-text { color: var(--text-secondary); }
+  html[data-theme] .error-page h1 { font-weight: 800; letter-spacing: -0.05em; color: var(--text-primary); }
+  html[data-theme] .error-page p { color: var(--text-secondary); }
+  html[data-theme] a:focus-visible, html[data-theme] button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input::-ms-reveal, input::-ms-clear { display: none; width: 0; height: 0; }
 
-  /* Buttons / notices */
-  html[data-theme="light"] .btn-glow:hover { box-shadow: 0 0 24px rgba(22, 131, 247, 0.2), 0 8px 20px rgba(15, 23, 42, 0.08); }
-  html[data-theme="light"] .method-btn-google { background: #FFFFFF; border-color: #CBD5E1; color: #0F172A; }
-  html[data-theme="light"] .method-btn-google:hover { background: #F1F5F9; }
-  html[data-theme="light"] .no-method-card p { color: #334155; }
-  html[data-theme="light"] .db-notice { color: #334155; }
-  html[data-theme="light"] .db-notice .notice-dismiss { color: #94A3B8; }
-
-  /* Forgot-PIN flow extras */
-  html[data-theme="light"] .info-box,
-  html[data-theme="light"] .auth-alert-info { color: #1E3A5F; }
-  html[data-theme="light"] .divider-line { background: #E2E8F0; }
-  html[data-theme="light"] .divider-text { color: #94A3B8; }
-
-  /* 403 page */
-  html[data-theme="light"] .error-page h1 { color: #D97706; }
-  html[data-theme="light"] .error-page p { color: #64748B; }
-  html[data-theme="light"] .error-page a { color: #1683F7; }
-
   /* Inline colours written into the markup */
-  html[data-theme="light"] [style*="color: #fff"],
-  html[data-theme="light"] [style*="color:#fff"] { color: #0F172A !important; }
-  html[data-theme="light"] [style*="color:rgba(255,255,255"],
-  html[data-theme="light"] [style*="color: rgba(255,255,255"],
-  html[data-theme="light"] [style*="color: rgba(255, 255, 255"] { color: #64748B !important; }
-  html[data-theme="light"] [style*="background: rgba(255,255,255,0.05)"] { background: #FFFFFF !important; }
-  html[data-theme="light"] [style*="border-color: rgba(255,255,255,0.2)"] { border-color: #CBD5E1 !important; }
-  html[data-theme="light"] [style*="border-top: 1px solid rgba(255,255,255,0.1)"] { border-top-color: #E2E8F0 !important; }
-  html[data-theme="light"] [style*="background: rgba(255, 255, 255, 0.1)"] { background: #E2E8F0 !important; }
+  html[data-theme] [style*="color:#fff"], html[data-theme] [style*="color: #fff"] { color: var(--text-primary) !important; }
+  html[data-theme] [style*="color:rgba(255,255,255"], html[data-theme] [style*="color: rgba(255,255,255"], html[data-theme] [style*="color: rgba(255, 255, 255"] { color: var(--text-secondary) !important; }
+  html[data-theme] [style*="color:#1683F7"] { color: var(--accent) !important; }
 </style>

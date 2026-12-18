@@ -8,28 +8,28 @@
 :root,
 html.auth-html,
 body.auth-body {
-  --bg-body: #07090C;
-  --bg-surface: #0F1218;
-  --bg-surface-raised: #141820;
-  --bg-card: #0F1218;
-  --bg-card-hover: #141820;
-  --bg-input: #0C0F15;
-  --bg-input-focus: #0F1520;
-  --bg-overlay: rgba(4, 5, 7, 0.72);
-  --border-color: rgba(255, 255, 255, 0.08);
-  --border-subtle: rgba(255, 255, 255, 0.05);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #F3F4F6;
-  --text-secondary: #9BA3AF;
-  --text-tertiary: #6B7280;
-  --text-on-accent: #07090C;
-  --accent: #4ADE80;
-  --accent-strong: #22C55E;
-  --accent-lime: #4ADE80;
-  --accent-lime-strong: #22C55E;
-  --accent-lime-soft: rgba(74, 222, 128, 0.12);
-  --shadow-cta-glow: 0 4px 20px rgba(74, 222, 128, 0.35);
-  --shadow-cta-hover: 0 6px 26px rgba(74, 222, 128, 0.5);
+  --bg-body: #000000;
+  --bg-surface: #15191B;
+  --bg-surface-raised: #1D2326;
+  --bg-card: #000000;
+  --bg-card-hover: #1D2326;
+  --bg-input: #1D2326;
+  --bg-input-focus: #232A2E;
+  --bg-overlay: rgba(0, 0, 0, 0.72);
+  --border-color: #2A3134;
+  --border-subtle: #20272A;
+  --border-strong: #3B4549;
+  --text-primary: #F5F8F9;
+  --text-secondary: #AEB9BD;
+  --text-tertiary: #8A979C;
+  --text-on-accent: #00232B;
+  --accent: #2BD4F5;
+  --accent-strong: #2BD4F5;
+  --accent-lime: #2BD4F5;
+  --accent-lime-strong: #2BD4F5;
+  --accent-lime-soft: rgba(43, 212, 245, 0.14);
+  --shadow-cta-glow: none;
+  --shadow-cta-hover: none;
   color-scheme: dark;
 }
 
@@ -183,7 +183,6 @@ body.auth-body {
   line-height: var(--lh-tight);
   color: var(--text-primary);
   margin-bottom: var(--space-2);
-  text-transform: uppercase;
 }
 
 .accent-text {
@@ -273,7 +272,6 @@ body.auth-body {
   font-size: var(--fs-caption);
   font-weight: var(--fw-semibold);
   color: var(--text-secondary);
-  letter-spacing: var(--ls-wide);
   text-transform: capitalize;
 }
 
@@ -424,13 +422,12 @@ body.auth-body {
   width: 100%;
   height: 52px;
   margin-top: var(--space-2);
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  background: var(--accent);
   color: var(--text-on-accent, #07090C);
   border: none;
   border-radius: var(--radius-lg);
   font-size: var(--fs-body);
   font-weight: var(--fw-bold);
-  letter-spacing: var(--ls-wide);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -667,7 +664,7 @@ body.auth-body {
   border-radius: var(--radius-xl);
   padding: var(--space-6) var(--space-5);
   text-align: center;
-  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 24px rgba(74, 222, 128, 0.08);
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 24px rgba(43, 212, 245, 0.08);
   transform: scale(0.92) translateY(8px);
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -710,8 +707,8 @@ body.auth-body {
   border-radius: var(--radius-full);
   background: var(--accent-lime-soft);
   color: var(--accent);
-  border: 1px solid rgba(74, 222, 128, 0.25);
-  box-shadow: 0 0 16px rgba(74, 222, 128, 0.15);
+  border: 1px solid rgba(43, 212, 245, 0.25);
+  box-shadow: 0 0 16px rgba(43, 212, 245, 0.15);
 }
 
 .rotating-hourglass {
@@ -782,3 +779,25 @@ body.auth-body {
     scroll-behavior: auto !important;
   }
 }
+
+.auth-legal-text {
+  margin: var(--space-3) 0 0;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--fs-caption);
+}
+.auth-legal-text a { color: inherit; text-underline-offset: 3px; }
+
+/* ── Track look ── */
+button, input { font-family: inherit; }
+.auth-title { font-size: clamp(2rem, 8vw, 2.5rem); letter-spacing: -0.035em; line-height: 1.05; }
+.auth-title .accent-text { color: inherit; }
+.auth-subtitle { font-size: 1rem; }
+.field-label { font-size: 0.9375rem; font-weight: 500; color: var(--text-secondary); }
+.form-input { min-height: 54px; border-radius: 16px; border-color: transparent; background: var(--bg-input); }
+.form-input:focus { border-color: var(--accent); }
+.btn-primary-cta { height: 58px; border-radius: 999px; font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.01em; }
+.social-btn { border: 0; border-radius: 999px; background: var(--bg-input); }
+.brand-icon-wrap { border: 0; background: var(--bg-surface-raised); box-shadow: none; }
+.brand-title-text { letter-spacing: -0.04em; }
+.auth-legal-text { font-size: 0.875rem; }

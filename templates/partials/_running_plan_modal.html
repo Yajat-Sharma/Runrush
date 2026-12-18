@@ -60,7 +60,7 @@
           </div>
 
           <!-- Active Plan Quick Jump Banner (if user already has a plan) -->
-          <div id="activePlanShortcutBanner" class="p-2 px-3 rounded-4 mb-3 align-items-center justify-content-between" style="display: none; background: rgba(0, 210, 255, 0.12); border: 1px solid rgba(0, 210, 255, 0.35);">
+          <div id="activePlanShortcutBanner" class="p-2 px-3 rounded-4 mb-3 align-items-center justify-content-between" style="display: none; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);">
             <div class="d-flex align-items-center gap-2">
               <i class="fas fa-flag-checkered text-accent" aria-hidden="true"></i>
               <span class="small text-light fw-bold">You already have an active race plan!</span>
@@ -290,7 +290,7 @@
             <div class="plan-summary-hero p-3 rounded-4 mb-3">
               <div class="d-flex justify-content-between align-items-start mb-2">
                 <div>
-                  <span class="badge mb-1" id="reviewPlanDistanceBadge" style="background: rgba(0, 210, 255, 0.2); color: #00d2ff;">10.0 KM TARGET</span>
+                  <span class="badge mb-1" id="reviewPlanDistanceBadge" style="background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent);">10.0 KM TARGET</span>
                   <h4 class="fw-bold mb-0 text-light" id="reviewPlanRaceTitle">Race Target</h4>
                 </div>
                 <div class="text-end">
@@ -387,7 +387,7 @@
           <div class="plan-summary-hero p-3 p-md-4 rounded-4 mb-3">
             <div class="d-flex justify-content-between align-items-start mb-2">
               <div>
-                <span class="badge mb-2" id="activePlanBadge" style="background: rgba(0, 210, 255, 0.2); color: #00d2ff;">ACTIVE RACE PLAN</span>
+                <span class="badge mb-2" id="activePlanBadge" style="background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent);">ACTIVE RACE PLAN</span>
                 <h4 class="fw-bold mb-1 text-light" id="activePlanTitle">10.0 KM Target</h4>
                 <div class="text-muted small" id="activePlanCountdown"><i class="fa-regular fa-calendar-check text-accent me-1" aria-hidden="true"></i>Race Day: --</div>
               </div>
@@ -532,7 +532,7 @@
     position: absolute;
     inset: -1px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #00d2ff, #3b82f6, #8b5cf6);
+    background: linear-gradient(135deg, var(--accent), #3b82f6, #8b5cf6);
     z-index: 0;
   }
 
@@ -570,9 +570,9 @@
     letter-spacing: 0.06em;
     padding: 2px 6px;
     border-radius: 4px;
-    background: rgba(0, 210, 255, 0.15);
-    color: #00d2ff;
-    border: 1px solid rgba(0, 210, 255, 0.3);
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   }
 
   .running-plan-subtitle {
@@ -598,8 +598,8 @@
     transition: background 0.3s ease;
   }
   .plan-step-bar.active {
-    background: #00d2ff;
-    box-shadow: 0 0 8px rgba(0, 210, 255, 0.5);
+    background: var(--accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 50%, transparent);
   }
   .plan-step-text {
     font-size: 0.72rem;
@@ -610,9 +610,9 @@
 
   /* Coach Speech Bubble */
   .coach-speech-bubble {
-    background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.12) 0%, transparent 60%),
+    background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 60%),
                 linear-gradient(160deg, #171b29 0%, #10121c 100%);
-    border: 1px solid rgba(0, 210, 255, 0.25);
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
     border-radius: 18px;
     padding: 14px 16px;
   }
@@ -621,9 +621,9 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: rgba(0, 210, 255, 0.15);
-    border: 1px solid rgba(0, 210, 255, 0.35);
-    color: #00d2ff;
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    color: var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -635,7 +635,7 @@
     font-size: 0.7rem;
     font-weight: 800;
     letter-spacing: 0.06em;
-    color: #00d2ff;
+    color: var(--accent);
     margin-bottom: 2px;
   }
 
@@ -668,14 +668,14 @@
     transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .plan-choice-card:hover {
-    background: rgba(0, 210, 255, 0.06);
-    border-color: rgba(0, 210, 255, 0.3);
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
     transform: translateY(-2px);
   }
   .plan-choice-card.active {
-    background: rgba(0, 210, 255, 0.12);
-    border-color: #00d2ff;
-    box-shadow: 0 0 16px rgba(0, 210, 255, 0.25);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border-color: var(--accent);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 25%, transparent);
   }
   .plan-choice-icon {
     font-size: 1.35rem;
@@ -708,15 +708,15 @@
     border-color: rgba(255, 255, 255, 0.3);
   }
   .plan-shortcut-btn.active {
-    background: rgba(0, 210, 255, 0.15);
-    border-color: #00d2ff;
-    color: #00d2ff;
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    border-color: var(--accent);
+    color: var(--accent);
     font-weight: 700;
   }
 
   .plan-calculated-pill {
-    background: rgba(0, 210, 255, 0.05);
-    border: 1px solid rgba(0, 210, 255, 0.15);
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
   }
 
   .plan-tab-choice {
@@ -728,9 +728,9 @@
     background: transparent;
   }
   .plan-tab-choice.active {
-    background: rgba(0, 210, 255, 0.12);
-    border-color: #00d2ff;
-    color: #00d2ff;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   /* Fitness Baseline Select — Ensure single line & top line right-aligned arrow */
@@ -766,22 +766,22 @@
 
   .plan-fitness-select:focus,
   #planFitnessLevelSelect:focus {
-    border-color: #00d2ff !important;
-    box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.25) !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent) !important;
     outline: none !important;
   }
 
   /* Plan Summary Hero */
   .plan-summary-hero {
-    background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(0, 210, 255, 0.14) 0%, transparent 65%),
+    background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent) 0%, transparent 65%),
                 linear-gradient(160deg, #181d2a 0%, #0d1017 100%);
-    border: 1px solid rgba(0, 210, 255, 0.3);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   }
 
   /* Tactical Directives / Coach HUD */
   .plan-coach-directives-panel {
     background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(0, 210, 255, 0.16);
+    border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
     border-radius: 16px;
     padding: 14px 16px;
   }
@@ -793,14 +793,14 @@
   .tech-directive-card {
     background: rgba(15, 23, 42, 0.55);
     border: 1px solid rgba(255, 255, 255, 0.06);
-    border-left: 3px solid #00d2ff;
+    border-left: 3px solid var(--accent);
     border-radius: 10px;
     padding: 9px 12px;
     transition: all 0.2s ease;
   }
   .tech-directive-card:hover {
     background: rgba(15, 23, 42, 0.75);
-    border-color: rgba(0, 210, 255, 0.35);
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
   }
   .tech-directive-header {
     display: flex;
@@ -814,7 +814,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #00d2ff;
+    color: var(--accent);
     font-size: 0.78rem;
     flex-shrink: 0;
   }
@@ -823,7 +823,7 @@
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #00d2ff;
+    color: var(--accent);
   }
   .tech-directive-body {
     font-size: 0.78rem;
@@ -846,7 +846,7 @@
   }
   .workout-telemetry-row:hover {
     background: rgba(255, 255, 255, 0.04);
-    border-color: rgba(0, 210, 255, 0.2);
+    border-color: color-mix(in srgb, var(--accent) 20%, transparent);
   }
   .workout-day-pill {
     font-family: var(--font-family-mono, monospace);
@@ -855,9 +855,9 @@
     letter-spacing: 0.05em;
     padding: 2px 7px;
     border-radius: 5px;
-    background: rgba(0, 210, 255, 0.12);
-    color: #00d2ff;
-    border: 1px solid rgba(0, 210, 255, 0.25);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
     flex-shrink: 0;
   }
   .workout-desc-block {
@@ -879,7 +879,7 @@
     font-family: var(--font-family-mono, monospace);
     font-size: 0.86rem;
     font-weight: 800;
-    color: #00d2ff;
+    color: var(--accent);
   }
   .workout-km-unit {
     font-size: 0.62rem;
@@ -943,22 +943,22 @@
   }
   .plan-week-row:hover {
     background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(0, 210, 255, 0.25);
+    border-color: color-mix(in srgb, var(--accent) 25%, transparent);
   }
   .plan-week-row.current-week {
-    border-color: #00d2ff;
-    background: rgba(0, 210, 255, 0.08);
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
   }
   .week-index-badge {
     font-family: var(--font-family-mono, monospace);
     font-size: 0.66rem;
     font-weight: 800;
     letter-spacing: 0.05em;
-    color: #00d2ff;
-    background: rgba(0, 210, 255, 0.12);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
     padding: 2px 8px;
     border-radius: 6px;
-    border: 1px solid rgba(0, 210, 255, 0.25);
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   }
   .week-phase-title {
     font-size: 0.78rem;
@@ -990,9 +990,9 @@
 
   /* Home Screen Question Box */
   .plan-home-screen-question-box {
-    background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(22, 131, 247, 0.15) 0%, transparent 60%),
+    background: radial-gradient(ellipse 90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 15%, transparent) 0%, transparent 60%),
                 rgba(16, 20, 30, 0.9);
-    border: 1.5px solid rgba(0, 210, 255, 0.4);
+    border: 1.5px solid color-mix(in srgb, var(--accent) 40%, transparent);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   }
 
@@ -1008,8 +1008,8 @@
     background: rgba(255, 255, 255, 0.05);
   }
   .plan-home-choice-card.active {
-    background: rgba(0, 210, 255, 0.12);
-    border-color: #00d2ff;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border-color: var(--accent);
   }
 
   /* Light Theme */
@@ -1039,11 +1039,11 @@
   }
   [data-theme="light"] .plan-choice-card.active {
     background: #E0F2FE !important;
-    border-color: #0284C7 !important;
+    border-color: var(--accent) !important;
   }
   [data-theme="light"] .plan-home-screen-question-box {
     background: #F0F9FF !important;
-    border-color: #0284C7 !important;
+    border-color: var(--accent) !important;
   }
   [data-theme="light"] .plan-home-choice-card {
     background: #FFFFFF !important;
@@ -1051,7 +1051,7 @@
   }
   [data-theme="light"] .plan-home-choice-card.active {
     background: #E0F2FE !important;
-    border-color: #0284C7 !important;
+    border-color: var(--accent) !important;
   }
   [data-theme="light"] .plan-summary-hero {
     background: linear-gradient(150deg, #F0F9FF 0%, #E0F2FE 100%) !important;
@@ -1068,10 +1068,10 @@
   [data-theme="light"] .tech-directive-card {
     background: #FFFFFF !important;
     border-color: rgba(0, 0, 0, 0.08) !important;
-    border-left-color: #0284C7 !important;
+    border-left-color: var(--accent) !important;
   }
   [data-theme="light"] .tech-directive-title {
-    color: #0284C7 !important;
+    color: var(--accent) !important;
   }
   [data-theme="light"] .tech-directive-body {
     color: #334155 !important;
@@ -1086,11 +1086,11 @@
   [data-theme="light"] .workout-day-pill,
   [data-theme="light"] .week-index-badge {
     background: #E0F2FE !important;
-    color: #0284C7 !important;
+    color: var(--accent) !important;
     border-color: rgba(2, 132, 199, 0.25) !important;
   }
   [data-theme="light"] .workout-km-num {
-    color: #0284C7 !important;
+    color: var(--accent) !important;
   }
   [data-theme="light"] .week-phase-title {
     color: #0F172A !important;
@@ -1101,6 +1101,6 @@
   }
   [data-theme="light"] .plan-week-row.current-week {
     background: #F0F9FF !important;
-    border-color: #0284C7 !important;
+    border-color: var(--accent) !important;
   }
 </style>

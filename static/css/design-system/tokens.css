@@ -1,125 +1,117 @@
 /* ==========================================================================
    RunRush Design System — TOKENS
    ==========================================================================
-   Single source of truth for color, typography, spacing, radius, shadow,
-   motion, and z-index. Every other page should consume these variables
-   instead of redefining its own --accent / --bg-card / etc.
+   Single source of truth for colour, type, spacing, radius and motion.
+   The look is "Track": flat surfaces, one accent (the logo's cyan, deeper in
+   light mode), big tight numbers, and a running track as the signature shape.
+   Don't hard-code colours in pages: use these variables, and color-mix() on
+   var(--accent) for tints.
 
-   Provenance: the dark-theme color values below are extracted verbatim
-   from templates/index.html's existing :root/[data-theme="dark"] block —
-   that system was already good (near-black layered surfaces, restrained
-   blue accent, proper text hierarchy) and is preserved exactly, not
-   redesigned. Light-theme colors are likewise extracted from index.html's
-   existing [data-theme="light"] block. Typography/spacing/radius/motion/
-   z-index scales are new — those genuinely didn't exist as a shared system
-   before (each page picked its own numbers ad hoc).
-
-   Legacy aliases at the bottom let admin.html / settings.html / other
-   pages adopt this file without an immediate rewrite of every selector
-   that references their own old variable names (--bg-dark, --primary,
-   --surface, etc.) — those pages still visually look the way they did
-   before Phase 1; only the theme MECHANISM (data-theme attribute +
-   shared JS) is unified now. Removing the aliases and migrating each
-   page's own CSS to the canonical names is later-phase work, page by
-   page, not part of this foundation pass.
+   Legacy aliases at the bottom let older page CSS keep its own names.
    ========================================================================== */
 
 :root,
 [data-theme="dark"] {
   /* ---------------------------------------------------------------------
-     COLOR — dark (default)
+     COLOR — dark (default). Flat black ground, one cyan accent.
      --------------------------------------------------------------------- */
-  --bg-body:            #07090C;
-  --bg-surface:         #0F1218;
-  --bg-surface-raised:  #141820;
-  --bg-card:            #0F1218;
-  --bg-card-hover:      #141820;
-  --bg-input:           #0C0F15;
-  --bg-input-focus:     #0F1520;
-  --bg-overlay:         rgba(4, 5, 7, 0.72);
+  --bg-body:            #000000;
+  --bg-surface:         #15191B;
+  --bg-surface-raised:  #1D2326;
+  --bg-card:            #15191B;
+  --bg-card-hover:      #1D2326;
+  --bg-input:           #1D2326;
+  --bg-input-focus:     #232A2E;
+  --bg-overlay:         rgba(0, 0, 0, 0.72);
 
-  --border-color:       rgba(255, 255, 255, 0.08);
-  --border-subtle:      rgba(255, 255, 255, 0.05);
-  --border-strong:      rgba(255, 255, 255, 0.16);
+  --border-color:       #2A3134;
+  --border-subtle:      #20272A;
+  --border-strong:      #3B4549;
 
-  --text-primary:       #F3F4F6;
-  --text-secondary:     #9BA3AF;
-  --text-tertiary:      #6B7280;
-  --text-on-accent:     #07090C;
+  --text-primary:       #F5F8F9;
+  --text-secondary:     #9AA7AC;
+  --text-tertiary:      #8A979C;
+  --text-on-accent:     #00232B;
 
-  --accent:             #00D2FF;
-  --accent-hover:       #00B4D8;
-  --accent-soft:        rgba(0, 210, 255, 0.12);
-  --accent-glow:        rgba(0, 210, 255, 0.28);
+  --accent:             #2BD4F5;
+  --accent-hover:       #66E1F8;
+  --accent-soft:        rgba(43, 212, 245, 0.14);
+  --accent-glow:        rgba(43, 212, 245, 0.14);
 
-  --success:            #22C55E;
-  --success-soft:       rgba(34, 197, 94, 0.12);
-  --danger:             #EF4444;
-  --danger-soft:        rgba(239, 68, 68, 0.12);
-  --warning:            #F59E0B;
-  --warning-soft:       rgba(245, 158, 11, 0.12);
-  --info:               #00D2FF;
+  /* The duel track: an empty lane, and the friend's lane */
+  --lane:               #2A3134;
+  --rival:              #C9D2D5;
+  --rival-ink:          #C9D2D5;
+
+  --success:            #3DDC84;
+  --success-soft:       rgba(61, 220, 132, 0.14);
+  --danger:             #FF6B61;
+  --danger-soft:        rgba(255, 107, 97, 0.14);
+  --warning:            #FFB340;
+  --warning-soft:       rgba(255, 179, 64, 0.14);
+  --info:               #2BD4F5;
 
   /* Secondary accents used across run-type / pace-zone chips */
-  --accent-lime:        #22C55E;
-  --accent-lime-soft:   rgba(34, 197, 94, 0.12);
-  --accent-orange:      #F97316;
-  --accent-orange-soft: rgba(249, 115, 22, 0.12);
+  --accent-lime:        #3DDC84;
+  --accent-lime-soft:   rgba(61, 220, 132, 0.14);
+  --accent-orange:      #FFB340;
+  --accent-orange-soft: rgba(255, 179, 64, 0.14);
 
-  /* ---------------------------------------------------------------------
-     SHADOW / ELEVATION — deeper on near-black backgrounds
-     --------------------------------------------------------------------- */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.6);
-  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.7);
-  --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.8);
-  --shadow-xl: 0 20px 50px rgba(0, 0, 0, 0.85);
+  /* Flat by design: cards separate from the ground by colour, not shadow */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.6);
 }
 
 [data-theme="light"] {
   /* ---------------------------------------------------------------------
-     COLOR — light (Apple Fitness+ Specification)
+     COLOR — light. Same hue as dark, deepened so it reads on white.
      --------------------------------------------------------------------- */
-  --bg-body:            #F2F2F7;
+  --bg-body:            #F4F6F7;
   --bg-surface:         #FFFFFF;
   --bg-surface-raised:  #FFFFFF;
   --bg-card:            #FFFFFF;
-  --bg-card-hover:      #F8F9FA;
-  --bg-input:           #FFFFFF;
+  --bg-card-hover:      #F0F3F4;
+  --bg-input:           #F4F6F7;
   --bg-input-focus:     #FFFFFF;
-  --bg-overlay:         rgba(15, 23, 42, 0.4);
+  --bg-overlay:         rgba(14, 20, 22, 0.45);
 
-  --border-color:       rgba(0, 0, 0, 0.06);
-  --border-subtle:      rgba(0, 0, 0, 0.04);
-  --border-strong:      rgba(0, 0, 0, 0.12);
+  --border-color:       #E3E9EB;
+  --border-subtle:      #EDF1F2;
+  --border-strong:      #C9D2D5;
 
-  --text-primary:       #000000;
-  --text-secondary:     #636366;
-  --text-tertiary:      #8E8E93;
+  --text-primary:       #0E1416;
+  --text-secondary:     #59666B;
+  --text-tertiary:      #657278;
   --text-on-accent:     #FFFFFF;
 
-  /* Apple Vibrant Blue */
-  --accent:             #007AFF;
-  --accent-hover:       #0062CC;
-  --accent-soft:        rgba(0, 122, 255, 0.1);
-  --accent-glow:        rgba(0, 122, 255, 0.25);
+  --accent:             #00799F;
+  --accent-hover:       #006485;
+  --accent-soft:        rgba(0, 121, 159, 0.10);
+  --accent-glow:        rgba(0, 121, 159, 0.10);
 
-  --success:            #34C759;
-  --success-soft:       rgba(52, 199, 89, 0.12);
-  --danger:             #FF3B30;
-  --danger-soft:        rgba(255, 59, 48, 0.12);
-  --warning:            #FF9500;
-  --warning-soft:       rgba(255, 149, 0, 0.12);
-  --info:               #007AFF;
+  --lane:               #E3E9EB;
+  --rival:              #8A989D;
+  --rival-ink:          #59666B;
 
-  --accent-lime:        #34C759;
-  --accent-lime-soft:   rgba(52, 199, 89, 0.12);
-  --accent-orange:      #FF9500;
-  --accent-orange-soft: rgba(255, 149, 0, 0.12);
+  --success:            #1A7F45;
+  --success-soft:       rgba(26, 127, 69, 0.10);
+  --danger:             #C62F28;
+  --danger-soft:        rgba(198, 47, 40, 0.09);
+  --warning:            #9A5B00;
+  --warning-soft:       rgba(154, 91, 0, 0.10);
+  --info:               #00799F;
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.03);
-  --shadow-md: 0 4px 16px -2px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.03);
-  --shadow-lg: 0 8px 24px -4px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
-  --shadow-xl: 0 16px 40px -6px rgba(0, 0, 0, 0.1);
+  --accent-lime:        #1A7F45;
+  --accent-lime-soft:   rgba(26, 127, 69, 0.10);
+  --accent-orange:      #9A5B00;
+  --accent-orange-soft: rgba(154, 91, 0, 0.10);
+
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 12px 32px rgba(14, 20, 22, 0.12);
+  --shadow-xl: 0 20px 48px rgba(14, 20, 22, 0.16);
 }
 
 :root {
@@ -184,12 +176,12 @@
   /* ---------------------------------------------------------------------
      RADIUS — grounded in what's already used across the app
      --------------------------------------------------------------------- */
-  --radius-xs:   4px;   /* chips, tiny swatches */
-  --radius-sm:   8px;   /* buttons, inputs, small controls */
-  --radius-md:   12px;  /* standard cards */
-  --radius-lg:   16px;  /* elevated cards, panels */
-  --radius-xl:   20px;  /* major cards, hero sections */
-  --radius-2xl:  24px;  /* modals */
+  --radius-xs:   6px;   /* chips, tiny swatches */
+  --radius-sm:   12px;  /* inputs, small controls */
+  --radius-md:   16px;  /* rows inside a card */
+  --radius-lg:   24px;  /* cards, panels */
+  --radius-xl:   28px;  /* major cards */
+  --radius-2xl:  28px;  /* modals */
   --radius-full: 999px; /* pills, avatars, toggles */
 
   /* ---------------------------------------------------------------------

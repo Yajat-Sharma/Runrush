@@ -189,7 +189,7 @@ def test_challenges_section_html_contains_v2_elements(client):
     assert 'filterHistoryFormat' in html, "Should bind action to filterHistoryFormat"
 
     # 2. Group Button in Header
-    assert 'Group Challenge' in html, "Header should have Group Challenge button"
+    assert 'New group duel' in html, "Header should have a New group duel button"
     assert 'openChallengeBuilder' in html and 'GROUP' in html, "Should open builder in GROUP mode"
 
     # 3. Builder Format Switcher
@@ -200,11 +200,11 @@ def test_challenges_section_html_contains_v2_elements(client):
     # 4. Announcement Modal V2 (Removed)
     assert 'challengesUpdateAnnouncementModal' not in html, "Announcement modal should be removed"
 
-    # 5. Crossed-swords navigation icon preserved in the mobile bottom tab bar.
+    # 5. The Duels tab uses the track icon (an SVG) in the mobile bottom tab bar.
     # Scoped to that <nav> because other parts of the page also contain swords.
     bottom_nav = re.search(r'<nav class="bottom-tab-nav.*?</nav>', html, re.DOTALL)
     assert bottom_nav, "Dashboard should render the mobile bottom tab bar"
-    assert 'feather-swords' in bottom_nav.group(0), "Challenges tab should use the crossed-swords SVG icon"
+    assert '<rect x="2" y="5" width="20" height="14" rx="7"/>' in bottom_nav.group(0), "Duels tab should use the track SVG icon"
     assert '⚔' not in bottom_nav.group(0), "Bottom tab bar should use SVG icons, not emoji"
 
 

@@ -246,7 +246,7 @@ def test_public_html_live_view(client, test_user):
     view_resp = client.get(f"/live/{token}")
     assert view_resp.status_code == 200
     html = view_resp.get_data(as_text=True)
-    assert "Live Safety Beacon" in html
+    assert "Live location from RunRush" in html
     assert "Alex Runner" in html
     assert "tel:+1 555-0199" in html
     assert "Sarah Connor" in html

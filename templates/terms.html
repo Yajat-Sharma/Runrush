@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Terms | RunRush</title>
+  <meta name="description" content="The plain rules for using RunRush.">
+  {% set og_title = 'RunRush Terms' %}{% set og_description = 'The plain rules for using RunRush.' %}
+  {% include "partials/_social_meta.html" %}
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  {% include "partials/_theme_init.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/inter.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/legal.css') }}?v=1">
+</head>
+<body class="legal-body">
+  <main class="legal-main">
+    <a class="legal-brand" href="{{ url_for('home_redirect') }}">RunRush</a>
+    <h1>Terms</h1>
+    <p>Last updated 18 December 2026. By creating an account you agree to these terms and to the <a href="{{ url_for('privacy') }}">privacy page</a>.</p>
+
+    <h2>Run safely</h2>
+    <p>RunRush is not medical advice. The AI coach, training plans and injury-risk scores are estimates and can be wrong. Talk to a doctor before starting hard training, and stop if something hurts. Watch the road, not your phone.</p>
+
+    <h2>Live location sharing is not an emergency service</h2>
+    <p>It depends on your phone, battery and signal, and it can stop without warning. Don't rely on it as your only way to get help.</p>
+
+    <h2>Your account</h2>
+    <ul>
+      <li>Choose a PIN that is hard to guess and keep it to yourself.</li>
+      <li>If you are under 18, use RunRush only with a parent or guardian's permission.</li>
+      <li>Don't pretend to be someone else.</li>
+    </ul>
+
+    <h2>Play fair</h2>
+    <ul>
+      <li>Log runs you really did. Fake runs can be removed from duels and leaderboards.</li>
+      <li>Don't harass people, try to break the app, or collect other people's data.</li>
+      <li>Accounts that break these rules can be blocked or deleted.</li>
+    </ul>
+
+    <h2>Your content</h2>
+    <p>Your runs and photos stay yours. You let RunRush store them and show them in the app as the privacy page describes.</p>
+
+    <h2>No guarantees</h2>
+    <p>RunRush is free and provided as it is. It may have bugs, go offline or lose data, so export your runs if they matter to you. As far as the law allows, the developer is not liable for losses from using it.</p>
+
+    <h2>Changes</h2>
+    <p>These terms may change as the app does. The date at the top shows the latest version.</p>
+  </main>
+</body>
+</html>

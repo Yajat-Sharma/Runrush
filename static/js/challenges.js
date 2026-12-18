@@ -5,7 +5,7 @@
 
 // Global State
 let challengeState = {
-  currentTab: 'discover',
+  currentTab: 'ongoing',
   searchQuery: '',
   searchPage: 1,
   searchTotalPages: 1,
@@ -85,10 +85,11 @@ function addDays(d, days) {
 }
 
 function formatFriendlyDateRange(startStr, endStr, isDaily) {
+  const day = (typeof window !== 'undefined' && window.RR_FORMAT && window.RR_FORMAT.runDay) || (v => v);
   if (isDaily || startStr === endStr) {
-    return startStr;
+    return day(startStr);
   }
-  return `${startStr} to ${endStr}`;
+  return `${day(startStr)} to ${day(endStr)}`;
 }
 
 function escapeHtml(text) {
@@ -359,15 +360,14 @@ function renderOngoingChallenges(challenges) {
       : (fmt === '1v1' ? 'No active 1v1 duels. Challenge a runner from Discover Players!' : 'No ongoing challenges. Accept an incoming invitation or start a new challenge!');
     listEl.innerHTML = `
       <div class="col-12 text-center py-5 text-secondary">
-        <div class="fs-1 mb-2">${fmt === 'group' ? '👥' : '⚔️'}</div>
-        <div class="fw-semibold text-light">${fmt === 'group' ? 'No ongoing group showdowns' : (fmt === '1v1' ? 'No ongoing 1v1 duels' : 'No ongoing challenges')}</div>
+                <div class="fw-semibold text-light">${fmt === 'group' ? 'No ongoing group showdowns' : (fmt === '1v1' ? 'No ongoing 1v1 duels' : 'No ongoing challenges')}</div>
         <div class="small mt-1">${emptyMsg}</div>
         <div class="d-flex gap-2 justify-content-center mt-3">
           <button class="btn btn-sm rr-btn-primary px-3 py-1.5" onclick="openChallengeBuilder(null, 'GROUP')">
-            <span>👥</span> New Group Showdown
+            New group duel
           </button>
           <button class="btn btn-sm btn-glass px-3 py-1.5" onclick="switchChallengeTab('discover')">
-            <span>⚔️</span> Find Opponents
+            Find runners
           </button>
         </div>
       </div>
@@ -384,11 +384,11 @@ function renderOngoingChallenges(challenges) {
     const opp = c.opponent || {};
 
     const statusPill = c.display_status === 'SCHEDULED'
-      ? `<span class="badge bg-secondary-subtle text-secondary small" style="font-size:0.68rem;">SCHEDULED</span>`
-      : `<span class="badge" style="background: rgba(0, 242, 255, 0.15); color: var(--accent); font-size:0.68rem; font-weight:700;">ACTIVE</span>`;
+      ? `<span class="badge bg-secondary-subtle text-secondary small" style="font-size:0.68rem;">Starts soon</span>`
+      : `<span class="badge" style="background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-size:0.68rem; font-weight:700;">Live</span>`;
 
     if (isGroup) {
-      const modePill = `<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308; font-size:0.68rem; font-weight:700;">GROUP (${c.total_participants || (c.leaderboard ? c.leaderboard.length : 3)} RUNNERS)</span>`;
+      const modePill = `<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: var(--warning); font-size:0.68rem; font-weight:700;">GROUP (${c.total_participants || (c.leaderboard ? c.leaderboard.length : 3)} RUNNERS)</span>`;
       let leaderBadgeHtml = '';
       if (c.leader === 'you') {
         leaderBadgeHtml = `<span class="cb-leader-pill leading"><i class="fa-solid fa-crown me-1"></i> Leading Pack</span>`;
@@ -436,7 +436,7 @@ function renderOngoingChallenges(challenges) {
               </div>
 
               <!-- Your Standing Card -->
-              <div class="p-2.5 rounded-3 mb-2.5 d-flex justify-content-between align-items-center" style="background: rgba(0, 242, 255, 0.06); border: 1px solid rgba(0, 242, 255, 0.2);">
+              <div class="p-2.5 rounded-3 mb-2.5 d-flex justify-content-between align-items-center" style="background: color-mix(in srgb, var(--accent) 6%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);">
                 <div>
                   <div class="text-secondary small fw-semibold" style="font-size: 0.72rem;">YOUR STANDING</div>
                   <div class="fw-bold fs-4 text-light mt-0.5">Rank #${c.my_rank || '-'} <small class="fs-6 text-secondary">(${c.my_score} ${c.score_unit})</small></div>
@@ -472,70 +472,19 @@ function renderOngoingChallenges(challenges) {
         leaderBadgeHtml = `<span class="cb-leader-pill tied"><i class="fa-solid fa-handshake me-1"></i> Tied</span>`;
       }
 
+      const track = (typeof window !== 'undefined' && window.RR_TRACK) || null;
+      const view = track ? track.duelView(c) : null;
       html += `
         <div class="col-12 col-lg-6">
-          <div class="glass p-3 h-100 d-flex flex-column justify-content-between" style="border-radius: 20px; border: 1px solid rgba(0, 242, 255, 0.2) !important;">
-            <div>
-              <!-- Header -->
-              <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary-subtle">
-                <div class="d-flex align-items-center gap-2">
-                  <span class="fs-5">${typeInfo.icon}</span>
-                  <div>
-                    <h6 class="fw-bold mb-0 text-light text-truncate" style="max-width: 180px;">${c.title || typeInfo.name}</h6>
-                    <small class="text-secondary" style="font-size: 0.72rem;">${datesLabel}</small>
-                  </div>
-                </div>
-                <div class="text-end">
-                  ${statusPill}
-                  <div class="small text-secondary mt-0.5" style="font-size: 0.72rem;">${c.time_remaining || ''}</div>
-                </div>
-              </div>
-
-              <!-- Scoreboard -->
-              <div class="row g-2 align-items-center text-center my-3">
-                <!-- You -->
-                <div class="col-5">
-                  <div class="text-secondary small fw-semibold" style="font-size: 0.75rem;">YOU</div>
-                  <div class="fw-bold fs-4 text-light mt-0.5">${c.my_score} <small class="fs-6 text-secondary">${c.score_unit}</small></div>
-                </div>
-
-                <!-- VS & Leader status -->
-                <div class="col-2 text-center">
-                  <div class="text-secondary fw-bold" style="font-size: 0.75rem;">VS</div>
-                </div>
-
-                <!-- Opponent -->
-                <div class="col-5">
-                  <div class="d-flex align-items-center justify-content-center gap-1.5 overflow-hidden">
-                    <div class="avatar-ring" style="width: 20px; height: 20px; font-size: 0.7rem; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); border-radius: 50%;">
-                      <span>${opp.profile_emoji || (opp.display_name || opp.username || 'U')[0].toUpperCase()}</span>
-                    </div>
-                    <span class="text-secondary small fw-semibold text-truncate" style="font-size: 0.75rem; max-width: 90px;">${opp.display_name || opp.username}</span>
-                  </div>
-                  <div class="fw-bold fs-4 mt-0.5" style="color: #f59e0b;">${c.opponent_score} <small class="fs-6 text-secondary">${c.score_unit}</small></div>
-                </div>
-              </div>
-
-              <!-- Comparison Bar -->
-              <div class="my-2">
-                <div class="cb-ratio-track mb-1.5">
-                  <div class="cb-ratio-fill-my" style="width: ${c.my_ratio}%;"></div>
-                  <div class="cb-ratio-fill-opp" style="width: ${c.opponent_ratio}%;"></div>
-                </div>
-                <div class="d-flex justify-content-between text-secondary" style="font-size: 0.7rem;">
-                  <span style="color: var(--accent); font-weight: 600;">You: ${c.my_ratio}%</span>
-                  <span>${leaderBadgeHtml}</span>
-                  <span style="color: #f59e0b; font-weight: 600;">${opp.display_name || 'Opponent'}: ${c.opponent_ratio}%</span>
-                </div>
-              </div>
+          <div class="tk-card tk-duel h-100">
+            <div class="tk-card-head">
+              <h2>You vs ${opp.display_name || opp.username}</h2>
+              ${statusPill}
             </div>
-
-            <!-- Card Actions -->
-            <div class="pt-3 mt-2 border-top border-secondary-subtle">
-              <button class="btn btn-sm btn-glass w-100 py-1.5 d-flex align-items-center justify-content-center gap-1.5" onclick="openChallengeProgress(${c.id})">
-                <i class="fa-solid fa-chart-simple"></i> View Detailed Breakdown
-              </button>
-            </div>
+            <p class="tk-note">${c.title || typeInfo.name}, ${c.time_remaining || datesLabel}</p>
+            ${track ? track.trackHtml(view) + track.keyHtml(c, view) : ''}
+            <p class="tk-note tk-duel-share">${leaderBadgeHtml}<span>You ${c.my_ratio}%, ${opp.display_name || 'Opponent'} ${c.opponent_ratio}%</span></p>
+            <button type="button" class="tk-btn tk-btn-quiet tk-wide" onclick="openChallengeProgress(${c.id})">See every run</button>
           </div>
         </div>
       `;
@@ -586,7 +535,7 @@ async function openChallengeProgress(challengeId) {
     if (titleEl) titleEl.textContent = chal.title || `${typeInfo.name}`;
     if (badgeEl) {
       badgeEl.textContent = p.display_status || chal.status;
-      badgeEl.style.background = chal.status === 'COMPLETED' ? 'rgba(34, 197, 94, 0.15)' : 'rgba(0, 242, 255, 0.15)';
+      badgeEl.style.background = chal.status === 'COMPLETED' ? 'rgba(34, 197, 94, 0.15)' : 'color-mix(in srgb, var(--accent) 15%, transparent)';
       badgeEl.style.color = chal.status === 'COMPLETED' ? '#22c55e' : 'var(--accent)';
     }
     if (timerEl) timerEl.textContent = p.time_remaining || '';
@@ -610,7 +559,7 @@ async function openChallengeProgress(challengeId) {
         <div class="cb-run-item">
           <div>
             <div class="fw-semibold text-light small">${r.distance_km} km</div>
-            <div class="text-secondary" style="font-size: 0.7rem;">${r.local_date || r.date} • ${r.run_type || 'Run'}</div>
+            <div class="text-secondary" style="font-size: 0.7rem;">${formatFriendlyDateRange(r.local_date || r.date, r.local_date || r.date)}, ${(r.run_type || 'run').toLowerCase()}</div>
           </div>
           <div class="text-end text-secondary small" style="font-size: 0.72rem;">
             ${r.time_min ? `${Math.round(r.time_min)} min` : ''}
@@ -696,7 +645,7 @@ async function openChallengeProgress(challengeId) {
                   </span>
                   <div class="overflow-hidden">
                     <div class="fw-semibold text-light text-truncate" style="max-width: 140px;">
-                      ${runner.display_name} ${isMe ? '<span class="badge ms-1" style="background: rgba(0, 242, 255, 0.15); color: var(--accent); font-size: 0.65rem;">You</span>' : ''}
+                      ${runner.display_name} ${isMe ? '<span class="badge ms-1" style="background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-size: 0.65rem;">You</span>' : ''}
                     </div>
                     <small class="text-secondary" style="font-size: 0.68rem;">@${runner.username}</small>
                   </div>
@@ -719,11 +668,11 @@ async function openChallengeProgress(challengeId) {
               <div class="cb-run-item">
                 <div>
                   <div class="fw-semibold text-light small">${r.distance_km} km</div>
-                  <div class="text-secondary" style="font-size: 0.7rem;">${r.local_date || r.date} • ${r.run_type || 'Run'}</div>
+                  <div class="text-secondary" style="font-size: 0.7rem;">${formatFriendlyDateRange(r.local_date || r.date, r.local_date || r.date)}, ${(r.run_type || 'run').toLowerCase()}</div>
                 </div>
                 <div class="text-end text-secondary small" style="font-size: 0.72rem;">
                   <div>${r.time_min ? `${Math.round(r.time_min)} min` : ''}</div>
-                  <div style="font-size: 0.68rem; opacity: 0.8;">${r.pace ? `${r.pace.toFixed(2)} min/km` : ''}</div>
+                  <div style="font-size: 0.68rem; opacity: 0.8;">${r.pace ? `${window.RR_FORMAT.pace(r.pace)} /km` : ''}</div>
                 </div>
               </div>
             `).join('');
@@ -735,7 +684,7 @@ async function openChallengeProgress(challengeId) {
                   <span class="avatar-ring" style="width: 22px; height: 22px; font-size: 0.7rem; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); border-radius: 50%;">
                     ${runner.profile_emoji || '🏃'}
                   </span>
-                  <span class="fw-semibold text-light small">${runner.display_name} ${isMe ? '<span class="badge" style="background: rgba(0, 242, 255, 0.15); color: var(--accent); font-size: 0.65rem;">You</span>' : ''}</span>
+                  <span class="fw-semibold text-light small">${runner.display_name} ${isMe ? '<span class="badge" style="background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-size: 0.65rem;">You</span>' : ''}</span>
                   <span class="badge bg-secondary-subtle text-secondary" style="font-size: 0.65rem;">${runs.length} run${runs.length === 1 ? '' : 's'}</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
@@ -756,7 +705,7 @@ async function openChallengeProgress(challengeId) {
           ${completionBanner}
           <div class="glass p-3 mb-3" style="border-radius: 16px;">
             <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308; font-weight: 700;">FREE-FOR-ALL SHOWDOWN</span>
+              <span class="badge" style="background: rgba(234, 179, 8, 0.15); color: var(--warning); font-weight: 700;">FREE-FOR-ALL SHOWDOWN</span>
               <span class="text-light small fw-bold">${datesLabel} (${chal.challenge_timezone || 'UTC'})</span>
             </div>
             <div class="text-secondary small mb-3">
@@ -781,7 +730,7 @@ async function openChallengeProgress(challengeId) {
               </table>
             </div>
 
-            <div class="alert alert-info py-2 px-3 small border-0 d-flex align-items-center gap-2 mb-0" style="background: rgba(0, 242, 255, 0.08); color: var(--accent); border-radius: 12px; font-size: 0.75rem;">
+            <div class="alert alert-info py-2 px-3 small border-0 d-flex align-items-center gap-2 mb-0" style="background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--accent); border-radius: 12px; font-size: 0.75rem;">
               <i class="fa-solid fa-medal"></i>
               <span><strong>Victory Medal:</strong> Sole 1st place winner receives 1 Friendly Challenges medal upon completion. Ties resolve into draws with no medal awarded.</span>
             </div>
@@ -807,7 +756,7 @@ async function openChallengeProgress(challengeId) {
           <!-- Top Metrics & Rules -->
           <div class="glass p-3 mb-3" style="border-radius: 16px;">
             <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="text-secondary small">TIME WINDOW & TIMEZONE</span>
+              <span class="text-secondary small">Dates</span>
               <span class="text-light small fw-bold">${datesLabel} (${chal.challenge_timezone || 'UTC'})</span>
             </div>
             <div class="text-secondary small mb-3">
@@ -837,7 +786,7 @@ async function openChallengeProgress(challengeId) {
                   </span>
                   <span class="fw-bold text-light small text-truncate" style="max-width: 100px;">${o ? o.display_name : 'Opponent'}</span>
                 </div>
-                <div class="fs-4 fw-bold" style="color: #f59e0b;">${o ? o.display_score : 0} <small class="fs-6 text-secondary">${unit}</small></div>
+                <div class="fs-4 fw-bold" style="color: var(--rival-ink);">${o ? o.display_score : 0} <small class="fs-6 text-secondary">${unit}</small></div>
               </div>
             </div>
 
@@ -850,7 +799,7 @@ async function openChallengeProgress(challengeId) {
               <div class="d-flex justify-content-between text-secondary" style="font-size: 0.72rem;">
                 <span style="color: var(--accent); font-weight: 600;">${c ? c.display_name : 'You'}: ${p.ratio_challenger || 0}%</span>
                 <span class="fw-bold text-light">${leaderText}</span>
-                <span style="color: #f59e0b; font-weight: 600;">${o ? o.display_name : 'Opponent'}: ${p.ratio_opponent || 0}%</span>
+                <span style="color: var(--rival-ink); font-weight: 600;">${o ? o.display_name : 'Opponent'}: ${p.ratio_opponent || 0}%</span>
               </div>
               <div class="text-center text-secondary mt-1" style="font-size: 0.68rem; opacity: 0.75;">
                 Relative score ratio based on current verified runs (not a predictive forecast)
@@ -871,7 +820,7 @@ async function openChallengeProgress(challengeId) {
             <div class="col-12 col-md-6">
               <div class="glass p-3 h-100" style="border-radius: 16px;">
                 <h6 class="fw-bold text-light small mb-2 d-flex align-items-center gap-1.5">
-                  <span style="color: #f59e0b;">•</span> ${o ? o.display_name : 'Opponent'}'s Runs (${o ? o.qualifying_runs.length : 0})
+                  <span style="color: var(--rival-ink);">•</span> ${o ? o.display_name : 'Opponent'}'s Runs (${o ? o.qualifying_runs.length : 0})
                 </h6>
                 ${renderRunList(o ? o.qualifying_runs : [], o ? o.display_name : 'Opponent')}
               </div>
@@ -1033,7 +982,7 @@ function renderChallengeHistory(challenges, pagination) {
     }
 
     const modeBadge = isGroup
-      ? `<span class="badge me-1" style="background: rgba(234, 179, 8, 0.15); color: #eab308; font-size:0.65rem; font-weight:700;">GROUP (${h.total_participants || 3})</span>`
+      ? `<span class="badge me-1" style="background: rgba(234, 179, 8, 0.15); color: var(--warning); font-size:0.65rem; font-weight:700;">GROUP (${h.total_participants || 3})</span>`
       : '';
 
     let scoresDisplay = '';
@@ -1216,7 +1165,7 @@ function renderInvitations(incoming, outgoing) {
         <div class="small mt-1">Discover runners to send a challenge!</div>
         <div class="d-flex gap-2 justify-content-center mt-3">
           <button class="btn btn-sm rr-btn-primary px-3 py-1.5" onclick="openChallengeBuilder(null, 'GROUP')">
-            <span>👥</span> New Group Showdown
+            New group duel
           </button>
           <button class="btn btn-sm btn-glass px-3 py-1.5" onclick="switchChallengeTab('discover')">
             <span>⚔️</span> Discover Runners
@@ -1247,8 +1196,8 @@ function renderInvitations(incoming, outgoing) {
 
       const isGroup = (inv.challenge_mode === 'GROUP');
       const invBadge = isGroup
-        ? `<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308; font-weight: 700;">GROUP INVITATION (${inv.total_participants} RUNNERS)</span>`
-        : `<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308; font-weight: 700;">1v1 INVITATION</span>`;
+        ? `<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: var(--warning); font-weight: 700;">GROUP INVITATION (${inv.total_participants} RUNNERS)</span>`
+        : `<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: var(--warning); font-weight: 700;">1v1 INVITATION</span>`;
 
       html += `
         <div class="col-12 col-lg-6">
@@ -1261,14 +1210,14 @@ function renderInvitations(incoming, outgoing) {
 
               <!-- Challenger info -->
               <div class="d-flex align-items-center gap-3 mb-3">
-                <a href="/profile/${encodeURIComponent(challenger.username || '')}" class="text-decoration-none">
+                <a href="/u/${encodeURIComponent(challenger.username || '')}" class="text-decoration-none">
                   <div class="avatar-ring" style="width: 44px; height: 44px; font-size: 1.3rem; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); border-radius: 50%;">
                     <span>${challenger.profile_emoji || (challenger.display_name || challenger.username || 'U')[0].toUpperCase()}</span>
                   </div>
                 </a>
                 <div class="overflow-hidden">
                   <div class="fw-bold text-light text-truncate">
-                    <a href="/profile/${encodeURIComponent(challenger.username || '')}" class="text-light text-decoration-none hover-underline">
+                    <a href="/u/${encodeURIComponent(challenger.username || '')}" class="text-light text-decoration-none hover-underline">
                       ${challenger.display_name || challenger.username}
                     </a>
                   </div>
@@ -1336,7 +1285,7 @@ function renderInvitations(incoming, outgoing) {
 
       const isGroup = (inv.challenge_mode === 'GROUP');
       const sentBadge = isGroup
-        ? `<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308; font-size: 0.68rem; font-weight: 700;">GROUP (${inv.accepted_count || 1}/${inv.total_participants || 3} JOINED)</span>`
+        ? `<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: var(--warning); font-size: 0.68rem; font-weight: 700;">GROUP (${inv.accepted_count || 1}/${inv.total_participants || 3} JOINED)</span>`
         : `<span class="badge bg-secondary-subtle text-secondary" style="font-size: 0.68rem;">SENT (1v1)</span>`;
 
       html += `
@@ -1508,7 +1457,7 @@ async function viewChallengeDetails(challengeId) {
                   <span>${emoji}</span>
                 </span>
                 <span class="fw-semibold text-light text-truncate">${pt.display_name || pt.username}</span>
-                ${pt.role === 'CHALLENGER' ? '<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308; font-size:0.6rem;">HOST</span>' : ''}
+                ${pt.role === 'CHALLENGER' ? '<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: var(--warning); font-size:0.6rem;">HOST</span>' : ''}
               </div>
               <div>${statusBadge}</div>
             </div>
@@ -1549,7 +1498,7 @@ async function viewChallengeDetails(challengeId) {
           <div>
             <h6 class="fw-bold mb-0 text-light">${chal.title || typeInfo.name}</h6>
             <div class="d-flex gap-1 mt-1">
-              ${isGroup ? '<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308; font-size: 0.7rem; font-weight:700;">GROUP SHOWDOWN</span>' : '<span class="badge" style="background: var(--accent-soft); color: var(--accent); font-size: 0.7rem; font-weight:700;">1v1 DUEL</span>'}
+              ${isGroup ? '<span class="badge" style="background: rgba(234, 179, 8, 0.15); color: var(--warning); font-size: 0.7rem; font-weight:700;">GROUP SHOWDOWN</span>' : '<span class="badge" style="background: var(--accent-soft); color: var(--accent); font-size: 0.7rem; font-weight:700;">1v1 DUEL</span>'}
               <span class="badge bg-secondary-subtle text-secondary" style="font-size: 0.7rem;">${chal.display_status || chal.status}</span>
             </div>
           </div>
@@ -1638,12 +1587,12 @@ function renderPopupCurrentInvitation() {
   const badgeEl = document.querySelector('#challengeInvitationPopupModal .modal-header .badge');
   if (badgeEl) {
     if (isGroup) {
-      badgeEl.innerHTML = `👥 GROUP SHOWDOWN INVITATION (${inv.total_participants || 3} RUNNERS)`;
+      badgeEl.innerHTML = `Group duel invitation, ${inv.total_participants || 3} runners`;
       badgeEl.style.background = 'rgba(234, 179, 8, 0.15)';
-      badgeEl.style.color = '#eab308';
+      badgeEl.style.color = 'var(--warning)';
     } else {
-      badgeEl.innerHTML = `⚔️ 1v1 DUEL INVITATION`;
-      badgeEl.style.background = 'rgba(0, 242, 255, 0.15)';
+      badgeEl.innerHTML = `Duel invitation`;
+      badgeEl.style.background = 'color-mix(in srgb, var(--accent) 15%, transparent)';
       badgeEl.style.color = 'var(--accent)';
     }
   }
@@ -1870,7 +1819,7 @@ function renderPlayerDiscovery(players, pagination) {
     } else {
       actionBtn = `
         <button class="btn btn-sm rr-btn-primary w-100 py-1 d-flex align-items-center justify-content-center gap-1" style="font-size: 0.8rem;" onclick='openChallengeBuilder(${JSON.stringify(p).replace(/'/g, "&#39;")})'>
-          <span>⚔️</span> Challenge
+          Challenge
         </button>
       `;
     }
@@ -1879,14 +1828,14 @@ function renderPlayerDiscovery(players, pagination) {
       <div class="col-12 col-md-6 col-lg-4">
         <div class="glass p-3 h-100 d-flex flex-column justify-content-between" style="border-radius: 16px;">
           <div class="d-flex align-items-center gap-3 mb-3">
-            <a href="/profile/${encodeURIComponent(p.username)}" class="text-decoration-none">
+            <a href="/u/${encodeURIComponent(p.username)}" class="text-decoration-none">
               <div class="avatar-ring" style="width: 44px; height: 44px; font-size: 1.3rem; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); border-radius: 50%;">
                 <span>${avatar}</span>
               </div>
             </a>
             <div class="overflow-hidden">
               <div class="fw-bold text-light text-truncate d-flex align-items-center">
-                <a href="/profile/${encodeURIComponent(p.username)}" class="text-light text-decoration-none hover-underline text-truncate">
+                <a href="/u/${encodeURIComponent(p.username)}" class="text-light text-decoration-none hover-underline text-truncate">
                   ${p.display_name || p.username}
                 </a>
                 ${followBadge}
@@ -2007,7 +1956,7 @@ function setBuilderMode(mode) {
     if (mode === 'GROUP') {
       badge.textContent = 'GROUP SHOWDOWN';
       badge.style.background = 'rgba(234, 179, 8, 0.2)';
-      badge.style.color = '#eab308';
+      badge.style.color = 'var(--warning)';
     } else {
       badge.textContent = '1v1 DUEL';
       badge.style.background = 'var(--accent-soft)';

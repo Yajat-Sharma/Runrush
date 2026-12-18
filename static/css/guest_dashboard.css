@@ -199,3 +199,25 @@
   font-size: var(--fs-body-sm);
   margin-bottom: var(--space-3);
 }
+
+.guest-run-detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-regular);
+}
+
+.guest-feature-list {
+  margin: var(--space-3) 0 0;
+  padding-left: 1.2rem;
+  color: var(--text-secondary);
+  font-size: var(--fs-body-sm);
+  line-height: 1.8;
+}
+
+.guest-legal { margin-top: var(--space-6); }
+.guest-legal a { color: var(--text-secondary); }
+
+/* Track look: flat cards */
+.guest-banner, .guest-card { border: 0 !important; border-radius: 28px !important; box-shadow: none !important; background: var(--bg-card) !important; }

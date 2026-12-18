@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="/static/favicon.png">
   <!-- PWA -->
   <link rel="manifest" href="/static/manifest.json">
-  <meta name="theme-color" content="#0a0c10">
+  <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,25 +23,18 @@
     rel="stylesheet">
 
   <style nonce="{{ csp_nonce() }}">
+    /* Same values as tokens.css, written out because this page must work with no network */
     :root {
-      --accent: #1683F7;
-      --accent-lime: #22C55E;
-      --bg-body: #07090C;
-      --bg-card: #141820;
-      --text-primary: #ffffff;
-      --text-muted: rgba(255, 255, 255, 0.5);
+      --accent: #2BD4F5; --accent-soft: rgba(43, 212, 245, 0.14); --on-accent: #00232B;
+      --bg-body: #000000; --bg-card: #15191B; --bg-input: #1D2326;
+      --text-primary: #F5F8F9; --text-muted: #9AA7AC; --ok: #3DDC84; --ok-soft: rgba(61, 220, 132, 0.14);
     }
-
-    /* Light theme: device preference (dark only if the device asks for it) */
     html[data-theme="light"] {
-      --bg-body: #F0F4F8;
-      --bg-card: #FFFFFF;
-      --text-primary: #0F172A;
-      --text-muted: #64748B;
+      --accent: #00799F; --accent-soft: rgba(0, 121, 159, 0.1); --on-accent: #FFFFFF;
+      --bg-body: #F4F6F7; --bg-card: #FFFFFF; --bg-input: #F4F6F7;
+      --text-primary: #0E1416; --text-muted: #59666B; --ok: #1A7F45; --ok-soft: rgba(26, 127, 69, 0.1);
     }
-    html[data-theme="light"] .offline-card { border-color: #D8E0EA; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08); }
-    html[data-theme="light"] .form-group input { background: #FFFFFF; border-color: #CBD5E1; color: #0F172A; }
-    html[data-theme="light"] .pending-count { background: rgba(15, 23, 42, 0.04); }
+    html[data-theme="dark"] input { color-scheme: dark; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -63,17 +56,13 @@
       height: 120px;
       border-radius: 28px;
       margin-bottom: 32px;
-      box-shadow: 0 0 40px rgba(22, 131, 247, 0.15);
     }
 
     h1 {
       font-size: 1.8rem;
       font-weight: 800;
       margin-bottom: 12px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-lime));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      letter-spacing: -0.035em;
     }
 
     .subtitle {
@@ -86,12 +75,10 @@
 
     .offline-card {
       background: var(--bg-card);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 20px;
+      border-radius: 28px;
       padding: 28px 24px;
       width: 100%;
       max-width: 420px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
     }
 
     .card-title {
@@ -114,17 +101,16 @@
       font-weight: 600;
       color: var(--text-muted);
       margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
     }
 
     .form-group input {
       width: 100%;
       padding: 12px 14px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
-      color: #fff;
+      min-height: 50px;
+      background: var(--bg-input);
+      border: 1px solid transparent;
+      border-radius: 14px;
+      color: var(--text-primary);
       font-size: 1rem;
       font-family: 'Inter', sans-serif;
       transition: border-color 0.2s;
@@ -133,26 +119,26 @@
     .form-group input:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(22, 131, 247, 0.1);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
     .btn-save {
       width: 100%;
       padding: 14px;
-      background: linear-gradient(135deg, var(--accent), #00c4cc);
-      color: var(--bg-body);
-      font-weight: 800;
+      min-height: 56px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-weight: 700;
       font-size: 1rem;
       border: none;
-      border-radius: 12px;
+      border-radius: 999px;
       cursor: pointer;
       transition: transform 0.15s, box-shadow 0.15s;
       margin-top: 8px;
     }
 
     .btn-save:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 20px rgba(22, 131, 247, 0.3);
+      opacity: 0.92;
     }
 
     .btn-save:active {
@@ -178,7 +164,7 @@
     }
 
     .status-dot.online {
-      background: #44ff44;
+      background: var(--ok);
       animation: none;
     }
 
@@ -190,8 +176,8 @@
     .pending-count {
       margin-top: 16px;
       padding: 10px 16px;
-      background: rgba(255, 255, 255, 0.04);
-      border-radius: 10px;
+      background: var(--bg-input);
+      border-radius: 14px;
       font-size: 0.85rem;
       color: var(--text-muted);
     }
@@ -202,12 +188,11 @@
 
     .success-msg {
       display: none;
-      background: rgba(176, 255, 79, 0.1);
-      border: 1px solid rgba(176, 255, 79, 0.3);
-      border-radius: 10px;
+      background: var(--ok-soft);
+      border-radius: 14px;
       padding: 12px;
       margin-top: 12px;
-      color: var(--accent-lime);
+      color: var(--ok);
       font-size: 0.9rem;
       font-weight: 600;
     }
@@ -217,15 +202,15 @@
 <body>
   <img src="/static/icons/icon-192.png" alt="RunRush" class="offline-icon">
 
-  <h1>You're Offline</h1>
+  <h1>You're offline</h1>
   <p class="subtitle">
-    No worries — you can still log your run! It'll sync automatically when you're back online.
+    You can still add your run. It will sync when you're back online.
   </p>
 
   <!-- Offline Run Logging Card -->
   <div class="offline-card">
     <div class="card-title">
-      &#127939; Log a Run Offline
+      Add a run
     </div>
 
     <div class="form-group">
@@ -248,10 +233,10 @@
       <input type="text" id="offNotes" placeholder="How did it feel?" maxlength="500">
     </div>
 
-    <button class="btn-save" data-action="saveOffline">Save Run Offline</button>
+    <button class="btn-save" data-action="saveOffline">Save run</button>
 
     <div class="success-msg" id="successMsg">
-      &#10003; Run saved locally! It will sync when you're back online.
+      Saved on this device. It will sync when you're back online.
     </div>
 
     <div class="pending-count" id="pendingInfo">

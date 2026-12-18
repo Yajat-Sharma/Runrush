@@ -1,0 +1,13 @@
+{# Link preview for LinkedIn, WhatsApp, X and others. Override with {% set og_title %} / {% set og_description %} before including. #}
+{% set _title = og_title|default('RunRush: race your friends, free') %}
+{% set _desc = og_description|default('A free running app that opens in your browser. Live GPS tracking, duels with friends and an AI coach that knows your runs.') %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RunRush">
+  <meta property="og:title" content="{{ _title }}">
+  <meta property="og:description" content="{{ _desc }}">
+  <meta property="og:url" content="{{ public_base_url }}{{ request.path }}">
+  <meta property="og:image" content="{{ public_base_url }}/static/img/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="RunRush. Race your friends, free.">
+  <meta name="twitter:card" content="summary_large_image">

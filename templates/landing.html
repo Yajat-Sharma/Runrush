@@ -6,12 +6,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <title>RunRush – Future of Running</title>
-  <meta name="description" content="RunRush tracks your runs, predicts your pace, and motivates you with streaks and leaderboards.">
+  <title>RunRush: race your friends</title>
+  <meta name="description" content="Pick a friend, pick a week, and see who runs further. A free running app that opens in your browser.">
+  {% include "partials/_social_meta.html" %}
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
   <!-- PWA -->
   <link rel="manifest" href="/static/manifest.json">
-  <meta name="theme-color" content="#07090C">
+  <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -34,8 +35,8 @@
 
   <!-- Self-hosted Inter font & Design Tokens -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/inter.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css') }}?v=4">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=4">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=7">
 </head>
 
 <body class="landing-body">
@@ -59,26 +60,21 @@
   <main class="slides-viewport" id="slidesViewport" aria-label="Product introduction">
     <div class="slides-track" id="slidesTrack">
 
-      <!-- SLIDE 1 -->
-      <section class="slide is-active" id="slide-0" data-index="0" aria-label="Slide 1 of 3">
-        <img src="{{ url_for('static', filename='img/landing-1.webp') }}?v=4"
-             alt=""
-             width="682"
-             height="1024"
-             fetchpriority="high"
-             class="slide-photo"
-             id="slidePhoto1">
-        <div class="slide-overlay" aria-hidden="true"></div>
+      <!-- SLIDE 1: the duel track, the same shape the app uses -->
+      <section class="slide slide--track is-active" id="slide-0" data-index="0" aria-label="Slide 1 of 3">
+        <div class="slide-photo slide-track" id="slidePhoto1" aria-hidden="true">
+          <svg viewBox="0 0 314 212" fill="none" stroke-width="18">
+            <rect class="lane" x="11" y="11" width="292" height="190" rx="95"/>
+            <rect class="lane" x="35" y="35" width="244" height="142" rx="71"/>
+            <rect class="you" x="11" y="11" width="292" height="190" rx="95" pathLength="100" stroke-dasharray="46 100" stroke-linecap="round"/>
+            <rect class="rival" x="35" y="35" width="244" height="142" rx="71" pathLength="100" stroke-dasharray="37 100" stroke-linecap="round"/>
+          </svg>
+        </div>
 
         <div class="slide-content">
           <div class="slide-text-block">
-            <div class="slide-tag-pill">
-              {{ icon('bolt', width=14, height=14) }}
-              <span>AI-POWERED PACE</span>
-            </div>
-
-            <h1 class="slide-headline">RUN SMARTER</h1>
-            <p class="slide-copy">Get a predicted pace and distance for every run, based on your own history.</p>
+            <h1 class="slide-headline">Race your friends</h1>
+            <p class="slide-copy">Pick a friend, pick a week, and see who runs further. It's free and opens in your browser.</p>
           </div>
         </div>
       </section>
@@ -95,12 +91,7 @@
 
         <div class="slide-content">
           <div class="slide-text-block">
-            <div class="slide-tag-pill">
-              {{ icon('wifi-off', width=14, height=14) }}
-              <span>WORKS OFFLINE</span>
-            </div>
-
-            <h2 class="slide-headline">TRACK ANYWHERE</h2>
+            <h2 class="slide-headline">Track anywhere</h2>
             <p class="slide-copy">Record runs even with no signal. Everything syncs when you're back online.</p>
           </div>
         </div>
@@ -108,9 +99,9 @@
 
       <!-- SLIDE 3 -->
       <section class="slide" id="slide-2" data-index="2" aria-label="Slide 3 of 3">
-        <img src="{{ url_for('static', filename='img/landing-3.webp') }}?v=6"
+        <img src="{{ url_for('static', filename='img/landing-1.webp') }}?v=6"
              alt=""
-             width="576"
+             width="682"
              height="1024"
              class="slide-photo slide-photo--preload"
              id="slidePhoto3">
@@ -118,13 +109,8 @@
 
         <div class="slide-content">
           <div class="slide-text-block">
-            <div class="slide-tag-pill">
-              {{ icon('trophy', width=14, height=14) }}
-              <span>WEEKLY LEADERBOARD</span>
-            </div>
-
-            <h2 class="slide-headline">RACE YOUR FRIENDS</h2>
-            <p class="slide-copy">Build streaks, hit weekly goals, and climb the leaderboard together.</p>
+            <h2 class="slide-headline">Run smarter</h2>
+            <p class="slide-copy">Get a target for your next run, based on the runs you've already done.</p>
           </div>
         </div>
       </section>
@@ -156,14 +142,15 @@
           Already have an account? <span class="accent-link">Sign in</span>
         </a>
         <a href="{{ url_for('guest_mode') }}" class="slide-secondary-link" id="guestModeLink">
-          Just looking? <span class="accent-link">Continue as guest</span>
+          Just looking? <span class="accent-link">See a preview</span>
         </a>
+        <span class="slide-legal">{% include "partials/_legal_links.html" %}</span>
       </div>
     </div>
   </div>
 
   <!-- Slider logic & PWA Registration -->
-  <script src="{{ url_for('static', filename='js/landing.js') }}?v=4"></script>
+  <script src="{{ url_for('static', filename='js/landing.js') }}?v=5"></script>
   <script src="{{ url_for('static', filename='js/pwa-register.js') }}"></script>
 </body>
 

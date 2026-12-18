@@ -130,8 +130,8 @@
     .nav-item:hover { background: var(--surface); color: var(--text-primary); }
     .nav-item:hover i { color: var(--text-primary); }
     .nav-item.active {
-      background: rgba(22, 131, 247, 0.1); color: var(--primary-bright);
-      border-color: rgba(22, 131, 247, 0.2);
+      background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--primary-bright);
+      border-color: color-mix(in srgb, var(--accent) 20%, transparent);
     }
     .nav-item.active i { color: var(--primary-bright); }
     .nav-item.danger:hover { background: rgba(255, 77, 90, 0.1); color: var(--error); }
@@ -165,7 +165,7 @@
     }
     .profile-card::after {
       content: ''; position: absolute; top: 0; right: 0; width: 150px; height: 150px;
-      background: radial-gradient(circle, rgba(22, 131, 247, 0.15) 0%, transparent 70%);
+      background: radial-gradient(circle, color-mix(in srgb, var(--accent) 15%, transparent) 0%, transparent 70%);
       transform: translate(30%, -30%); pointer-events: none;
     }
     .avatar-circle {
@@ -192,13 +192,13 @@
     }
     .emoji-chip:hover {
       border-color: var(--primary-bright);
-      background: rgba(22, 131, 247, 0.08);
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
       transform: translateY(-2px);
     }
     .emoji-chip.active {
-      background: rgba(22, 131, 247, 0.16) !important;
+      background: color-mix(in srgb, var(--accent) 16%, transparent) !important;
       border-color: var(--primary-bright) !important;
-      box-shadow: 0 0 0 2px var(--primary-bright), 0 4px 12px rgba(22, 131, 247, 0.25) !important;
+      box-shadow: 0 0 0 2px var(--primary-bright), 0 4px 12px color-mix(in srgb, var(--accent) 25%, transparent) !important;
       transform: scale(1.08);
     }
     [data-theme="light"] .emoji-chip {
@@ -206,13 +206,13 @@
       border-color: rgba(0, 0, 0, 0.14);
     }
     [data-theme="light"] .emoji-chip:hover {
-      background: rgba(0, 124, 195, 0.08);
-      border-color: #007cc3;
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      border-color: var(--accent);
     }
     [data-theme="light"] .emoji-chip.active {
-      background: rgba(0, 124, 195, 0.14) !important;
-      border-color: #007cc3 !important;
-      box-shadow: 0 0 0 2px #007cc3, 0 4px 12px rgba(0, 124, 195, 0.2) !important;
+      background: color-mix(in srgb, var(--accent) 14%, transparent) !important;
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 2px var(--accent), 0 4px 12px color-mix(in srgb, var(--accent) 20%, transparent) !important;
     }
     .profile-info h4 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem; }
     .profile-info p { color: var(--text-secondary); margin-bottom: 0.75rem; font-size: 0.95rem; }
@@ -228,7 +228,7 @@
       color: var(--text-primary); padding: 0.75rem 1rem; border-radius: var(--radius-md);
       font-size: 1rem; font-family: inherit; transition: all 0.2s ease;
     }
-    .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22, 131, 247, 0.15); }
+    .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
     
     /* Toggles / Rows */
     .setting-row {
@@ -277,7 +277,7 @@
       overflow: hidden; cursor: pointer; transition: all 0.2s ease; position: relative;
     }
     .theme-card:hover { border-color: var(--muted); }
-    .theme-card.active { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(22, 131, 247, 0.15); }
+    .theme-card.active { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent); }
     .theme-card.active::after {
       content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
       position: absolute; bottom: 0.75rem; right: 0.75rem;

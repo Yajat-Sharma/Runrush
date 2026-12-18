@@ -74,7 +74,7 @@
     };
     $('vDist').textContent = `${currentParse.distance.toFixed(2)} km`;
     $('vTime').textContent = formatDuration(currentParse.time_minutes);
-    $('vPace').textContent = `${(currentParse.time_minutes / currentParse.distance).toFixed(1)} min/km`;
+    $('vPace').textContent = `${window.RR_FORMAT.runPace(currentParse.distance, currentParse.time_minutes)} /km`;
     $('voiceParsed').hidden = false;
     $('voiceConfirmBtn').disabled = false;
     setStatus('Looks good. Review the details before saving.', 'success');

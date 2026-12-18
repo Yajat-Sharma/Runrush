@@ -1,8 +1,8 @@
 """
 Regression tests for the Home restructure and the Pace Pet removal.
 
-Home order: header (predicted run) -> Weekly Leaderboard -> Runners Feed ->
-Goals & Progress -> Log Your Run -> Runners to Follow. Pace Pet and the
+Home order: welcome (predicted run) -> duel track -> Goals & Progress -> Runners
+Feed -> Add a run -> Weekly Leaderboard -> Runners to Follow. Pace Pet and the
 Edit Dashboard customisation are gone.
 """
 
@@ -48,8 +48,8 @@ class TestHomeLayout:
     def test_sections_in_spec_order(self, client):
         login_as(client, 'home_order')
         html = home_html(client)
-        markers = ['id="heroPrediction"', 'id="weeklyLeaderboardCard"', 'id="runnersFeedCard"',
-                   'id="goalsProgressCard"', 'id="quickStartSection"', 'id="suggestedRunnersCard"']
+        markers = ['id="heroPrediction"', 'id="duelCard"', 'id="goalsProgressCard"', 'id="runnersFeedCard"',
+                   'id="quickStartSection"', 'id="weeklyLeaderboardCard"', 'id="suggestedRunnersCard"']
         positions = [html.index(m) for m in markers]
         assert positions == sorted(positions), dict(zip(markers, positions))
 
@@ -73,7 +73,7 @@ class TestHomeLayout:
         login_as(client, 'home_lb')
         log_run(client, 3.0, 18)
         html = home_html(client)
-        card = html[html.index('id="weeklyLeaderboardCard"'):html.index('id="runnersFeedCard"')]
+        card = html[html.index('id="weeklyLeaderboardCard"'):html.index('id="rankCard"')]
         assert 'dw-row-me' in card
         assert 'View full leaderboard' in card
 

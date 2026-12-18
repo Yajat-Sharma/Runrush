@@ -7,10 +7,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>RunRush – Sign Up</title>
+  {% include "partials/_social_meta.html" %}
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
   <!-- PWA -->
   <link rel="manifest" href="/static/manifest.json">
-  <meta name="theme-color" content="#07090C">
+  <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,8 +21,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css') }}?v=4">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=7">
 </head>
 
 <body class="auth-body">
@@ -62,8 +63,8 @@
         {% endif %}
 
         <header class="auth-header">
-          <h1 class="auth-title">Create Your <span class="accent-text">Account</span></h1>
-          <p class="auth-subtitle">Join the rush and track your best performance</p>
+          <h1 class="auth-title">Create your account</h1>
+          <p class="auth-subtitle">Free, and it takes a minute</p>
         </header>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -146,7 +147,7 @@
           </div>
 
           <button type="submit" class="btn-primary-cta" id="regSubmitBtn">
-            Create Account
+            Create account
           </button>
         </form>
 
@@ -161,27 +162,17 @@
              id="googleRegisterBtn">
             {{ icon('google', width=22, height=22) }}
           </a>
-          <button type="button"
-                  class="social-btn"
-                  aria-label="Sign in with Apple"
-                  title="Sign in with Apple (Coming Soon)"
-                  id="appleRegisterBtn"
-                  data-action="showComingSoonModal">
-            {{ icon('apple', width=22, height=22) }}
-          </button>
         </div>
 
         <p class="auth-footer-text">
           Already have an account? <a href="{{ url_for('login') }}" class="accent-link">Sign In</a>
         </p>
+        <p class="auth-legal-text">By creating an account you agree to the {% include "partials/_legal_links.html" %}.</p>
 
       </div>
     </main>
 
   </div>
-
-  <!-- Coming Soon Modal Partial -->
-  {% include "partials/_coming_soon_modal.html" %}
 
   <script src="{{ url_for('static', filename='js/actions.js') }}"></script>
   <script src="/static/js/pwa-register.js"></script>

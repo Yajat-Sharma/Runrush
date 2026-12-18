@@ -68,12 +68,12 @@
   .quick-action-item.item-manual-log { --delay: 0s; }
 
   .running-plan-btn {
-    background: linear-gradient(135deg, rgba(0, 210, 255, 0.22), rgba(22, 131, 247, 0.35)) !important;
-    border: 1px solid rgba(0, 210, 255, 0.45) !important;
-    color: #00d2ff !important;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 35%, transparent)) !important;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent) !important;
+    color: var(--accent) !important;
   }
   .running-plan-btn:hover {
-    box-shadow: 0 0 16px rgba(0, 210, 255, 0.4) !important;
+    box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 40%, transparent) !important;
     transform: scale(1.08) !important;
   }
 

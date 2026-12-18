@@ -34,7 +34,7 @@
        Color tokens come from static/css/design-system/tokens.css (loaded
        above) -- this used to redefine its own --accent/--bg-card/etc.
        with slightly different values than the rest of the app (e.g. a
-       light-mode accent of #007788 vs the shared #007CC3), which is
+       light-mode accent of #007788 vs the shared var(--accent)), which is
        exactly the "looks like a different app" inconsistency Phase 3
        asks to fix. gold/silver/bronze now come from the shared tokens
        too (added there in this phase) instead of being defined here
@@ -53,19 +53,11 @@
       padding-right: env(safe-area-inset-right, 0px);
     }
 
-    html:not([data-theme="light"]) body {
-      background:
-        radial-gradient(circle at 0% 0%,   #0e1a24 0, transparent 50%),
-        radial-gradient(circle at 100% 0%,  #0c1825 0, transparent 50%),
-        radial-gradient(circle at 100% 100%,#0e1620 0, transparent 50%),
-        radial-gradient(circle at 0% 100%,  #0a1520 0, transparent 50%),
-        var(--bg-body);
-    }
 
     /* Scrollbar */
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: #0d1018; }
-    ::-webkit-scrollbar-thumb { background: #1683F7; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 10px; }
 
     /* ── GLASS CARD ── */
     .glass {
@@ -375,10 +367,10 @@
     <!-- HEADER -->
     <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
       <div>
-        <h1 class="header-title mb-0" style="font-size: 1.7rem;">🏆 {{ active_tab|title if active_tab != 'all-time' else 'All-Time' }} Leaderboard</h1>
-        <small class="text-muted">Total distance — {{ active_tab|title if active_tab != 'all-time' else 'ever' }}</small>
+        <h1 class="header-title mb-0" style="font-size: 2rem; font-weight: 800;">{{ active_tab|title if active_tab != 'all-time' else 'All-Time' }} Leaderboard</h1>
+        <small class="text-muted">Total distance{{ '' if active_tab == 'all-time' else ', ' ~ active_tab }}</small>
       </div>
-      <a href="/dashboard" class="btn-back">⬅ Back to Dashboard</a>
+      <a href="/dashboard" class="btn-back">Back to RunRush</a>
     </div>
 
     <!-- PERIOD SELECTOR -->
@@ -414,16 +406,16 @@
           <div class="podium-name" title="{{ u.display_name }}">
             <a href="/u/{{ u.username }}" class="text-decoration-none" style="color:inherit;">
               {{ u.display_name }}
-              {% if u.username == username %}<span class="me-tag">YOU</span>{% endif %}
+              {% if u.username == username %}<span class="me-tag">You</span>{% endif %}
             </a>
             {% if u.current_streak > 0 %}
-            <div class="streak-subtitle">🔥 {{ u.current_streak }} day streak</div>
+            <div class="streak-subtitle">{{ u.current_streak }} day streak</div>
             {% endif %}
           </div>
           <div class="podium-km">{{ u.total_dist }} km</div>
           <div class="podium-bar">
-            <span style="font-size: 0.9rem; font-weight: 800; color: rgba(255,255,255,0.7);">
-              {% if bar_num == 1 %}WINNER{% elif bar_num == 2 %}2ND{% elif bar_num == 3 %}3RD{% endif %}
+            <span style="font-size: 0.9rem; font-weight: 600; color: var(--text-secondary);">
+              {% if bar_num == 1 %}1st{% elif bar_num == 2 %}2nd{% elif bar_num == 3 %}3rd{% endif %}
             </span>
           </div>
         </div>
@@ -436,7 +428,7 @@
 
         <!-- 1st place -->
         {% if top3|length >= 1 %}
-          {{ podium_user(top3[0], 'podium-1st', 1, '👑') }}
+          {{ podium_user(top3[0], 'podium-1st', 1, '') }}
         {% endif %}
 
         <!-- 3rd place -->
@@ -454,7 +446,7 @@
             <tr>
               <th style="width:60px;">Rank</th>
               <th>Runner</th>
-              <th>Total KM</th>
+              <th>Distance</th>
               <th class="d-none d-md-table-cell">Avg Pace</th>
               <th class="d-none d-sm-table-cell">Runs</th>
             </tr>
@@ -487,10 +479,10 @@
                   <a href="/u/{{ u.username }}" class="text-decoration-none" style="color:inherit;">
                     <span class="fw-bold">{{ u.display_name }}</span>
                     {% if u.username == username %}
-                    <span class="me-tag">YOU</span>
+                    <span class="me-tag">You</span>
                     {% endif %}
                     {% if u.current_streak > 0 %}
-                    <br><small class="streak-subtitle">🔥 {{ u.current_streak }} day streak</small>
+                    <br><small class="streak-subtitle">{{ u.current_streak }} day streak</small>
                     {% else %}
                     <br><small class="text-muted" style="font-size:0.72rem;">@{{ u.username }}</small>
                     {% endif %}
@@ -526,10 +518,9 @@
     {% else %}
     <!-- EMPTY STATE — no qualified runners -->
     <div class="glass p-4 empty-state">
-      <div style="font-size: 3rem; margin-bottom: 1rem;">🏃‍♂️</div>
-      <h4>NO QUALIFIED RUNNERS YET</h4>
-      <p class="text-muted">Be the first to reach 1 KM.</p>
-      <a href="/dashboard" class="btn-back">Go log a run →</a>
+      <h4>No runners yet</h4>
+      <p class="text-muted">Be the first to reach 1 km.</p>
+      <a href="/dashboard" class="btn-back">Add a run</a>
     </div>
     {% endif %}
 
@@ -538,16 +529,15 @@
     <div class="glass p-3 p-md-4 mb-4">
       <div class="mb-3">
         <span class="text-muted small fw-bold" style="letter-spacing:0.1em;text-transform:uppercase;">Still to Run</span>
-        <p class="text-muted mb-0" style="font-size:0.78rem;">Runners yet to reach 1 KM</p>
+        <p class="text-muted mb-0" style="font-size:0.78rem;">Runners yet to reach 1 km</p>
       </div>
       {% for u in leaderboard_unranked %}
       <div class="d-flex justify-content-between align-items-center py-2 px-1{% if not loop.last %} border-bottom{% endif %}" style="border-color: var(--border-subtle) !important; opacity: 0.75;">
         <div class="d-flex align-items-center gap-3">
-          <span style="color: var(--text-muted); font-size: 1rem;">👤</span>
           <div>
             <a href="/u/{{ u.username }}" class="text-decoration-none" style="color:inherit;">
               <span class="fw-bold" style="font-size:0.9rem;">{{ u.display_name }}</span>
-              {% if u.username == username %}<span class="me-tag">YOU</span>{% endif %}
+              {% if u.username == username %}<span class="me-tag">You</span>{% endif %}
             </a>
             <div class="text-muted" style="font-size:0.72rem;">@{{ u.username }}</div>
           </div>

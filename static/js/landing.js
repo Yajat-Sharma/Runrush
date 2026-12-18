@@ -35,7 +35,7 @@
   function preloadSlideImages() {
     var images = [
       { id: 'slidePhoto2', src: '/static/img/landing-2.webp?v=6' },
-      { id: 'slidePhoto3', src: '/static/img/landing-3.webp?v=6' }
+      { id: 'slidePhoto3', src: '/static/img/landing-1.webp?v=6' }
     ];
 
     images.forEach(function (item) {

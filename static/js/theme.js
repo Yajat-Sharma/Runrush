@@ -53,7 +53,7 @@
 
     var themeColorMeta = document.getElementById('themeColorMeta') || document.querySelector('meta[name="theme-color"]');
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', resolved === 'light' ? '#F2F2F7' : '#07090C');
+      themeColorMeta.setAttribute('content', resolved === 'light' ? '#F4F6F7' : '#000000');
     }
 
     document.dispatchEvent(new CustomEvent('runrush:theme-changed', {

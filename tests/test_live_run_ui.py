@@ -26,9 +26,9 @@ def test_live_run_modal_template_structure():
     assert modal_file.exists(), "_live_run_modal.html must exist"
     content = modal_file.read_text(encoding="utf-8")
 
-    # 1. Header: Font Awesome icon and LIVE RUN title (runner emoji removed)
+    # 1. Header: Font Awesome icon and Live run title (runner emoji removed)
     assert 'fa-person-running' in content
-    assert 'LIVE RUN' in content
+    assert 'Live run' in content
     assert '🏃' not in content, "Runner emoji should be removed from header"
 
     # 2. Consistent Chip Component with dot, icon, aria-pressed

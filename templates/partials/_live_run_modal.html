@@ -2,14 +2,30 @@
 <style nonce="{{ csp_nonce() }}">
   /* Scoped Theme Accent Token & Athletic OLED Dark Styling */
   #liveRunOverlay {
+    /* Always dark: easier to read outdoors at night and kinder to the battery.
+       These mirror the dark values in tokens.css. */
+    --accent-lime: #2BD4F5;
     --accent: var(--accent-lime, #22C55E);
-    --accent-soft: var(--accent-lime-soft, rgba(34, 197, 94, 0.15));
-    --accent-glow: rgba(34, 197, 94, 0.35);
-    --bg-dark: #07090c;
-    --card-bg: #12171c;
-    --card-border: #1f2730;
-    --text-muted: #9ca3af;
-    --text-dim: #64748b;
+    --accent-soft: rgba(43, 212, 245, 0.16);
+    --accent-glow: rgba(43, 212, 245, 0.3);
+    --text-on-accent: #00232B;
+    --bg-dark: #000000;
+    --bg-card: #15191B;
+    --bg-input: #1D2326;
+    --well: #1D2326;
+    --card-bg: #1D2326;
+    --card-border: #2A3134;
+    --border-color: #2A3134;
+    --text-primary: #F5F8F9;
+    --text-secondary: #9AA7AC;
+    --text-tertiary: #8A979C;
+    --text-muted: #9AA7AC;
+    --text-dim: #8A979C;
+    --success: #3DDC84;
+    --danger: #FF6B61;
+    --danger-soft: rgba(255, 107, 97, 0.14);
+    --lane: #2A3134;
+    --rc-fast: #FF6B61;
     background: var(--bg-dark);
   }
 
@@ -36,7 +52,7 @@
     color: #07090c;
     font-size: 0.95rem;
     font-weight: 900;
-    box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+    box-shadow: 0 0 10px rgba(43, 212, 245, 0.35);
   }
   .lrt-brand-name {
     font-size: 1.15rem;
@@ -186,7 +202,7 @@
     border-color: var(--accent);
     color: #07090C;
     font-weight: 700;
-    box-shadow: 0 2px 10px rgba(34, 197, 94, 0.35);
+    box-shadow: 0 2px 10px rgba(43, 212, 245, 0.35);
   }
   .lrt-chip.is-active .lrt-chip-dot,
   .lrt-chip[aria-pressed="true"] .lrt-chip-dot {
@@ -394,7 +410,7 @@
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: rgba(34, 197, 94, 0.15);
+    background: rgba(43, 212, 245, 0.15);
     animation: lrtLocatingPulse 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
   }
   .lrt-locating-radar::after {
@@ -402,7 +418,7 @@
     position: absolute;
     inset: -12px;
     border-radius: 50%;
-    border: 1.5px solid rgba(34, 197, 94, 0.3);
+    border: 1.5px solid rgba(43, 212, 245, 0.3);
     animation: lrtLocatingPulse 2s cubic-bezier(0.215, 0.61, 0.355, 1) 0.6s infinite;
   }
   @keyframes lrtLocatingPulse {
@@ -448,7 +464,7 @@
     color: var(--accent-lime, #22C55E);
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 35px rgba(34, 197, 94, 0.5);
+    text-shadow: 0 0 35px rgba(43, 212, 245, 0.5);
     animation: lrtCountdownPop 0.85s cubic-bezier(0.25, 1, 0.5, 1);
   }
   .lrt-countdown-label {
@@ -604,7 +620,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    box-shadow: 0 4px 20px rgba(34, 197, 94, 0.35);
+    box-shadow: 0 4px 20px rgba(43, 212, 245, 0.35);
     cursor: pointer;
     user-select: none;
     transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
@@ -631,7 +647,7 @@
     border-radius: 50%;
     background: var(--accent-lime, #22C55E);
     border: none;
-    box-shadow: 0 0 24px rgba(34, 197, 94, 0.45);
+    box-shadow: 0 0 24px rgba(43, 212, 245, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -645,7 +661,7 @@
   .lrt-btn-finish:active,
   .lrt-btn-finish.is-holding {
     transform: scale(0.96);
-    box-shadow: 0 0 32px rgba(34, 197, 94, 0.75);
+    box-shadow: 0 0 32px rgba(43, 212, 245, 0.75);
   }
   .lrt-btn-finish:focus-visible {
     outline: 2px solid #ffffff;
@@ -790,8 +806,8 @@
     align-items: center;
     justify-content: space-between;
     padding: 6px 14px;
-    background: rgba(34, 197, 94, 0.12);
-    border-bottom: 1px solid rgba(34, 197, 94, 0.35);
+    background: rgba(43, 212, 245, 0.12);
+    border-bottom: 1px solid rgba(43, 212, 245, 0.35);
     color: #e5e7eb;
     font-size: 0.78rem;
     font-weight: 600;
@@ -825,7 +841,7 @@
     text-transform: uppercase;
   }
   .lrt-badge-start {
-    background: #10b981;
+    background: var(--accent);
     color: #ffffff;
   }
   .lrt-badge-finish {
@@ -837,7 +853,7 @@
     height: 24px;
     background: #111827;
     color: #ffffff;
-    border: 2px solid #10b981;
+    border: 2px solid var(--accent);
     border-radius: 50%;
     font-size: 11px;
     font-weight: 800;
@@ -859,10 +875,10 @@
     background: rgba(18, 22, 32, 0.96);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1px solid #10b981;
+    border: 1px solid var(--accent);
     border-radius: 16px;
     padding: 10px 14px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 18px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 18px rgba(43, 212, 245, 0.3);
     display: flex;
     align-items: center;
     gap: 12px;
@@ -887,7 +903,7 @@
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: #10b981;
+    background: var(--accent);
     color: #ffffff;
     font-size: 1.1rem;
     font-weight: 900;
@@ -895,7 +911,7 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 0 12px rgba(16, 185, 129, 0.5);
+    box-shadow: 0 0 12px rgba(43, 212, 245, 0.5);
   }
 
   /* Review Split Rows */
@@ -910,9 +926,9 @@
     transition: all 0.2s ease;
   }
   .lrt-split-row.lrt-split-row-fastest {
-    border-color: rgba(16, 185, 129, 0.6);
-    background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, #151a24 100%);
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.15);
+    border-color: rgba(43, 212, 245, 0.6);
+    background: linear-gradient(90deg, rgba(43, 212, 245, 0.12) 0%, #151a24 100%);
+    box-shadow: 0 0 14px rgba(43, 212, 245, 0.15);
   }
   .lrt-split-km-badge {
     width: 24px;
@@ -928,7 +944,7 @@
     flex-shrink: 0;
   }
   .lrt-split-row.lrt-split-row-fastest .lrt-split-km-badge {
-    background: #10b981;
+    background: var(--accent);
     color: #ffffff;
   }
   .lrt-split-bar-track {
@@ -941,7 +957,7 @@
   }
   .lrt-split-bar-fill {
     height: 100%;
-    background: #10b981;
+    background: var(--accent);
     border-radius: 2px;
   }
 
@@ -1006,24 +1022,140 @@
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: rgba(34, 197, 94, 0.15);
-    border: 1px solid rgba(34, 197, 94, 0.35);
-    color: #22c55e;
+    background: rgba(43, 212, 245, 0.15);
+    border: 1px solid rgba(43, 212, 245, 0.35);
+    color: var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.05rem;
   }
+
+  /* ══ Layout: the map fills the top, a panel sits over its lower edge ══ */
+  #liveRunOverlay { font-family: var(--font-family-base); }
+  #liveRunOverlay .lrt-top-bar { position: absolute; left: 0; right: 0; top: 0; z-index: 700; pointer-events: none; }
+  #liveRunOverlay .lrt-top-bar > * { pointer-events: auto; }
+  #liveRunOverlay .lrt-brand-badge, #liveRunOverlay .lrt-brand-name { display: none; }
+  #liveRunOverlay .lrt-live-badge {
+    display: inline-flex; align-items: center; gap: 8px; height: 44px; margin: 0; padding: 0 16px; border-radius: 22px;
+    background: var(--bg-card); color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; text-transform: none;
+  }
+  #liveRunOverlay .lrt-live-dot { box-shadow: none; }
+  #liveRunOverlay .lrt-close-btn { width: 44px; height: 44px; min-width: 44px; border-radius: 22px; background: var(--bg-card); color: var(--text-primary); }
+  #liveRunOverlay .lrt-demo-banner {
+    position: absolute; z-index: 690; left: 16px; right: 16px; top: calc(68px + env(safe-area-inset-top, 0px)); padding: 10px 16px; border: 0; border-radius: 18px;
+    background: var(--bg-card); color: var(--text-secondary);
+  }
+  #liveRunOverlay .lrt-map-card { isolation: isolate; order: 1; margin: 0 0 -28px; border: 0; border-radius: 0; background: #15191B; min-height: 180px; }
+  #liveRunOverlay .lrt-map-action-btn { width: 44px; height: 44px; right: 16px !important; border: 0; border-radius: 22px; background: var(--bg-card); color: var(--text-primary); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #liveRunOverlay #lrtRecenterBtn { top: calc(68px + env(safe-area-inset-top, 0px)) !important; }
+  #liveRunOverlay #lrtFitTrailBtn { top: calc(120px + env(safe-area-inset-top, 0px)) !important; }
+  #liveRunOverlay:has(#lrtDemoBanner[style*="flex"]) #lrtRecenterBtn { top: calc(126px + env(safe-area-inset-top, 0px)) !important; }
+  #liveRunOverlay:has(#lrtDemoBanner[style*="flex"]) #lrtFitTrailBtn { top: calc(178px + env(safe-area-inset-top, 0px)) !important; }
+  #liveRunOverlay .leaflet-bottom { bottom: 30px; }
+  #liveRunOverlay .lrt-split-toast, #liveRunOverlay .lrt-error-banner { top: calc(68px + env(safe-area-inset-top, 0px)); border: 0; border-radius: 22px; background: var(--bg-card); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #liveRunOverlay:has(#lrtDemoBanner[style*="flex"]) .lrt-split-toast { top: calc(126px + env(safe-area-inset-top, 0px)); }
+  #liveRunOverlay .lrt-split-toast-icon { background: var(--accent); color: var(--text-on-accent); box-shadow: none; }
+  #liveRunOverlay .lrt-error-msg { color: var(--text-secondary); font-size: 0.875rem; }
+  #liveRunOverlay .lrt-error-title { font-size: 1rem; }
+  #liveRunOverlay .lrt-locating-overlay { background: rgba(0, 0, 0, 0.72); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #liveRunOverlay .lrt-countdown-overlay { background: rgba(0, 0, 0, 0.86); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #liveRunOverlay .lrt-countdown-number { font-weight: 800; letter-spacing: -0.06em; text-shadow: none; }
+  #liveRunOverlay .lrt-countdown-label { font-size: 1.25rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  #liveRunOverlay .lrt-map-badge { border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; box-shadow: none; }
+  #liveRunOverlay .lrt-badge-start { background: var(--text-primary); color: #000; }
+  #liveRunOverlay .lrt-badge-finish { background: var(--accent); color: var(--text-on-accent); }
+  #liveRunOverlay .lrt-split-badge { width: 26px; height: 26px; border: 2px solid var(--accent); background: #000; box-shadow: none; }
+  #liveRunOverlay .lrt-pulse-dot { border-color: #F5F8F9; box-shadow: none; }
+
+  /* OpenStreetMap's light tiles, turned dark to match this screen */
+  #liveRunMap .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(0.55) brightness(0.8) contrast(0.95); }
+
+  /* The panel: distance first, then time and pace */
+  #liveRunOverlay .lrt-stats-grid {
+    order: 2; position: relative; z-index: 600; margin: 0; padding: 26px 24px 0; gap: 18px 16px; border-radius: 28px 28px 0 0; background: #000;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #liveRunOverlay .lrt-stat-card { align-items: flex-start; padding: 0; border: 0; border-radius: 0; background: none; text-align: left; }
+  #liveRunOverlay .lrt-stat-col { align-items: flex-start !important; text-align: left; }
+  #liveRunOverlay .lrt-stat-icon { display: none; }
+  #liveRunOverlay .lrt-stat-val { font-size: clamp(1.625rem, 8vw, 2.125rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+  #liveRunOverlay .lrt-stat-lbl { margin-top: 6px; font-size: 0.9375rem; font-weight: 500; letter-spacing: 0; color: var(--text-secondary); }
+  #liveRunOverlay .lrt-stat-main { grid-column: 1 / -1; }
+  #liveRunOverlay .lrt-stat-main .lrt-stat-col { flex-direction: row; align-items: baseline !important; justify-content: flex-start; gap: 8px; }
+  #liveRunOverlay .lrt-stat-main .lrt-stat-val { font-size: clamp(4.5rem, 25vw, 7rem); font-weight: 800; letter-spacing: -0.06em; line-height: 0.88; }
+  #liveRunOverlay .lrt-stat-main .lrt-stat-lbl { margin: 0; font-size: 1.625rem; font-weight: 600; letter-spacing: -0.02em; }
+  #liveRunOverlay #lrtPace { color: var(--accent); }
+  #liveRunOverlay .lrt-stat-time { display: flex; flex-direction: column; }
+  #liveRunOverlay .lrt-timer-section { order: 3; position: relative; z-index: 600; padding: 16px 0 0; background: #000; text-align: left; }
+  #liveRunOverlay .lrt-chips-row { justify-content: flex-start; gap: 8px; margin: 0; padding: 0 24px; overflow-x: auto; scrollbar-width: none; }
+  #liveRunOverlay .lrt-chips-row::-webkit-scrollbar { display: none; }
+  #liveRunOverlay .lrt-chip { height: 40px; padding: 0 14px; border: 0; background: var(--bg-input); color: var(--text-secondary); font-size: 0.875rem; box-shadow: none; }
+  #liveRunOverlay .lrt-chip.is-active, #liveRunOverlay .lrt-chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+  #liveRunOverlay .lrt-chip.is-active .lrt-chip-icon, #liveRunOverlay .lrt-chip[aria-pressed="true"] .lrt-chip-icon { color: var(--accent) !important; }
+  #liveRunOverlay .lrt-gps-card { order: 4; position: relative; z-index: 600; margin: 0; padding: 12px 24px 0; border: 0; border-radius: 0; background: #000; }
+  #liveRunOverlay .lrt-gps-card-title, #liveRunOverlay .lrt-gps-card-acc { font-size: 0.875rem; font-weight: 500; color: var(--text-secondary); }
+  #liveRunOverlay .lrt-gps-card-icon { font-size: 0.875rem; }
+  #liveRunOverlay .lrt-controls-area { order: 5; position: relative; z-index: 600; min-height: 0; padding: 16px 20px calc(20px + env(safe-area-inset-bottom, 0px)); background: #000; }
+  #liveRunOverlay .lrt-btn-start { max-width: 480px; height: 68px; border-radius: 34px; background: var(--accent); color: var(--text-on-accent); font-size: 1.3125rem; font-weight: 700; letter-spacing: -0.01em; box-shadow: none; }
+  #liveRunOverlay #lrtStartGroup { max-width: 480px !important; }
+  #liveRunOverlay #lrtStartAnywayBtn { color: var(--text-secondary) !important; font-size: 0.9375rem !important; }
+  #liveRunOverlay .lrt-active-controls { align-items: stretch; gap: 10px; max-width: 480px; }
+  #liveRunOverlay .lrt-ctrl-stack { position: relative; gap: 0; flex: 1 1 0; }
+  #liveRunOverlay .lrt-ctrl-stack.is-lock { flex: 0 0 68px; }
+  #liveRunOverlay .lrt-ctrl-btn-secondary, #liveRunOverlay .lrt-btn-finish { width: 100%; height: 68px; min-width: 0; min-height: 68px; border: 0; border-radius: 34px; font-size: 1.125rem; box-shadow: none; }
+  #liveRunOverlay .lrt-ctrl-btn-secondary { background: var(--accent); color: var(--text-on-accent); }
+  #liveRunOverlay .lrt-ctrl-stack:not(.is-lock) .lrt-ctrl-btn-secondary { justify-content: flex-start; padding-left: calc(50% - 46px); }
+  #liveRunOverlay .lrt-ctrl-text { position: absolute; left: calc(50% - 20px); top: 0; line-height: 68px; pointer-events: none; font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text-on-accent) !important; }
+  #liveRunOverlay .is-lock .lrt-ctrl-btn-secondary { width: 68px; background: var(--bg-input); color: var(--text-primary); }
+  #liveRunOverlay .is-lock .lrt-ctrl-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #liveRunOverlay .lrt-btn-finish { background: var(--card-border); justify-content: flex-start; padding-left: calc(50% - 52px); }
+  #liveRunOverlay .lrt-btn-finish:active, #liveRunOverlay .lrt-btn-finish.is-holding { background: var(--danger); box-shadow: none; }
+  #liveRunOverlay .is-finish .lrt-ctrl-text { left: calc(50% - 16px); color: var(--text-primary) !important; }
+  #liveRunOverlay .lrt-finish-ring-wrap { inset: auto; left: calc(50% - 60px); top: 18px; width: 32px; height: 32px; }
+  #liveRunOverlay .lrt-stop-glyph { width: 12px; height: 12px; margin-left: 2px; border-radius: 3px; box-shadow: none; }
+  #liveRunOverlay .lrt-hold-tooltip { border: 0; border-radius: 999px; padding: 10px 16px; background: var(--text-primary); color: #000; font-size: 0.9375rem; box-shadow: none; }
+  @media (max-width: 374px) {
+    /* Not enough room for icon and word */
+    #liveRunOverlay .lrt-ctrl-stack:not(.is-lock) .lrt-ctrl-btn-secondary i, #liveRunOverlay .lrt-stop-glyph { display: none; }
+    #liveRunOverlay .lrt-ctrl-stack:not(.is-lock) .lrt-ctrl-text { left: 0; right: 0; text-align: center; }
+    #liveRunOverlay .lrt-finish-circle-bg { opacity: 0; }
+    #liveRunOverlay .lrt-finish-ring-wrap { left: calc(50% - 16px); }
+  }
+  @media (max-height: 700px) {
+    #liveRunOverlay .lrt-stat-main .lrt-stat-val { font-size: 4rem; }
+    #liveRunOverlay .lrt-stats-grid { padding-top: 18px; gap: 12px 16px; }
+    #liveRunOverlay .lrt-gps-card { display: none; }
+  }
+  @media (min-width: 768px) {
+    #liveRunOverlay .lrt-stats-grid { padding-left: max(24px, calc(50% - 320px)); padding-right: max(24px, calc(50% - 320px)); }
+    #liveRunOverlay .lrt-chips-row, #liveRunOverlay .lrt-gps-card { padding-left: max(24px, calc(50% - 320px)); padding-right: max(24px, calc(50% - 320px)); }
+  }
+
+  /* Finished: review drawer */
+  #liveRunOverlay #lrtReviewOverlay, #liveRunOverlay .lrt-beacon-panel { border: 0; border-radius: 28px 28px 0 0; background: #000; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding-top: 22px; }
+  #liveRunOverlay #lrtReviewStatsGrid > div, #liveRunOverlay #lrtHeartRateSection, #liveRunOverlay .lrt-split-row, #liveRunOverlay .lrt-review-box {
+    border: 0 !important; border-radius: 18px !important; background: var(--bg-card) !important; text-align: left !important; box-shadow: none !important;
+  }
+  #liveRunOverlay #lrtReviewStatsGrid > div { padding: 16px !important; }
+  #liveRunOverlay #lrtReviewStatsGrid > div > div:first-child { font-size: 1.75rem !important; letter-spacing: -0.04em; }
+  #liveRunOverlay #lrtReviewStatsGrid > div > div:last-child { font-size: 0.875rem !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--text-secondary) !important; }
+  #liveRunOverlay .lrt-split-row.lrt-split-row-fastest { background: var(--danger-soft) !important; }
+  #liveRunOverlay .lrt-split-row.lrt-split-row-fastest .lrt-split-km-badge, #liveRunOverlay .lrt-split-row-fastest .lrt-split-bar-fill { background: var(--danger) !important; }
+  #liveRunOverlay .lrt-split-bar-track { height: 8px; border-radius: 4px; background: var(--lane); }
+  #liveRunOverlay .lrt-split-km-badge { background: var(--bg-input); }
+  #liveRunOverlay .lrt-beacon-icon-badge { border: 0; border-radius: 18px; }
 </style>
 
-<div id="liveRunOverlay" style="display:none;position:fixed;inset:0;z-index:2000;background:#07090c;flex-direction:column;overflow:hidden;height:100vh;height:100dvh;max-height:100dvh;width:100%;overscroll-behavior:none;-webkit-user-select:none;user-select:none;">
+<div id="liveRunOverlay" style="display:none;position:fixed;inset:0;z-index:2000;background:#000000;flex-direction:column;overflow:hidden;height:100vh;height:100dvh;max-height:100dvh;width:100%;overscroll-behavior:none;-webkit-user-select:none;user-select:none;">
   <div id="lrtAriaLive" class="visually-hidden" aria-live="assertive" aria-atomic="true"></div>
 
   <!-- Top bar -->
   <div class="lrt-top-bar">
-    <div style="display:flex;align-items:center;">
-      <span class="lrt-brand-badge"><i class="fa-solid fa-bolt"></i></span>
-      <span class="lrt-brand-name">RunRush</span>
+    <div class="lrt-live-badge">
+      <span class="lrt-live-dot"></span>
+      <span id="lrtHeaderTitle">Live run</span>
+      <i class="fa-solid fa-person-running" style="display:none;" aria-hidden="true"></i>
     </div>
     <div style="display:flex;align-items:center;gap:6px;">
       <span id="lrtWakeLockBadge" style="display:none;font-size:0.7rem;color:#ffc107;background:rgba(255,193,7,0.15);padding:2px 6px;border-radius:12px;white-space:nowrap;" title="Screen wake lock active — phone screen will stay on"><i class="fa-solid fa-sun me-1"></i>Screen On</span>
@@ -1044,14 +1176,6 @@
 
   <!-- Live timer section (large) — hidden when reviewing finished run -->
   <div id="lrtTimerSection" class="lrt-timer-section">
-    <div class="lrt-live-badge">
-      <span class="lrt-live-dot"></span>
-      <span id="lrtHeaderTitle">LIVE RUN</span>
-      <i class="fa-solid fa-person-running" style="display:none;" aria-hidden="true"></i>
-    </div>
-    <div id="lrtElapsed" class="lrt-elapsed-val">00:00</div>
-    <div class="lrt-elapsed-lbl">Elapsed Time</div>
-
     <!-- Chips Row -->
     <div class="lrt-chips-row">
       <!-- Web Bluetooth Heart Rate Monitor (BLE) toggle -->
@@ -1068,7 +1192,7 @@
       </button>
       <!-- Safety Beacon live share toggle -->
       <button id="lrtBeaconBtn" class="lrt-chip" type="button" aria-pressed="false" data-action="toggleSafetyBeacon" title="Share live safety tracking beacon with emergency contacts">
-        <span id="lrtBeaconDot" class="lrt-chip-dot" style="display:none;background:#22c55e;"></span>
+        <span id="lrtBeaconDot" class="lrt-chip-dot" style="display:none;background:var(--accent);"></span>
         <i id="lrtBeaconIcon" class="fa-solid fa-shield-halved lrt-chip-icon"></i>
         <span id="lrtBeaconText">Beacon</span>
       </button>
@@ -1164,12 +1288,18 @@
 
   <!-- Live Stats row — 3 equal cards -->
   <div id="lrtLiveStatsRow" class="lrt-stats-grid">
-    <!-- Distance Card -->
-    <div class="lrt-stat-card">
-      <i class="fa-solid fa-route lrt-stat-icon"></i>
+    <!-- Distance, the one number to read at a glance -->
+    <div class="lrt-stat-card lrt-stat-main">
       <div class="lrt-stat-col">
         <div id="lrtDistance" class="lrt-stat-val">0.00</div>
-        <div class="lrt-stat-lbl">Distance (km)</div>
+        <div class="lrt-stat-lbl">km</div>
+      </div>
+    </div>
+    <!-- Time -->
+    <div class="lrt-stat-card lrt-stat-time">
+      <div class="lrt-stat-col">
+        <div id="lrtElapsed" class="lrt-stat-val lrt-elapsed-val">00:00</div>
+        <div class="lrt-stat-lbl">Time</div>
       </div>
     </div>
     <!-- Current Pace Card -->
@@ -1177,7 +1307,7 @@
       <i class="fa-solid fa-stopwatch lrt-stat-icon"></i>
       <div class="lrt-stat-col">
         <div id="lrtPace" class="lrt-stat-val">--:--</div>
-        <div class="lrt-stat-lbl">Pace (/km)</div>
+        <div class="lrt-stat-lbl">Pace per km</div>
       </div>
     </div>
     <!-- Third slot: Avg Pace (default) or Heart Rate (when HRM connected) -->
@@ -1185,7 +1315,7 @@
       <div id="lrtAvgPaceStatCol" class="lrt-stat-col" style="display:flex;flex-direction:column;align-items:center;width:100%;">
         <i class="fa-solid fa-gauge-high lrt-stat-icon"></i>
         <div id="lrtAvgPace" class="lrt-stat-val">--:--</div>
-        <div class="lrt-stat-lbl">Avg Pace (/km)</div>
+        <div class="lrt-stat-lbl">Average</div>
       </div>
       <!-- Live Bluetooth Heart Rate & Zone (Shown when HRM connected) -->
       <div id="lrtHrStatCol" class="lrt-stat-col" style="display:none;flex-direction:column;align-items:center;width:100%;">
@@ -1221,7 +1351,7 @@
       </div>
 
       <!-- Stop Stack (Center Big Green Button) -->
-      <div class="lrt-ctrl-stack">
+      <div class="lrt-ctrl-stack is-finish">
         <button id="lrtFinishBtn" class="lrt-btn-finish" type="button" data-action="finishLiveRun" aria-label="Finish run (Hold for 1 second, or activate to confirm)">
           <span class="lrt-finish-ring-wrap" aria-hidden="true">
             <svg class="lrt-finish-svg" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
@@ -1234,11 +1364,11 @@
           <span class="visually-hidden" id="lrtFinishSrText">Press and hold Enter or Space for 800 milliseconds to finish run</span>
           <div id="lrtHoldTooltip" class="lrt-hold-tooltip" role="tooltip">Hold to finish</div>
         </button>
-        <span class="lrt-ctrl-text" style="font-weight:700;color:#ffffff;">Stop</span>
+        <span class="lrt-ctrl-text">Finish</span>
       </div>
 
       <!-- Lock Stack -->
-      <div class="lrt-ctrl-stack">
+      <div class="lrt-ctrl-stack is-lock">
         <button id="lrtLockBtn" class="lrt-ctrl-btn-secondary" type="button" data-action="toggleTouchLock" aria-label="Lock screen">
           <i id="lrtLockIcon" class="fa-solid fa-lock"></i>
         </button>
@@ -1253,11 +1383,10 @@
     <!-- 1. RUN HEADER (Compact status, Date/Time, Workout Type & Zone) -->
     <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:8px;">
       <div style="display:flex;align-items:center;gap:10px;">
-        <span style="font-size:1.6rem;line-height:1;">🏅</span>
-        <div>
+                <div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <h5 style="color:#ffffff;font-weight:800;margin:0;font-size:1.15rem;letter-spacing:-0.01em;">Run Complete!</h5>
-            <span class="badge" style="background:rgba(16,185,129,0.18);color:#10b981;font-size:0.68rem;font-weight:700;border:1px solid rgba(16,185,129,0.35);">GPS LIVE RUN</span>
+            <span class="badge" style="background:rgba(43, 212, 245, 0.18);color:var(--accent);font-size:0.68rem;font-weight:700;border:1px solid rgba(43, 212, 245, 0.35);">GPS LIVE RUN</span>
             <span id="lrtRevZoneBadge" class="badge" style="display:none;font-size:0.68rem;font-weight:700;"></span>
           </div>
           <div style="color:#9ca3af;font-size:0.75rem;margin-top:2px;" id="lrtRevDateTime">
@@ -1274,26 +1403,26 @@
     <div id="lrtReviewStatsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-bottom:16px;">
       <div style="background:#151a24;border-radius:12px;padding:12px 14px;text-align:center;border:1px solid rgba(255,255,255,0.08);">
         <div id="lrtRevDist" style="font-size:1.7rem;font-weight:800;color:#ffffff;line-height:1.1;">--</div>
-        <div style="font-size:.72rem;color:#9ca3af;margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;">Distance</div>
+        <div style="font-size:.72rem;color:#9ca3af;margin-top:4px;">Distance</div>
       </div>
       <div style="background:#151a24;border-radius:12px;padding:12px 14px;text-align:center;border:1px solid rgba(255,255,255,0.08);">
         <div id="lrtRevTime" style="font-size:1.7rem;font-weight:800;color:#ffffff;line-height:1.1;">--</div>
-        <div style="font-size:.72rem;color:#9ca3af;margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;">Duration</div>
+        <div style="font-size:.72rem;color:#9ca3af;margin-top:4px;">Duration</div>
       </div>
       <div style="background:#151a24;border-radius:12px;padding:12px 14px;text-align:center;border:1px solid rgba(255,255,255,0.08);">
         <div id="lrtRevPace" style="font-size:1.7rem;font-weight:800;color:#ffffff;line-height:1.1;">--</div>
-        <div style="font-size:.72rem;color:#9ca3af;margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;">Avg Pace</div>
+        <div style="font-size:.72rem;color:#9ca3af;margin-top:4px;">Avg Pace</div>
       </div>
       <div style="background:#151a24;border-radius:12px;padding:12px 14px;text-align:center;border:1px solid rgba(255,255,255,0.08);">
         <div id="lrtRevCal" style="font-size:1.7rem;font-weight:800;color:#ffffff;line-height:1.1;">--</div>
-        <div style="font-size:.72rem;color:#9ca3af;margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;">Calories</div>
+        <div style="font-size:.72rem;color:#9ca3af;margin-top:4px;">Calories</div>
       </div>
     </div>
 
     <!-- HEART RATE & ZONES BREAKDOWN (Shown when Bluetooth HRM data is recorded) -->
     <div id="lrtHeartRateSection" style="display:none;background:#151a24;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px 14px;margin-bottom:16px;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <span style="font-size:0.75rem;font-weight:700;color:#f87171;text-transform:uppercase;letter-spacing:0.06em;">
+        <span style="font-size:0.75rem;font-weight:700;color:#f87171;">
           <i class="fa-solid fa-heart-pulse me-1"></i>Heart Rate & Intensity Zones
         </span>
         <span id="lrtRevHrSummaryBadge" class="badge" style="background:rgba(239,68,68,0.15);color:#f87171;font-size:0.68rem;border:1px solid rgba(239,68,68,0.3);">
@@ -1304,7 +1433,7 @@
       <!-- 5-Zone Stacked Bar -->
       <div style="height:10px;border-radius:6px;overflow:hidden;display:flex;background:#1e222d;margin-bottom:10px;" id="lrtHrZoneStackedBar">
         <div id="lrtZoneBar1" style="width:0%;background:#60a5fa;" title="Zone 1 (Recovery)"></div>
-        <div id="lrtZoneBar2" style="width:0%;background:#10b981;" title="Zone 2 (Aerobic)"></div>
+        <div id="lrtZoneBar2" style="width:0%;background:var(--accent);" title="Zone 2 (Aerobic)"></div>
         <div id="lrtZoneBar3" style="width:0%;background:#f59e0b;" title="Zone 3 (Tempo)"></div>
         <div id="lrtZoneBar4" style="width:0%;background:#fb923c;" title="Zone 4 (Threshold)"></div>
         <div id="lrtZoneBar5" style="width:0%;background:#f87171;" title="Zone 5 (Max)"></div>
@@ -1316,8 +1445,8 @@
           <div style="color:#60a5fa;font-size:0.65rem;font-weight:800;">Z1</div>
           <div id="lrtZonePct1" style="color:#e5e7eb;font-size:0.72rem;font-weight:700;">0%</div>
         </div>
-        <div style="background:rgba(16,185,129,0.08);border-radius:6px;padding:4px 2px;">
-          <div style="color:#10b981;font-size:0.65rem;font-weight:800;">Z2</div>
+        <div style="background:rgba(43, 212, 245, 0.08);border-radius:6px;padding:4px 2px;">
+          <div style="color:var(--accent);font-size:0.65rem;font-weight:800;">Z2</div>
           <div id="lrtZonePct2" style="color:#e5e7eb;font-size:0.72rem;font-weight:700;">0%</div>
         </div>
         <div style="background:rgba(245,158,11,0.08);border-radius:6px;padding:4px 2px;">
@@ -1338,10 +1467,10 @@
     <!-- 3. KILOMETRE SPLITS (Hidden if unavailable) -->
     <div id="lrtSplitsContainer" style="margin-bottom:14px;display:none;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-        <span style="font-size:0.75rem;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.06em;">
+        <span style="font-size:0.75rem;font-weight:700;color:#9ca3af;">
           <i class="fa-solid fa-stopwatch-20 me-1 text-success"></i>Kilometre Splits
         </span>
-        <span id="lrtSplitsCountBadge" style="font-size:0.7rem;color:#10b981;font-weight:700;background:rgba(16,185,129,0.12);padding:2px 8px;border-radius:10px;border:1px solid rgba(16,185,129,0.25);">
+        <span id="lrtSplitsCountBadge" style="font-size:0.7rem;color:var(--accent);font-weight:700;background:rgba(43, 212, 245, 0.12);padding:2px 8px;border-radius:10px;border:1px solid rgba(43, 212, 245, 0.25);">
           0 Splits
         </span>
       </div>
@@ -1352,13 +1481,13 @@
     </div>
 
     <!-- 4. ROUTE TRAIL (Compact Status & Map Toggle) -->
-    <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:8px 12px;margin-bottom:14px;">
-      <div style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:#9ca3af;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">
+    <div class="lrt-review-box" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:#9ca3af;font-weight:700;">
         <i class="fa-solid fa-route text-success"></i> Route Trail
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
-        <span class="badge" style="background:rgba(16,185,129,0.15);color:#10b981;font-size:0.68rem;border:1px solid rgba(16,185,129,0.3);">
-          <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#10b981;margin-right:4px;"></span>Start
+        <span class="badge" style="background:rgba(43, 212, 245, 0.15);color:var(--accent);font-size:0.68rem;border:1px solid rgba(43, 212, 245, 0.3);">
+          <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:4px;"></span>Start
         </span>
         <span class="badge" style="background:rgba(239,68,68,0.15);color:#ef4444;font-size:0.68rem;border:1px solid rgba(239,68,68,0.3);">
           <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#ef4444;margin-right:4px;"></span>Finish
@@ -1370,23 +1499,23 @@
     </div>
 
     <!-- 5. SHARE YOUR RUN (Prominent Action Section) -->
-    <div style="background:linear-gradient(180deg, rgba(16,185,129,0.14) 0%, rgba(16,185,129,0.04) 100%);border:1px solid rgba(16,185,129,0.35);border-radius:14px;padding:12px;margin-bottom:14px;text-align:center;">
+    <div class="lrt-review-box" style="padding:16px;margin-bottom:14px;">
       <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:8px;">
-        <span style="font-size:0.75rem;font-weight:700;color:#10b981;text-transform:uppercase;letter-spacing:0.06em;">
+        <span style="font-size:0.75rem;font-weight:700;color:var(--accent);">
           <i class="fa-solid fa-sparkles me-1"></i>Share Your Trail
         </span>
         <span style="font-size:0.68rem;color:#9ca3af;">• Instagram Stories & Stickers</span>
       </div>
-      <button id="lrtShareTrailCardBtn" class="btn btn-success fw-bold w-100 py-2 shadow-sm" style="background:linear-gradient(135deg, #10b981, #059669);border:none;border-radius:10px;font-size:0.9rem;" data-action="openTrailShareFromLiveRun">
+      <button id="lrtShareTrailCardBtn" class="btn btn-success fw-bold w-100 py-2 shadow-sm" style="min-height:52px;font-size:1rem;" data-action="openTrailShareFromLiveRun">
         <i class="fa-solid fa-share-nodes me-2"></i>Share Trail Story ✨
       </button>
     </div>
 
     <!-- 6. RUMI AI NOTES -->
-    <div id="lrtRumiNotesContainer" style="display:none;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-left:3px solid #10b981;border-radius:10px;padding:10px 12px;margin-bottom:14px;">
+    <div id="lrtRumiNotesContainer" style="display:none;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px 12px;margin-bottom:14px;">
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-        <span style="font-size:0.8rem;background:#10b981;color:#111;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;">⚡</span>
-        <span style="font-size:0.72rem;font-weight:800;color:#10b981;letter-spacing:0.06em;text-transform:uppercase;">Rumi AI Notes</span>
+        <span style="font-size:0.8rem;background:var(--accent);color:#111;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;">⚡</span>
+        <span style="font-size:0.72rem;font-weight:800;color:var(--accent);">Rumi AI Notes</span>
       </div>
       <div id="lrtRumiNotesText" style="color:#e5e7eb;font-size:0.82rem;line-height:1.45;">
         <!-- Dynamically generated AI insight -->
@@ -1426,14 +1555,14 @@
       <!-- Active Box -->
       <div id="lrtBeaconActiveBox" class="p-3 rounded-3 mb-3" style="background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);display:none;">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="badge bg-success text-dark fw-bold px-2 py-1" style="font-size:0.68rem;letter-spacing:0.04em;">● LIVE BEACON ACTIVE</span>
+          <span class="badge bg-success text-dark fw-bold px-2 py-1" style="font-size:0.68rem;">● LIVE BEACON ACTIVE</span>
           <small id="lrtBeaconPingCount" class="text-secondary" style="font-size:0.75rem;">0 pings transmitted</small>
         </div>
         <p class="small text-secondary mb-2" style="font-size:0.8rem;line-height:1.4;">Anyone with this link can watch your live trail, pace, elapsed time, and battery level in real time with no login needed.</p>
 
         <div class="input-group input-group-sm mb-2.5">
           <input type="text" id="lrtBeaconShareInput" class="form-control bg-dark border-secondary text-white" readonly value="" style="font-size:0.8rem;">
-          <button class="btn btn-outline-info" type="button" data-action="copyBeaconLink" style="color:var(--accent,#00d2ff);border-color:rgba(0,210,255,0.4);"><i class="fa-regular fa-copy me-1"></i>Copy</button>
+          <button class="btn btn-outline-info" type="button" data-action="copyBeaconLink" style="color:var(--accent);border-color:color-mix(in srgb, var(--accent) 40%, transparent);"><i class="fa-regular fa-copy me-1"></i>Copy</button>
         </div>
 
         <div class="d-flex gap-2">
@@ -1459,7 +1588,7 @@
           <input type="tel" id="lrtBeaconEmergencyPhone" class="form-control form-control-sm bg-dark border-secondary text-white" placeholder="e.g. +1 555-0199">
         </div>
 
-        <button type="button" class="btn btn-primary w-100 fw-bold py-2 d-flex align-items-center justify-content-center gap-2" data-action="startSafetyBeacon" style="background:var(--accent,#00d2ff);color:#07090c;border:none;border-radius:12px;font-size:0.9rem;">
+        <button type="button" class="btn btn-primary w-100 fw-bold py-2 d-flex align-items-center justify-content-center gap-2" data-action="startSafetyBeacon" style="background:var(--accent);color:#07090c;border:none;border-radius:12px;font-size:0.9rem;">
           <i class="fa-solid fa-shield-halved"></i> Start Safety Beacon
         </button>
       </div>

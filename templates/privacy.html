@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy | RunRush</title>
+  <meta name="description" content="What RunRush collects, who can see it, and how to delete it.">
+  {% set og_title = 'RunRush Privacy' %}{% set og_description = 'What RunRush collects, who can see it, and how to delete it.' %}
+  {% include "partials/_social_meta.html" %}
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  {% include "partials/_theme_init.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/inter.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/legal.css') }}?v=1">
+</head>
+<body class="legal-body">
+  <main class="legal-main">
+    <a class="legal-brand" href="{{ url_for('home_redirect') }}">RunRush</a>
+    <h1>Privacy</h1>
+    <p>Last updated 18 December 2026. RunRush is a free running app made by one independent developer. There are no ads, and your data is not sold.</p>
+
+    <h2>What RunRush stores</h2>
+    <ul>
+      <li><strong>Your account:</strong> username, display name, a scrambled (hashed) version of your PIN, and your email if you add one or sign in with Google.</li>
+      <li><strong>Your runs:</strong> date, distance, time, pace, notes, and the GPS route if you track live.</li>
+      <li><strong>Body details you choose to add:</strong> height and weight, used to estimate calories and BMI.</li>
+      <li><strong>Your home city, if you set it:</strong> used for weather.</li>
+      <li><strong>An emergency contact, if you add one:</strong> name and phone number.</li>
+      <li><strong>Activity records:</strong> actions such as signing in or adding a run, used to fix problems and stop abuse.</li>
+    </ul>
+
+    <h2>Who can see what</h2>
+    <ul>
+      <li><strong>Anyone with the link to your profile</strong> can see your name, photo, bio, next race, run totals, which days you ran and how far, personal bests and badges.</li>
+      <li><strong>Other RunRush users</strong> can also see your runs in the feed, the leaderboard and any duel you join.</li>
+      <li><strong>Only you</strong> can see your height, weight, BMI, email, home city, emergency contact and saved route maps in the app.</li>
+      <li><strong>If you start live location sharing,</strong> anyone with that link can follow your position during the run. The link expires after 24 hours.</li>
+      <li><strong>If you share a picture of your route,</strong> it can show where you live. Check it before you post it.</li>
+    </ul>
+
+    <h2>Services RunRush relies on</h2>
+    <ul>
+      <li><strong>Google Gemini</strong> reads screenshots and watch photos you import, and answers your questions to the AI coach using your run history.</li>
+      <li><strong>Google</strong> handles sign-in if you use a Google account, and supplies fonts.</li>
+      <li><strong>OpenStreetMap</strong> supplies map images, so they receive the area you are viewing.</li>
+      <li><strong>Open-Meteo</strong> supplies weather for your city.</li>
+      <li><strong>Resend</strong> sends emails such as PIN recovery and summaries.</li>
+      <li><strong>Render</strong> hosts the app, and a cloud database provider stores its data.</li>
+    </ul>
+
+    <h2>Cookies</h2>
+    <p>RunRush uses one cookie to keep you signed in. It also saves settings and unsent runs on your device so the app can work offline. There are no advertising cookies.</p>
+
+    <h2>Your choices</h2>
+    <p>In Settings you can delete all your saved routes, clear your runs, export your runs, or delete your account. Deleting your account removes your profile, runs, routes, duels and followers from the live database straight away. Backups kept by the database provider can take longer to expire.</p>
+
+    <h2>Questions</h2>
+    <p>Open an issue on <a href="https://github.com/Yajat-Sharma/Runrush/issues" rel="noopener">GitHub</a>. Issues are public, so leave out anything personal.</p>
+  </main>
+</body>
+</html>

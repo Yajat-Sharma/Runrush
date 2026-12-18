@@ -11,6 +11,8 @@ window.RunRushPWA.registrationPromise = 'serviceWorker' in navigator
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
+    // On a first visit there is no older version to update from
+    const hadVersion = !!navigator.serviceWorker.controller;
     try {
       const registration = await navigator.serviceWorker.register('/sw.js', {
         scope: '/'
@@ -23,7 +25,7 @@ if ('serviceWorker' in navigator) {
         if (!newWorker) return;
 
         newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'activated' && navigator.serviceWorker.controller) {
+          if (newWorker.state === 'activated' && hadVersion) {
             // New SW activated — show update banner
             showUpdateBanner();
           }
@@ -91,34 +93,33 @@ function showInstallBanner() {
   banner.innerHTML = `
     <div style="
       position: fixed;
-      bottom: 20px;
+      bottom: calc(${document.querySelector('.bottom-tab-nav') ? 148 : 20}px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       transform: translateX(-50%);
       z-index: 10000;
-      background: linear-gradient(135deg, #0a0c10 0%, #141820 100%);
-      border: 1px solid rgba(0, 242, 255, 0.3);
-      border-radius: 16px;
+      background: #1D2326;
+      border-radius: 24px;
       padding: 16px 20px;
       display: flex;
       align-items: center;
       gap: 14px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 242, 255, 0.1);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
       max-width: 420px;
       width: calc(100% - 32px);
       font-family: 'Inter', sans-serif;
       animation: pwaSlideUp 0.4s ease-out;
     ">
-      <div style="font-size: 2rem; line-height: 1;">&#9889;</div>
       <div style="flex: 1; min-width: 0;">
         <div style="color: #fff; font-weight: 700; font-size: 0.95rem;">Install RunRush</div>
-        <div style="color: rgba(255,255,255,0.6); font-size: 0.8rem; margin-top: 2px;">Add to your home screen for the best experience</div>
+        <div style="color: rgba(255,255,255,0.6); font-size: 0.8rem; margin-top: 2px;">Add it to your home screen</div>
       </div>
       <button id="pwaInstallBtn" style="
-        background: linear-gradient(135deg, #00f2ff, #00c4cc);
-        color: #0a0c10;
+        background: #2BD4F5;
+        color: #00232B;
         border: none;
-        border-radius: 10px;
-        padding: 8px 16px;
+        border-radius: 999px;
+        min-height: 44px;
+        padding: 0 20px;
         font-weight: 700;
         font-size: 0.85rem;
         cursor: pointer;
@@ -194,31 +195,29 @@ function showUpdateBanner() {
       left: 50%;
       transform: translateX(-50%);
       z-index: 10000;
-      background: linear-gradient(135deg, rgba(10, 12, 16, 0.96) 0%, rgba(20, 24, 32, 0.96) 100%);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      border-radius: 12px;
-      padding: 10px 14px;
+      background: #1D2326;
+      border-radius: 24px;
+      padding: 10px 12px 10px 18px;
       display: flex;
       align-items: center;
       gap: 10px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
       max-width: 380px;
       width: calc(100% - 32px);
       font-family: 'Inter', sans-serif;
     ">
-      <div style="flex: 1; color: #fff; font-size: 0.82rem; font-weight: 500;">
-        ⚡ A new version of RunRush is available!
+      <div style="flex: 1; color: #F5F8F9; font-size: 0.9375rem; font-weight: 600;">
+        A new version is ready
       </div>
       <button id="pwaUpdateBtn" style="
-        background: linear-gradient(135deg, #10b981, #059669);
-        color: #ffffff;
+        background: #2BD4F5;
+        color: #00232B;
         border: none;
-        border-radius: 8px;
-        padding: 5px 12px;
+        border-radius: 999px;
+        min-height: 40px;
+        padding: 0 16px;
         font-weight: 700;
-        font-size: 0.78rem;
+        font-size: 0.9375rem;
         cursor: pointer;
         white-space: nowrap;
       ">Update</button>

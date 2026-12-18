@@ -159,16 +159,16 @@ def test_splits_only_come_from_live_tracker_notes():
     assert "calculate realistic kilometre splits" not in js
 
 
-def test_fastest_stretch_is_red_and_route_is_green():
-    """The mini trail, full map and review map all colour the fastest km red, the rest green."""
+def test_fastest_stretch_is_red_and_route_is_the_accent():
+    """The mini trail, full map and review map all colour the fastest km red, the rest in the app accent."""
     js = (STATIC_JS_DIR / "live_run_tracker.js").read_text(encoding="utf-8")
 
     assert "function splitRouteByFastest(" in js
     assert "function fastestRangeFromSplits(" in js
     assert "function drawFastestStretch(" in js
-    assert "'#EF4444'" in js and "'#22C55E'" in js
-    # The live trail line itself is green, not the theme accent
-    assert "color: '#22C55E',   // green trail" in js
+    assert "'#EF4444'" in js
+    assert "color: '#2BD4F5',   // accent trail" in js
+    assert "'var(--rc-fast, #EF4444)' : 'var(--accent)'" in js
 
 
 # ─── SHARE CARD ───────────────────────────────────────────────────────────────

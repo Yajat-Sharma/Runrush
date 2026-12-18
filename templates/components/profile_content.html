@@ -35,7 +35,7 @@
             {% if is_following %}Unfollow{% else %}Follow{% endif %}
           </button>
           <a href="/dashboard?challenge={{ profile_username }}" class="btn-challenge" id="profile-challenge-btn" style="text-decoration:none;">
-            ⚔️ Challenge
+            Challenge
           </a>
         </div>
         {% endif %}
@@ -81,9 +81,11 @@
     </div>
     {% endif %}
 
+    {# Owner only. The dashboard includes this without is_own_profile: it is always your own card. #}
+    {% if is_own_profile is not defined or is_own_profile %}
     <!-- BODY METRICS -->
     <div class="glass p-4 mb-3" id="profile-body-metrics">
-      <div class="rr-type-caption" style="margin-bottom: 1rem;">Body Metrics</div>
+      <div class="rr-type-caption" style="margin-bottom: 1rem;">Body metrics, only visible to you</div>
       <div class="d-flex justify-content-between align-items-center">
         <div class="text-center flex-fill">
           <div class="rr-metric-sm" style="color: var(--text-primary);">{{ (profile_height|string + ' cm') if profile_height and profile_height != 'None' else '—' }}</div>
@@ -99,6 +101,7 @@
         </div>
       </div>
     </div>
+    {% endif %}
 
     <div class="mb-3">
       <div class="section-header">Lifetime Stats</div>
