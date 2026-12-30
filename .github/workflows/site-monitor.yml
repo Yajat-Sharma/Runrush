@@ -1,0 +1,49 @@
+name: Site Monitor
+
+# Tells you when the live site is down, by opening a GitHub issue assigned to
+# the repo owner (GitHub emails it), and closes the issue when it's back.
+#
+# Every 4 hours on purpose. Each check wakes a sleeping free Render service for
+# about 15 minutes, so this costs roughly 45 of the 750 free hours a month. A
+# check every 5 minutes would keep it awake all month and use nearly all of them.
+
+on:
+  schedule:
+    - cron: '17 1,5,9,13,17,21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: site-monitor
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      SITE_URL: ${{ secrets.APP_URL || 'https://runrush.onrender.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the site and open or close the alert
+        run: |
+          set -u
+          if reason=$(python3 scripts/check_site.py "$SITE_URL"); then up=true; else up=false; fi
+          echo "$reason"
+          if [ -z "$reason" ]; then echo "The check itself failed."; exit 1; fi
+
+          gh label create site-down --color B60205 --description "The live site is down" --force
+          open=$(gh issue list --state open --label site-down --json number --jq '.[0].number // empty')
+
+          if [ "$up" = true ]; then
+            if [ -n "$open" ]; then gh issue close "$open" --comment "The site is back up."; fi
+          elif [ -z "$open" ]; then
+            gh issue create --title "RunRush is down" --label site-down --assignee "$OWNER" --body "$reason"
+          else
+            echo "Still down. Already reported in issue $open."
+          fi
