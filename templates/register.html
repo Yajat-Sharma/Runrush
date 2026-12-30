@@ -63,8 +63,9 @@
         {% endif %}
 
         <header class="auth-header">
+          {% set duel = pending_duel_invite() %}
           <h1 class="auth-title">Create your account</h1>
-          <p class="auth-subtitle">Free, and it takes a minute</p>
+          <p class="auth-subtitle">{% if duel %}Then your duel with {{ duel.inviter_name }} starts{% else %}Free, and it takes a minute{% endif %}</p>
         </header>
 
         {% with messages = get_flashed_messages(with_categories=true) %}

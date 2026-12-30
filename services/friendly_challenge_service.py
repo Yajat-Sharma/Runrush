@@ -677,6 +677,19 @@ def get_challenge_by_id(challenge_id, conn=None):
             conn.close()
 
 
+def created_local_date(challenge):
+    """
+    The day a challenge was created, in its own timezone ("" if unknown).
+    created_at is UTC but start_date is the runner's own date: just after
+    midnight in India, UTC is still on yesterday, and comparing the two made
+    a duel that starts today look like one scheduled for later.
+    """
+    if not challenge.get("created_at"):
+        return ""
+    created_utc = datetime.strptime(str(challenge["created_at"])[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    return created_utc.astimezone(ZoneInfo(challenge.get("challenge_timezone") or "UTC")).strftime("%Y-%m-%d")
+
+
 def check_and_update_expiry(challenge, now_dt=None, conn=None):
     """
     Checks if an unresponded challenge has expired. If so, updates status to EXPIRED.
@@ -702,8 +715,8 @@ def check_and_update_expiry(challenge, now_dt=None, conn=None):
     current_local_date = now_dt.astimezone(ZoneInfo(tz_name)).strftime("%Y-%m-%d")
 
     # For scheduled future challenges: start_date arrival closes the invitation window and locks roster
-    created_local_date = (challenge.get("created_at") or "")[:10]
-    if created_local_date and challenge["start_date"] > created_local_date:
+    created_on = created_local_date(challenge)
+    if created_on and challenge["start_date"] > created_on:
         if current_local_date >= challenge["start_date"]:
             is_expired = True
 
@@ -849,8 +862,8 @@ def accept_challenge(challenge_id, user_id, now_dt=None, conn=None):
         # Roster locking check: cannot accept if challenge start_date has already arrived for scheduled challenges
         tz_name = chal.get("challenge_timezone") or "UTC"
         current_local_date = now_dt.astimezone(ZoneInfo(tz_name)).strftime("%Y-%m-%d")
-        created_local_date = (chal.get("created_at") or "")[:10]
-        if created_local_date and chal["start_date"] > created_local_date and current_local_date >= chal["start_date"]:
+        created_on = created_local_date(chal)
+        if created_on and chal["start_date"] > created_on and current_local_date >= chal["start_date"]:
             conn.execute("""
                 UPDATE challenge_participants
                 SET invitation_status = 'EXPIRED', updated_at = ?

@@ -1,0 +1,90 @@
+{% from "_icons.html" import icon %}
+<!doctype html>
+<html lang="en" class="auth-html" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <title>RunRush – Duel invite</title>
+  {% if invite %}
+  {% set og_title = invite.inviter_name ~ ' challenged you to a duel' %}
+  {% set og_description = 'A ' ~ invite.duration_days ~ '-day ' ~ invite.label ~ ' duel on RunRush. ' ~ invite.rule ~ ' Free, and it opens in your browser.' %}
+  {% endif %}
+  {% include "partials/_social_meta.html" %}
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#000000">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=7">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/duel-invite.css', v='di-v1') }}">
+</head>
+
+<body class="auth-body">
+  <div class="auth-page">
+
+    <div class="auth-hero hero-short">
+      <img src="{{ url_for('static', filename='img/login-hero.webp') }}" alt="" width="896" height="1200" fetchpriority="high" class="hero-image">
+      <div class="hero-gradient-overlay"></div>
+      <div class="desktop-side-fade"></div>
+      <a href="/" class="hero-brand-badge">
+        <span class="brand-icon-wrap">{{ icon('bolt', width=20, height=20) }}</span>
+        <span class="brand-title-text">RunRush</span>
+      </a>
+    </div>
+
+    <main class="auth-form-side">
+      <div class="auth-card">
+        {% if not reason %}
+        <header class="auth-header">
+          <h1 class="auth-title">{{ invite.inviter_name }} challenged you</h1>
+          <p class="auth-subtitle">{{ invite.rule }}</p>
+        </header>
+
+        <dl class="di-facts">
+          <div><dt>Duel</dt><dd>{{ invite.label|capitalize }}</dd></div>
+          <div><dt>Length</dt><dd>{{ invite.duration_days }} day{{ '' if invite.duration_days == 1 else 's' }}</dd></div>
+          <div><dt>Starts</dt><dd>When you accept</dd></div>
+        </dl>
+
+        {% if signed_in %}
+        <form method="post" action="{{ url_for('duel_invite_accept', token=token) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn-primary-cta di-cta">Accept the duel</button>
+        </form>
+        <p class="auth-footer-text"><a href="{{ url_for('index') }}" class="accent-link">Not now</a></p>
+        {% else %}
+        <a href="{{ url_for('register', duel=token) }}" class="btn-primary-cta di-cta">Sign up and accept</a>
+        <p class="auth-footer-text">
+          Already on RunRush? <a href="{{ url_for('login', duel=token) }}" class="accent-link">Sign in and accept</a>
+        </p>
+        <p class="auth-legal-text">RunRush is free and opens in your browser, with nothing to install.</p>
+        {% endif %}
+
+        {% else %}
+        <header class="auth-header">
+          <h1 class="auth-title">{% if reason == 'own' %}Your duel link{% else %}This link can't be used{% endif %}</h1>
+          <p class="auth-subtitle">{{ reason_text }}</p>
+        </header>
+        {% if share %}
+        <a href="{{ share.whatsapp_url }}" class="btn-primary-cta di-cta" target="_blank" rel="noopener">Send on WhatsApp</a>
+        {% elif not signed_in %}
+        <a href="{{ url_for('register') }}" class="btn-primary-cta di-cta">Join RunRush</a>
+        {% endif %}
+        <p class="auth-footer-text">
+          <a href="{{ url_for('index') if signed_in else url_for('login') }}" class="accent-link">{{ 'Back to RunRush' if signed_in else 'Sign in' }}</a>
+        </p>
+        {% endif %}
+      </div>
+    </main>
+
+  </div>
+</body>
+
+</html>

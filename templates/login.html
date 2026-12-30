@@ -64,7 +64,8 @@
 
         <header class="auth-header">
           <h1 class="auth-title">Welcome back</h1>
-          <p class="auth-subtitle">Sign in to see who's ahead</p>
+          {% set duel = pending_duel_invite() %}
+          <p class="auth-subtitle">{% if duel %}Sign in to start your duel with {{ duel.inviter_name }}{% else %}Sign in to see who's ahead{% endif %}</p>
         </header>
 
         {% with messages = get_flashed_messages(with_categories=true) %}

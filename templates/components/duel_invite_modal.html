@@ -1,0 +1,42 @@
+<!-- Duel invite link: pick the duel, get a link, send it. Behaviour in static/js/duel-invite.js -->
+<div class="modal fade tk-sheet" id="duelInviteModal" tabindex="-1" aria-labelledby="duelInviteTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h2 class="modal-title fs-5 fw-bold" id="duelInviteTitle">Invite a friend to a duel</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="tk-note">They don't need an account yet. The duel starts the day they accept.</p>
+
+        <fieldset class="di-choice" id="diType">
+          <legend>Who wins?</legend>
+          <label><input type="radio" name="di_type" value="DISTANCE" data-change-action="duelInviteChanged" checked><span>Most distance</span></label>
+          <label><input type="radio" name="di_type" value="CONSISTENCY" data-change-action="duelInviteChanged"><span>Most days run</span></label>
+          <label><input type="radio" name="di_type" value="LONGEST" data-change-action="duelInviteChanged"><span>Longest run</span></label>
+        </fieldset>
+        <fieldset class="di-choice" id="diDays">
+          <legend>How long?</legend>
+          <label><input type="radio" name="di_days" value="3" data-change-action="duelInviteChanged"><span>3 days</span></label>
+          <label><input type="radio" name="di_days" value="7" data-change-action="duelInviteChanged" checked><span>7 days</span></label>
+          <label><input type="radio" name="di_days" value="14" data-change-action="duelInviteChanged"><span>14 days</span></label>
+        </fieldset>
+
+        <button type="button" class="tk-btn tk-wide" id="diCreate" data-action="createDuelInvite">Create link</button>
+
+        <div id="diResult" class="di-result" hidden>
+          <input type="text" id="diUrl" class="form-control" readonly aria-label="Duel link">
+          <a class="tk-btn tk-wide" id="diWhatsapp" target="_blank" rel="noopener">Send on WhatsApp</a>
+          <button type="button" class="tk-btn tk-btn-quiet tk-wide" data-action="copyDuelInvite">Copy link</button>
+          <p class="tk-note mt-3 mb-0" id="diHint"></p>
+        </div>
+        <p class="di-error" id="diError" role="alert" hidden></p>
+
+        <div id="diOpen" class="di-open" hidden>
+          <h3>Waiting for a friend</h3>
+          <ul id="diOpenList"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

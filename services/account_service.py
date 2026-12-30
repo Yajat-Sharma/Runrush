@@ -14,6 +14,8 @@ _CHALLENGE_TABLES = ("challenge_participants", "challenge_awards", "challenge_ac
 
 # (table, column naming the person)
 _USER_TABLES = (
+    ("duel_invites", "inviter_id"),
+    ("duel_invites", "accepted_by"),
     ("run_likes", "user_id"),
     ("edit_history", "user_id"),
     ("activity_logs", "user_id"),

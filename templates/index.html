@@ -43,6 +43,7 @@
 
   {% include "partials/_design_system_links.html" %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tour.css', v='tour-v1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/duel-invite.css', v='di-v1') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/challenges.css') }}?v=5">
 
   <style nonce="{{ csp_nonce() }}">
@@ -4586,6 +4587,7 @@
         </div>
       </div>
     </div>
+    {% if duel_invites_available() %}{% include "components/duel_invite_modal.html" %}{% endif %}
     <div class="modal fade" id="addRunModal" tabindex="-1">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass text-light">
@@ -11481,11 +11483,12 @@
 <script src="{{ url_for('static', filename='js/rumi_chat.js', v='rumi-v1') }}"></script>
 <script src="{{ url_for('static', filename='js/running_plan.js', v='plan-v5') }}"></script>
 <script src="{{ url_for('static', filename='js/voice_quick_log.js', v='voice-v4') }}"></script>
-<script src="{{ url_for('static', filename='js/monthly-report.js', v='report-v1') }}"></script>
+<script src="{{ url_for('static', filename='js/monthly-report.js', v='report-v2') }}"></script>
 <script src="{{ url_for('static', filename='js/live_run_tracker.js', v='lrt-v21') }}"></script>
 <script src="{{ url_for('static', filename='js/track.js', v='track-v2') }}"></script>
 <script src="{{ url_for('static', filename='js/tour.js', v='tour-v1') }}"></script>
 <script src="{{ url_for('static', filename='js/challenges.js', v='ch-v7') }}"></script>
+<script src="{{ url_for('static', filename='js/duel-invite.js', v='di-v1') }}"></script>
 </body>
 
 </html>

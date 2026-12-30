@@ -12,6 +12,13 @@
     <button type="button" data-action="switchTab" data-args='["leaderboard"]'>Leaderboard</button>
   </div>
 
+  {% if duel_invites_available() %}
+  <section class="tk-card di-banner">
+    <div><strong>Race a friend</strong><span>Send a link. They don't need an account yet.</span></div>
+    <button type="button" class="tk-btn" data-action="openDuelInvite">Invite</button>
+  </section>
+  {% endif %}
+
   <!-- Sub-Navigation Pills -->
   <div class="d-flex gap-2 mb-4 overflow-auto py-1 hide-scrollbar">
     <button class="btn achievement-nav-pill active d-inline-flex align-items-center" id="btnChTabOngoing" data-action="switchChallengeTab" data-args='["ongoing"]'>

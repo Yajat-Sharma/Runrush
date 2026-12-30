@@ -1,0 +1,31 @@
+/* Duel invite links: the invite window (Duels tab) and the page a link opens */
+.di-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.di-banner strong { display: block; font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+.di-banner span { font-size: 0.875rem; line-height: 1.35; color: var(--text-secondary); }
+
+.di-choice { margin: 0 0 16px; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.di-choice legend { float: none; width: 100%; margin: 0 0 8px; font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); }
+.di-choice label { position: relative; flex: 1 1 auto; margin: 0; cursor: pointer; }
+.di-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.di-choice span {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px;
+  border-radius: 999px; background: var(--bg-input); color: var(--text-primary);
+  font-size: 0.9375rem; font-weight: 600; white-space: nowrap;
+}
+.di-choice input:checked + span { background: var(--accent); color: var(--text-on-accent); }
+.di-choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.di-result[hidden], .di-open[hidden], .di-error[hidden], #diCreate[hidden] { display: none !important; }
+.di-error { margin: 12px 0 0; font-size: 0.9375rem; color: var(--danger); }
+.di-open { margin-top: 22px; }
+.di-open h3 { margin: 0 0 6px; font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); }
+.di-open ul { list-style: none; margin: 0; padding: 0; }
+.di-open li { display: flex; align-items: center; gap: 14px; min-height: 48px; border-top: 1px solid var(--border-color); }
+.di-open li > div { flex: 1; min-width: 0; font-size: 0.9375rem; font-weight: 600; color: var(--text-primary); }
+.di-open li small { display: block; font-weight: 400; color: var(--text-secondary); }
+
+/* The page a link opens */
+.di-facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px; margin: 0 0 28px; }
+.di-facts dt { font-size: 0.875rem; color: var(--text-secondary); }
+.di-facts dd { margin: 2px 0 0; font-size: 1.0625rem; font-weight: 700; color: var(--text-primary); }
+a.di-cta { display: flex; align-items: center; justify-content: center; text-decoration: none; }

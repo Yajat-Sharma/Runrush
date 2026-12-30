@@ -87,6 +87,9 @@
     }
   });
 
+  // Someone opening a duel (from a link or a notification) came to see the duel
+  if (new URLSearchParams(window.location.search).has('challenge_id')) return;
+
   const params = new URLSearchParams({timezone, local_date: localDate});
   fetch(`/api/monthly-report/prompt?${params.toString()}`, {credentials: 'same-origin'})
     .then((response) => response.ok ? response.json() : null)
