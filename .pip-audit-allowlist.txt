@@ -5,7 +5,7 @@
 # strictly non-exploitable in RunRush's production architecture.
 #
 # Each entry is documented with the technical rationale.
-# Real vulnerabilities (Authlib, Gunicorn, Requests, Bleach) are NOT hidden here;
+# Real vulnerabilities (Authlib, Gunicorn, Requests) are NOT hidden here;
 # they are inventoried in REPORT.md for dependency upgrade decisions.
 # =============================================================================
 
@@ -20,3 +20,13 @@
 # on startup via load_dotenv(). The set_key() function is never called.
 --ignore-vuln GHSA-mf9w-mj56-hr94
 --ignore-vuln PYSEC-2026-2270
+
+# Reviewed 2026-12-31. Remove both once fixed versions are installed.
+
+# bleach: linkify(parse_email=True) can use a lot of CPU on crafted text. No fix released.
+# Not reachable: RunRush only calls bleach.clean() (app.py, utils/validators.py), never linkify().
+--ignore-vuln GHSA-g75f-g53v-794x
+
+# Pillow: ImageMath integer divide/modulo by -1 can crash the process. No fix released.
+# Not reachable: RunRush opens, converts, resizes and saves images, and never uses ImageMath.
+--ignore-vuln CVE-2026-137940
