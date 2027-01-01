@@ -346,7 +346,9 @@ class TestManualLogRun:
     def test_saving_overlay_and_lock_present(self, client):
         login_as(client, 'overlay_user')
         page = client.get('/dashboard').get_data(as_text=True)
-        assert 'id="runSavingOverlay"' in page and 'addRunForm.dataset.submitting' in page
+        assert 'id="runSavingOverlay"' in page and 'js/dashboard/core.js' in page
+        script = os.path.join(os.path.dirname(__file__), '..', 'static/js/dashboard/core.js')
+        assert 'addRunForm.dataset.submitting' in open(script, encoding='utf-8').read()
 
 
 def test_no_text_functions_on_timestamp_date_column():

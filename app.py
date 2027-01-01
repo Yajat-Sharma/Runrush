@@ -191,6 +191,25 @@ talisman = RunRushTalisman(
     session_cookie_secure=False,
 )
 
+_ASSET_VERSIONS = {}
+
+
+@app.template_global()
+def asset(filename):
+    """URL of a static file with a version that changes only when the file does.
+
+    Browsers keep versioned files for a year (see set_reporting_endpoints_header).
+    """
+    path = os.path.join(app.static_folder, filename)
+    modified = os.path.getmtime(path)
+    cached = _ASSET_VERSIONS.get(filename)
+    if cached is None or cached[0] != modified:
+        with open(path, "rb") as fh:
+            cached = (modified, hashlib.sha256(fh.read()).hexdigest()[:10])
+        _ASSET_VERSIONS[filename] = cached
+    return url_for("static", filename=filename, v=cached[1])
+
+
 @app.before_request
 def _start_request_timer():
     # Registered before the other before_request hooks, so it runs first.
@@ -1443,45 +1462,21 @@ def require_login():
 PUBLIC_RUNS_ONLY = " AND COALESCE(is_private, 1) = 0"
 
 
-def get_personal_bests_for_user(user_id, conn, public_only=False):
-    """
-    Compute personal bests for any user given an open DB connection.
-    Returns a dict with fastest_5k, fastest_10k, longest_distance, best_pace.
-    """
-    def _row(r):
-        if not r:
-            return None
-        return {
-            "distance_km": r["distance_km"],
-            "time_min": r["time_min"],
-            "pace": r["pace"],
-            "date": r["date"],
-        }
+def pick_personal_bests(runs):
+    """The best run of each kind among these runs (earliest one wins a tie), or None."""
+    def best(candidates, key):
+        return min(candidates, key=lambda r: (key(r), str(r["date"])), default=None)
 
-    public = PUBLIC_RUNS_ONLY if public_only else ""
-    fastest_5k = conn.execute(
-        f"SELECT * FROM runs WHERE user_id = ?{public} AND distance_km >= 4.5 AND distance_km <= 5.5 "
-        "ORDER BY pace ASC, date ASC LIMIT 1",
-        (user_id,)
-    ).fetchone()
-    fastest_10k = conn.execute(
-        f"SELECT * FROM runs WHERE user_id = ?{public} AND distance_km >= 9.5 AND distance_km <= 10.5 "
-        "ORDER BY pace ASC, date ASC LIMIT 1",
-        (user_id,)
-    ).fetchone()
-    longest_distance = conn.execute(
-        f"SELECT * FROM runs WHERE user_id = ?{public} ORDER BY distance_km DESC, date ASC LIMIT 1",
-        (user_id,)
-    ).fetchone()
-    best_pace = conn.execute(
-        f"SELECT * FROM runs WHERE user_id = ?{public} AND distance_km >= 1.0 ORDER BY pace ASC, date ASC LIMIT 1",
-        (user_id,)
-    ).fetchone()
+    def between(low, high):
+        return [r for r in runs if low <= r["distance_km"] <= high]
+
     return {
-        "fastest_5k": _row(fastest_5k),
-        "fastest_10k": _row(fastest_10k),
-        "longest_distance": _row(longest_distance),
-        "best_pace": _row(best_pace),
+        "fastest_5k": best(between(4.5, 5.5), lambda r: r["pace"]),
+        "fastest_10k": best(between(9.5, 10.5), lambda r: r["pace"]),
+        "longest_distance": best(runs, lambda r: -r["distance_km"]),
+        "longest_duration": best(runs, lambda r: -r["time_min"]),
+        "best_pace": best([r for r in runs if r["distance_km"] >= 1.0], lambda r: r["pace"]),
+        "highest_calories": best(runs, lambda r: -(r["calories"] or 0)),
     }
 
 
@@ -2063,6 +2058,62 @@ def terms():
     return render_template("terms.html")
 
 
+QUALIFY_KM = 1.0  # less than this and a runner is listed, but not ranked
+
+
+def _dashboard_leaderboards(conn, week, month):
+    """(ranked, unranked) runners for this week, this month and all time, from one query."""
+    from services.level_service import rank_payload
+    rows = conn.execute(
+        """
+        SELECT u.username, u.display_name,
+               CASE WHEN u.avatar_image IS NOT NULL THEN 1 ELSE 0 END AS has_avatar,
+               COALESCE(MAX(us.current_streak), 0) AS current_streak,
+               COALESCE(SUM(CASE WHEN r.date BETWEEN ? AND ? THEN r.distance_km END), 0) AS week_km,
+               COALESCE(SUM(CASE WHEN r.date BETWEEN ? AND ? THEN r.distance_km END), 0) AS month_km,
+               COALESCE(SUM(r.distance_km), 0) AS total_km,
+               COALESCE(SUM(r.time_min), 0) AS total_time,
+               COUNT(r.id) AS run_count
+        FROM users u
+        LEFT JOIN user_stats us ON u.id = us.user_id
+        LEFT JOIN runs r ON u.id = r.user_id
+        WHERE COALESCE(u.status, 'active') != 'blocked'
+        GROUP BY u.id, u.username, u.display_name, u.avatar_image
+        """,
+        tuple(day.strftime("%Y-%m-%d") for day in (*week, *month)),
+    ).fetchall()
+
+    def board(column, everyone=False):
+        ranked, unranked = [], []
+        for row in sorted(rows, key=lambda r: (-r[column], r["username"].lower())):
+            km = row[column]
+            if km <= 0 and not everyone:
+                continue
+            entry = {
+                "username": row["username"],
+                "display_name": row["display_name"] or row["username"],
+                "has_avatar": bool(row["has_avatar"]),
+                "current_streak": row["current_streak"],
+                "total_dist": round(km, 2),
+                "rank": rank_payload(row["total_km"]),
+            }
+            if everyone:
+                entry["total_time"] = round(row["total_time"], 1)
+                entry["run_count"] = row["run_count"]
+                entry["avg_pace"] = round(row["total_time"] / km, 2) if km > 0 else 0
+            if km >= QUALIFY_KM:
+                ranked.append(entry)
+            else:
+                remaining = round(QUALIFY_KM - km, 2)
+                entry["remaining"] = remaining
+                entry["motivational"] = ("Run 1 KM to enter the leaderboard" if km == 0
+                                         else f"{remaining:.2f} KM to qualify")
+                unranked.append(entry)
+        return ranked, unranked
+
+    return board("week_km"), board("month_km"), board("total_km", everyone=True)
+
+
 @app.route("/dashboard", methods=["GET"])
 def index():
     if not require_login():
@@ -2293,94 +2344,10 @@ def index():
         streak_bar = ["—"] * 7
 
     # ---- WEEKLY LEADERBOARD — qualification threshold: >= 1.00 KM ----
-    lb_start_str = week_start.strftime("%Y-%m-%d")
-    lb_end_str = week_end.strftime("%Y-%m-%d")
-
-    lb_all_query = """
-        SELECT
-            u.username,
-            u.display_name,
-            CASE WHEN u.avatar_image IS NOT NULL THEN 1 ELSE 0 END as has_avatar,
-            COALESCE(MAX(us.current_streak), 0) as current_streak,
-            COALESCE(SUM(r.distance_km), 0) as total_dist
-        FROM users u
-        LEFT JOIN user_stats us ON u.id = us.user_id
-        JOIN runs r ON u.id = r.user_id
-        WHERE r.date BETWEEN ? AND ?
-          AND COALESCE(u.status, 'active') != 'blocked'
-        GROUP BY u.id, u.username, u.display_name, u.avatar_image
-        HAVING COALESCE(SUM(r.distance_km), 0) > 0
-        ORDER BY total_dist DESC
-    """
-    lb_all_rows = conn.execute(lb_all_query, (lb_start_str, lb_end_str)).fetchall()
-
-    QUALIFY_KM = 1.0  # minimum KM to appear in ranked leaderboard
-
-    weekly_leaderboard = []       # qualified (>= 1 km) — ranked
-    weekly_leaderboard_unranked = []  # unqualified (0 < dist < 1 km)
-    for row in lb_all_rows:
-        dist = row["total_dist"]
-        entry = {
-            "username": row["username"],
-            "display_name": row["display_name"] or row["username"],
-            "has_avatar": bool(row["has_avatar"]),
-            "current_streak": row["current_streak"],
-            "total_dist": round(dist, 2)
-        }
-        if dist >= QUALIFY_KM:
-            weekly_leaderboard.append(entry)
-        else:
-            remaining = round(QUALIFY_KM - dist, 2)
-            entry["remaining"] = remaining
-            entry["motivational"] = ("Run 1 KM to enter the leaderboard"
-                                     if dist == 0
-                                     else f"{remaining:.2f} KM to qualify")
-            weekly_leaderboard_unranked.append(entry)
-
-    # ---- MONTHLY LEADERBOARD — qualification threshold: >= 1.00 KM ----
-    from utils.dates import get_current_month_range
-    month_start_lb, month_end_lb = get_current_month_range(today)
-    month_start_str = month_start_lb.strftime("%Y-%m-%d")
-    month_end_str = month_end_lb.strftime("%Y-%m-%d")
-
-    monthly_all_query = """
-        SELECT
-            u.username,
-            u.display_name,
-            CASE WHEN u.avatar_image IS NOT NULL THEN 1 ELSE 0 END as has_avatar,
-            COALESCE(MAX(us.current_streak), 0) as current_streak,
-            COALESCE(SUM(r.distance_km), 0) as total_dist
-        FROM users u
-        LEFT JOIN user_stats us ON u.id = us.user_id
-        JOIN runs r ON u.id = r.user_id
-        WHERE r.date BETWEEN ? AND ?
-          AND COALESCE(u.status, 'active') != 'blocked'
-        GROUP BY u.id, u.username, u.display_name, u.avatar_image
-        HAVING COALESCE(SUM(r.distance_km), 0) > 0
-        ORDER BY total_dist DESC
-    """
-    monthly_all_rows = conn.execute(monthly_all_query, (month_start_str, month_end_str)).fetchall()
-
-    monthly_leaderboard = []          # qualified (>= 1 km)
-    monthly_leaderboard_unranked = [] # unqualified
-    for row in monthly_all_rows:
-        dist = row["total_dist"]
-        entry = {
-            "username": row["username"],
-            "display_name": row["display_name"] or row["username"],
-            "has_avatar": bool(row["has_avatar"]),
-            "current_streak": row["current_streak"],
-            "total_dist": round(dist, 2)
-        }
-        if dist >= QUALIFY_KM:
-            monthly_leaderboard.append(entry)
-        else:
-            remaining = round(QUALIFY_KM - dist, 2)
-            entry["remaining"] = remaining
-            entry["motivational"] = ("Run 1 KM to enter the leaderboard"
-                                     if dist == 0
-                                     else f"{remaining:.2f} KM to qualify")
-            monthly_leaderboard_unranked.append(entry)
+    month_start, month_end = get_current_month_range(today)
+    (weekly_leaderboard, weekly_leaderboard_unranked), (monthly_leaderboard, monthly_leaderboard_unranked), \
+        (all_time_leaderboard, all_time_leaderboard_unranked) = _dashboard_leaderboards(
+            conn, (week_start, week_end), (month_start, month_end))
 
     # ---- Feature: Streak Reminder — detect if user ran today ----
     today_str = today.strftime("%Y-%m-%d")
@@ -2388,64 +2355,13 @@ def index():
         str(r["date"])[:10] == today_str for r in runs
     )
 
-    # ---- All-Time Leaderboard (for SPA Leaderboard Tab) — qualification threshold: >= 1.00 KM ----
-    all_time_query = """
-        SELECT
-            u.username,
-            u.display_name,
-            CASE WHEN u.avatar_image IS NOT NULL THEN 1 ELSE 0 END as has_avatar,
-            COALESCE(MAX(us.current_streak), 0) as current_streak,
-            COALESCE(SUM(r.distance_km), 0)  AS total_dist,
-            COALESCE(SUM(r.time_min), 0)     AS total_time,
-            COUNT(r.id)                      AS run_count
-        FROM users u
-        LEFT JOIN user_stats us ON u.id = us.user_id
-        LEFT JOIN runs r ON u.id = r.user_id
-        WHERE COALESCE(u.status, 'active') != 'blocked'
-        GROUP BY u.id, u.username, u.display_name, u.avatar_image
-        ORDER BY total_dist DESC
-    """
-    all_time_rows = conn.execute(all_time_query).fetchall()
-    all_time_leaderboard = []          # qualified (>= 1 km)
-    all_time_leaderboard_unranked = [] # unqualified
-    for row in all_time_rows:
-        total_dist_at = row["total_dist"]
-        total_time_at = row["total_time"]
-        entry = {
-            "username": row["username"],
-            "display_name": row["display_name"] or row["username"],
-            "has_avatar": bool(row["has_avatar"]),
-            "current_streak": row["current_streak"],
-            "total_dist": round(total_dist_at, 2),
-            "total_time": round(total_time_at, 1),
-            "run_count": row["run_count"],
-            "avg_pace": round(total_time_at / total_dist_at, 2) if total_dist_at > 0 else 0
-        }
-        if total_dist_at >= QUALIFY_KM:
-            all_time_leaderboard.append(entry)
-        else:
-            remaining = round(QUALIFY_KM - total_dist_at, 2)
-            entry["remaining"] = remaining
-            entry["motivational"] = ("Run 1 KM to enter the leaderboard"
-                                     if total_dist_at == 0
-                                     else f"{remaining:.2f} KM to qualify")
-            all_time_leaderboard_unranked.append(entry)
-
-    # ---- Map Personal Bests for Inline Badges ----
-    pb_records = get_personal_bests_for_user(user["id"], conn)
+    # ---- "Personal best" tags on run cards ----
     pb_run_ids = {}
-    for pb_key, pb_data in pb_records.items():
-        if pb_data and pb_data.get("run_id"):
-            rid = pb_data["run_id"]
-            if rid not in pb_run_ids:
-                pb_run_ids[rid] = []
-            
-            # Convert keys to nice labels
-            if pb_key == "fastest_5k": pb_run_ids[rid].append("Fastest 5K")
-            elif pb_key == "fastest_10k": pb_run_ids[rid].append("Fastest 10K")
-            elif pb_key == "longest_run": pb_run_ids[rid].append("Longest Run")
-            elif pb_key == "best_pace": pb_run_ids[rid].append("Best Pace")
-            elif pb_key == "highest_calories": pb_run_ids[rid].append("Highest Calories")
+    pb_records = pick_personal_bests(runs)
+    for kind, label in (("fastest_5k", "Fastest 5K"), ("fastest_10k", "Fastest 10K"),
+                        ("longest_distance", "Longest Run"), ("best_pace", "Best Pace")):
+        if pb_records[kind]:
+            pb_run_ids.setdefault(pb_records[kind]["id"], []).append(label)
 
     conn.close()
 
@@ -2473,17 +2389,6 @@ def index():
     except Exception as like_err:
         print(f"Like counts warning: {like_err}")
         run_like_counts = {}
-
-    # Rank chips for every runner on the leaderboards
-    try:
-        from services.level_service import ranks_for_usernames
-        _lb_lists = (weekly_leaderboard, monthly_leaderboard, all_time_leaderboard)
-        _lb_ranks = ranks_for_usernames({e["username"] for lst in _lb_lists for e in lst})
-        for lst in _lb_lists:
-            for e in lst:
-                e["rank"] = _lb_ranks.get(e["username"])
-    except Exception as rk_err:
-        print(f"Leaderboard rank warning: {rk_err}")
 
     _now = datetime.now()
     _now_naive = _now.replace(tzinfo=None) if getattr(_now, "tzinfo", None) is not None else _now
@@ -7394,7 +7299,11 @@ def trigger_monthly_emails():
     })
 
 
-from ml_predictor import get_predictions_for_user
+def get_predictions_for_user(user_id, connect):
+    # Loading scikit-learn and pandas takes seconds: wait until someone needs them
+    from ml_predictor import get_predictions_for_user as predict
+    return predict(user_id, connect)
+
 
 # user id -> (runs signature, prediction). Training the model takes seconds on
 # the server; the answer only changes when the runner's runs (or the day) do.
@@ -7960,59 +7869,10 @@ def api_personal_bests():
     
     user = get_current_user()
     conn = get_db()
-    
-    try:
-        # fastest 5k range (4.5 to 5.5)
-        fastest_5k = conn.execute(
-            "SELECT * FROM runs WHERE user_id = ? AND distance_km >= 4.5 AND distance_km <= 5.5 ORDER BY pace ASC, date ASC LIMIT 1", 
-            (user["id"],)
-        ).fetchone()
-        
-        # fastest 10k range (9.5 to 10.5)
-        fastest_10k = conn.execute(
-            "SELECT * FROM runs WHERE user_id = ? AND distance_km >= 9.5 AND distance_km <= 10.5 ORDER BY pace ASC, date ASC LIMIT 1", 
-            (user["id"],)
-        ).fetchone()
-        
-        # longest distance
-        longest_distance = conn.execute(
-            "SELECT * FROM runs WHERE user_id = ? ORDER BY distance_km DESC, date ASC LIMIT 1", 
-            (user["id"],)
-        ).fetchone()
-        
-        # longest duration
-        longest_duration = conn.execute(
-            "SELECT * FROM runs WHERE user_id = ? ORDER BY time_min DESC, date ASC LIMIT 1", 
-            (user["id"],)
-        ).fetchone()
-        
-        # best pace (distance >= 1.0 km)
-        best_pace = conn.execute(
-            "SELECT * FROM runs WHERE user_id = ? AND distance_km >= 1.0 ORDER BY pace ASC, date ASC LIMIT 1", 
-            (user["id"],)
-        ).fetchone()
-        
-        # highest calorie burn
-        highest_calories = conn.execute(
-            "SELECT * FROM runs WHERE user_id = ? ORDER BY calories DESC, date ASC LIMIT 1", 
-            (user["id"],)
-        ).fetchone()
-    finally:
-        conn.close()
-    
-    def format_run(run):
-        if not run:
-            return None
-        return dict(run)
+    runs = conn.execute("SELECT * FROM runs WHERE user_id = ?", (user["id"],)).fetchall()
+    conn.close()
+    return jsonify({kind: dict(run) if run else None for kind, run in pick_personal_bests(runs).items()})
 
-    return jsonify({
-        "fastest_5k": format_run(fastest_5k),
-        "fastest_10k": format_run(fastest_10k),
-        "longest_distance": format_run(longest_distance),
-        "longest_duration": format_run(longest_duration),
-        "best_pace": format_run(best_pace),
-        "highest_calories": format_run(highest_calories)
-    })
 
 @app.route("/api/challenges", methods=["GET"])
 def api_challenges():
@@ -8066,41 +7926,33 @@ def api_challenge_players():
     ).fetchone()
     total = int(count_row["cnt"]) if count_row else 0
 
-    query_params = list(params) + [limit, offset]
     players_rows = conn.execute(f"""
         SELECT u.id, u.username, u.display_name, u.profile_emoji,
-               COALESCE((SELECT SUM(distance_km) FROM runs r WHERE r.user_id = u.id), 0) AS total_distance_km
+               COALESCE((SELECT SUM(distance_km) FROM runs r WHERE r.user_id = u.id), 0) AS total_distance_km,
+               (SELECT COUNT(*) FROM friends f WHERE f.follower_id = ? AND f.followed_id = u.id) AS is_following,
+               (SELECT MIN(fc.id) FROM friendly_challenges fc
+                WHERE fc.status = 'INVITED'
+                  AND ((fc.challenger_id = ? AND fc.opponent_id = u.id)
+                    OR (fc.challenger_id = u.id AND fc.opponent_id = ?))) AS pending_id
         FROM users u
         WHERE {where_sql}
         ORDER BY total_distance_km DESC, u.username ASC
         LIMIT ? OFFSET ?
-    """, query_params).fetchall()
+    """, [user["id"]] * 3 + params + [limit, offset]).fetchall()
 
-    players = []
-    for r in players_rows:
-        pid = r["id"]
-        is_following = conn.execute(
-            "SELECT 1 FROM friends WHERE follower_id = ? AND followed_id = ?",
-            (user["id"], pid)
-        ).fetchone() is not None
-
-        pending_ch = conn.execute("""
-            SELECT id FROM friendly_challenges
-            WHERE ((challenger_id = ? AND opponent_id = ?) OR (challenger_id = ? AND opponent_id = ?))
-              AND status = 'INVITED'
-        """, (user["id"], pid, pid, user["id"])).fetchone()
-
-        total_km = round(float(r["total_distance_km"]), 1)
-        players.append({
-            "id": pid,
+    players = [
+        {
+            "id": r["id"],
             "username": r["username"],
             "display_name": r["display_name"] or r["username"],
             "profile_emoji": r["profile_emoji"] or "🏃",
-            "total_distance_km": total_km,
-            "is_following": is_following,
-            "has_pending_challenge": pending_ch is not None,
-            "pending_challenge_id": pending_ch["id"] if pending_ch else None,
-        })
+            "total_distance_km": round(float(r["total_distance_km"]), 1),
+            "is_following": bool(r["is_following"]),
+            "has_pending_challenge": r["pending_id"] is not None,
+            "pending_challenge_id": r["pending_id"],
+        }
+        for r in players_rows
+    ]
 
     conn.close()
     total_pages = max(1, (total + limit - 1) // limit)
@@ -9723,55 +9575,42 @@ def api_public_profile(username):
 
     target_id = target["id"]
 
-    # --- Run stats ---
-    # All four come from the runs table itself. total_distance_km used to be
-    # read from the user_stats cache, which edit_run / clear_data never update
-    # and out-of-band inserts never create, so it could disagree with the
-    # other stats computed right beside it (e.g. 0 km total, 12 km longest run).
-    runs_agg = conn.execute(
-        "SELECT COUNT(*) as run_count, "
-        "COALESCE(SUM(distance_km), 0) as total_distance_km, "
-        "COALESCE(SUM(time_min), 0) as total_time_min "
-        "FROM runs WHERE user_id = ?",
-        (target_id,)
-    ).fetchone()
-    run_count         = runs_agg["run_count"] if runs_agg else 0
-    total_distance_km = round(runs_agg["total_distance_km"], 2) if runs_agg else 0.0
-    total_time_min    = round(runs_agg["total_time_min"], 1) if runs_agg else 0.0
-    avg_pace        = round(total_time_min / total_distance_km, 2) if total_distance_km > 0 else 0.0
-
-    # --- Social counts ---
-    follower_count = conn.execute(
-        "SELECT COUNT(*) as cnt FROM friends WHERE followed_id = ?", (target_id,)
-    ).fetchone()["cnt"]
-    following_count = conn.execute(
-        "SELECT COUNT(*) as cnt FROM friends WHERE follower_id = ?", (target_id,)
-    ).fetchone()["cnt"]
-
-    # --- Challenges completed ---
-    challenges_completed = conn.execute(
-        "SELECT COUNT(*) as cnt FROM user_challenge_progress "
-        "WHERE user_id = ? AND completed_at IS NOT NULL",
-        (target_id,)
-    ).fetchone()["cnt"]
-
-    # --- Viewer relationship (lets the dashboard popup show Follow / Unfollow) ---
     viewer = get_current_user()
     is_own_profile = viewer is not None and viewer["id"] == target_id
-    is_following = False
-    if viewer and not is_own_profile:
-        is_following = conn.execute(
-            "SELECT 1 FROM friends WHERE follower_id = ? AND followed_id = ?",
-            (viewer["id"], target_id)
-        ).fetchone() is not None
 
-    # --- Personal bests (reuse helper) ---
     # Totals count every run, as the leaderboard does. Single runs (longest,
     # bests, heatmap days) come only from runs the viewer is allowed to see.
-    personal_bests = get_personal_bests_for_user(target_id, conn, public_only=not is_own_profile)
-    conn.close()
+    runs = conn.execute(
+        "SELECT date, distance_km, time_min, pace, calories, COALESCE(is_private, 1) AS is_private "
+        "FROM runs WHERE user_id = ?",
+        (target_id,)
+    ).fetchall()
+    run_count         = len(runs)
+    total_distance_km = round(sum(r["distance_km"] for r in runs), 2)
+    total_time_min    = round(sum(r["time_min"] for r in runs), 1)
+    avg_pace          = round(total_time_min / total_distance_km, 2) if total_distance_km > 0 else 0.0
+
+    bests = pick_personal_bests([r for r in runs if is_own_profile or not r["is_private"]])
+    personal_bests = {
+        kind: {k: bests[kind][k] for k in ("distance_km", "time_min", "pace", "date")} if bests[kind] else None
+        for kind in ("fastest_5k", "fastest_10k", "longest_distance", "best_pace")
+    }
     longest = personal_bests["longest_distance"]
     longest_run_km = round(longest["distance_km"], 2) if longest else 0.0
+
+    # --- Social counts, and whether the viewer follows this runner ---
+    counts = conn.execute(
+        "SELECT (SELECT COUNT(*) FROM friends WHERE followed_id = ?) AS followers, "
+        "(SELECT COUNT(*) FROM friends WHERE follower_id = ?) AS following, "
+        "(SELECT COUNT(*) FROM user_challenge_progress WHERE user_id = ? AND completed_at IS NOT NULL) AS challenges, "
+        "(SELECT COUNT(*) FROM friends WHERE follower_id = ? AND followed_id = ?) AS viewer_follows",
+        (target_id, target_id, target_id, viewer["id"] if viewer else 0, target_id)
+    ).fetchone()
+    follower_count = counts["followers"]
+    following_count = counts["following"]
+    challenges_completed = counts["challenges"]
+    is_following = bool(counts["viewer_follows"]) and not is_own_profile
+    conn.close()
 
     # --- Badges (reuse helper) ---
     badges = get_badges_status_for_user(target_id)

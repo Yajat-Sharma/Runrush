@@ -4,6 +4,7 @@ from pathlib import Path
 
 import db
 import app as app_module
+from tests.page_source import page_source
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -129,7 +130,7 @@ def test_goal_calendar_reads_runs_once(client, monkeypatch):
 
 def test_today_duel_card_only_shows_a_running_duel():
     """Today hides the duel card when there is no duel going on, and never shows an error there."""
-    html = (ROOT / "templates" / "index.html").read_text(encoding="utf-8")
+    html = page_source(ROOT / "templates" / "index.html")
     assert '<section class="tk-card tk-duel" id="duelCard" aria-live="polite" hidden>' in html
     assert "#duelCard[hidden] { display: none !important; }" in html
     js = (ROOT / "static" / "js" / "track.js").read_text(encoding="utf-8")
