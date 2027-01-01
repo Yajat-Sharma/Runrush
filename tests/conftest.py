@@ -13,6 +13,10 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 os.environ["DATABASE_URL"] = "sqlite:///test_runs.db"
 # Allow insecure SECRET_KEY in test mode (see app.py startup check)
 os.environ.setdefault("TESTING", "1")
+# A developer's .env must not change results, or let a test reach a real service
+os.environ["FLASK_ENV"] = "testing"
+for _key in ("GEMINI_API_KEY", "RESEND_API_KEY", "VAPID_PRIVATE_KEY"):
+    os.environ[_key] = ""
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-ci")
 os.environ.setdefault("GOOGLE_CLIENT_ID", "mock-client-id")
 os.environ.setdefault("GOOGLE_CLIENT_SECRET", "mock-client-secret")

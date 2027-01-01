@@ -17,6 +17,7 @@ Security notes:
   - Rate-limiting (3 emails/hr per user) is enforced here via the DB.
 """
 
+import html
 import os
 import json
 import secrets
@@ -145,7 +146,7 @@ def generate_and_send_recovery_code(user_id: int, to_email: str, username: str) 
   </div>
   <div style="padding:28px 32px;">
     <p style="color:#ccc;margin-top:0;">
-      Hi <strong style="color:#fff;">{username}</strong>,<br>
+      Hi <strong style="color:#fff;">{html.escape(str(username))}</strong>,<br>
       Use the code below to reset your RunRush PIN.
       It expires in <strong style="color:#b0ff4f;">15 minutes</strong>.
     </p>
@@ -284,7 +285,7 @@ def generate_and_send_verification_email(user_id: int, to_email: str, username: 
   </div>
   <div style="padding:28px 32px;">
     <p style="color:#ccc;margin-top:0;">
-      Hi <strong style="color:#fff;">{username}</strong>,<br>
+      Hi <strong style="color:#fff;">{html.escape(str(username))}</strong>,<br>
       Enter the code below in RunRush to verify this email address
       as your account recovery email.
     </p>

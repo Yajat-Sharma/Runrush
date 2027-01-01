@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 
 VALID_SUBSCRIPTION = {
-    "endpoint": "https://push.example.test/subscription-1",
+    "endpoint": "https://fcm.googleapis.com/fcm/send/subscription-1",
     "keys": {"p256dh": "p" * 32, "auth": "a" * 16},
 }
 
@@ -32,7 +32,7 @@ def test_subscribe_is_idempotent_and_unsubscribe_is_scoped(auth_client):
 
 def test_invalid_subscription_payload_is_rejected(auth_client):
     response = auth_client.post("/api/push/subscribe", json={
-        "endpoint": "https://push.example.test/missing-keys",
+        "endpoint": "https://fcm.googleapis.com/fcm/send/missing-keys",
         "keys": {},
     })
     assert response.status_code == 400

@@ -5,6 +5,8 @@ import re
 import math
 import time
 import hashlib
+import hmac
+import html
 import click
 import json
 from urllib.parse import urlparse
@@ -62,6 +64,9 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_talisman import Talisman
 from authlib.integrations.flask_client import OAuth
 from utils.formatting import format_duration, format_pace, format_run_day, format_run_pace
+from utils.validators import (
+    ValidationError, finite_number, gps_points, validate_run, validate_run_date, validate_username,
+)
 from utils.public_url import public_base_url, public_host
 from utils.dates import (
     get_today, get_current_day_range, get_current_week_range,
@@ -411,18 +416,6 @@ def _apply_startup_schema_updates():
         try:
             conn.execute("CREATE INDEX IF NOT EXISTS idx_msd_user ON monthly_summary_deliveries(user_id)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_msd_status ON monthly_summary_deliveries(status)")
-        except Exception:
-            pass
-        # 4. Auto-enable email summaries for Google users
-        try:
-            conn.execute("""
-                UPDATE users 
-                SET email = COALESCE(NULLIF(email, ''), google_email),
-                    email_monthly_summary = 1,
-                    email_weekly_summary = 1
-                WHERE (google_id IS NOT NULL OR google_email IS NOT NULL)
-            """)
-            conn.commit()
         except Exception:
             pass
         # 5. run_routes — GPS route storage for Live Run Tracker
@@ -1446,7 +1439,11 @@ def require_login():
 # Public Profile Helpers  (reusable, no auth required)
 # ---------------------------------------------------------------------------
 
-def get_personal_bests_for_user(user_id, conn):
+# What other people may see of someone's runs
+PUBLIC_RUNS_ONLY = " AND COALESCE(is_private, 1) = 0"
+
+
+def get_personal_bests_for_user(user_id, conn, public_only=False):
     """
     Compute personal bests for any user given an open DB connection.
     Returns a dict with fastest_5k, fastest_10k, longest_distance, best_pace.
@@ -1461,22 +1458,23 @@ def get_personal_bests_for_user(user_id, conn):
             "date": r["date"],
         }
 
+    public = PUBLIC_RUNS_ONLY if public_only else ""
     fastest_5k = conn.execute(
-        "SELECT * FROM runs WHERE user_id = ? AND distance_km >= 4.5 AND distance_km <= 5.5 "
+        f"SELECT * FROM runs WHERE user_id = ?{public} AND distance_km >= 4.5 AND distance_km <= 5.5 "
         "ORDER BY pace ASC, date ASC LIMIT 1",
         (user_id,)
     ).fetchone()
     fastest_10k = conn.execute(
-        "SELECT * FROM runs WHERE user_id = ? AND distance_km >= 9.5 AND distance_km <= 10.5 "
+        f"SELECT * FROM runs WHERE user_id = ?{public} AND distance_km >= 9.5 AND distance_km <= 10.5 "
         "ORDER BY pace ASC, date ASC LIMIT 1",
         (user_id,)
     ).fetchone()
     longest_distance = conn.execute(
-        "SELECT * FROM runs WHERE user_id = ? ORDER BY distance_km DESC, date ASC LIMIT 1",
+        f"SELECT * FROM runs WHERE user_id = ?{public} ORDER BY distance_km DESC, date ASC LIMIT 1",
         (user_id,)
     ).fetchone()
     best_pace = conn.execute(
-        "SELECT * FROM runs WHERE user_id = ? AND distance_km >= 1.0 ORDER BY pace ASC, date ASC LIMIT 1",
+        f"SELECT * FROM runs WHERE user_id = ?{public} AND distance_km >= 1.0 ORDER BY pace ASC, date ASC LIMIT 1",
         (user_id,)
     ).fetchone()
     return {
@@ -1512,9 +1510,39 @@ def get_badges_status_for_user(user_id):
         if medal:
             result.append(medal)
     except Exception as e:
-        logger.warning(f"Failed to get friendly challenge medal for user {user_id}: {e}")
+        app.logger.warning(f"Failed to get friendly challenge medal for user {user_id}: {e}")
 
     return result
+
+
+def _account_stamp(user):
+    """Changes whenever the PIN does, so a session can tell it is out of date."""
+    return hmac.new(
+        app.secret_key.encode(), f"{user['id']}:{user['pin']}".encode(), hashlib.sha256
+    ).hexdigest()[:32]
+
+
+def sign_in_session(user_id, username):
+    """Point this browser's session at an account."""
+    session["user_id"] = user_id
+    session["username"] = username
+    session.pop("account_stamp", None)  # set again on the next request
+
+
+@app.before_request
+def end_stale_sessions():
+    """Sign out blocked accounts, and devices signed in before the PIN changed."""
+    if "user_id" not in session or request.endpoint in ("static", "serve_sw", "logout"):
+        return
+    user = get_current_user()
+    if not user:
+        return  # check_pin_setup clears sessions of deleted accounts
+    stamp = [user["id"], _account_stamp(user)]
+    saved = session.get("account_stamp") or [None]
+    if user["status"] == "blocked" or (saved[0] == user["id"] and saved != stamp):
+        session.clear()
+    elif saved != stamp:
+        session["account_stamp"] = stamp
 
 
 @app.before_request
@@ -2557,56 +2585,12 @@ def add_run():
         if run_type not in valid_run_types:
             run_type = "easy"
 
-        # Validation: Date
-        if date_str:
-            run_date = parse_date_val(date_str)
-            if not run_date:
-                flash("Invalid date format.", "danger")
-                return redirect(url_for("index"))
-            # +1 day: the runner's local "today" (e.g. India, UTC+5:30) can be ahead of the server's
-            today_date = datetime.now().date() + timedelta(days=1)
-            if run_date > today_date:
-                log_activity(user["id"], "VALIDATION_FAIL", f"Attempted future date: {date_str}")
-                flash("You cannot log runs for future dates.", "danger")
-                return redirect(url_for("index"))
-        else:
-            date_str = datetime.now().strftime("%Y-%m-%d")
-
-        # Validation: Distance (must be positive)
         try:
-            distance = float(distance_str)
-            if distance <= 0:
-                log_activity(user["id"], "VALIDATION_FAIL", f"Invalid distance: {distance}")
-                flash("Distance must be greater than 0 km.", "danger")
-                return redirect(url_for("index"))
-            if distance > 1000:
-                log_activity(user["id"], "VALIDATION_FAIL", f"Invalid distance (over limit): {distance}")
-                flash("Distance cannot exceed 1000 km per run.", "danger")
-                return redirect(url_for("index"))
-        except (ValueError, TypeError):
-            flash("Invalid distance value.", "danger")
-            return redirect(url_for("index"))
-
-        # Validation: Duration (must be positive)
-        try:
-            time_min = float(time_str)
-            if time_min <= 0:
-                log_activity(user["id"], "VALIDATION_FAIL", f"Invalid duration: {time_min}")
-                flash("Duration must be greater than 0 minutes.", "danger")
-                return redirect(url_for("index"))
-        except (ValueError, TypeError):
-            flash("Invalid duration value.", "danger")
-            return redirect(url_for("index"))
-
-        # Validation: Pace (realistic check)
-        pace_check = time_min / distance
-        if pace_check > 30:  # Slower than 30 min/km (very slow walking)
-            log_activity(user["id"], "VALIDATION_FAIL", f"Unrealistic pace (too slow): {pace_check:.2f} min/km")
-            flash("Pace seems unrealistic. Please check your distance and time.", "danger")
-            return redirect(url_for("index"))
-        if pace_check < 2:  # Faster than 2 min/km (world record territory)
-            log_activity(user["id"], "VALIDATION_FAIL", f"Unrealistic pace (too fast): {pace_check:.2f} min/km")
-            flash("Pace seems too fast. Please check your distance and time.", "danger")
+            date_str = validate_run_date(date_str) if date_str else datetime.now().strftime("%Y-%m-%d")
+            distance, time_min = validate_run(distance_str, time_str)
+        except ValidationError as err:
+            log_activity(user["id"], "VALIDATION_FAIL", f"{err} ({date_str[:20]}, {distance_str[:20]} km, {time_str[:20]} min)")
+            flash(str(err), "danger")
             return redirect(url_for("index"))
 
         # Double-tap guard: the same run submitted again within 2 minutes is the
@@ -2670,9 +2654,9 @@ def add_run():
             try:
                 import json as _json
                 candidate_route = _json.loads(route_json_raw)
-                if isinstance(candidate_route, list) and len(candidate_route) >= 2:
+                if len(gps_points(candidate_route)) >= 2:
                     has_gps_points = True
-                    parsed_route = candidate_route
+                    parsed_route = gps_points(candidate_route)
             except Exception as rt_err:
                 print(f"[add_run] route parse error: {rt_err}")
 
@@ -2783,9 +2767,9 @@ def save_run_route(run_id):
         return jsonify({"error": "Unauthorized"}), 401
     try:
         data = request.get_json(silent=True) or {}
-        route = data.get("route", [])
+        route = gps_points(data.get("route"))
         total_distance_km = data.get("total_distance_km")
-        if not route or not isinstance(route, list):
+        if not route:
             return jsonify({"error": "No route data"}), 400
         # Verify run belongs to this user
         conn = get_db()
@@ -2863,7 +2847,8 @@ def delete_run_route(run_id):
         log_activity(user["id"], "DELETE_ROUTE", f"Deleted GPS route for run #{run_id}")
         return jsonify({"success": True, "message": "GPS route data deleted successfully."}), 200
     except Exception as e:
-        return jsonify({"error": f"Failed to delete route: {str(e)}"}), 500
+        app.logger.exception("Failed to delete route.")
+        return jsonify({"error": "Failed to delete route."}), 500
 
 
 @app.route("/api/user/delete-gps-data", methods=["POST", "DELETE"])
@@ -2889,7 +2874,8 @@ def delete_all_user_gps_data():
         log_activity(user["id"], "DELETE_ALL_GPS", "User deleted all GPS route and location history")
         return jsonify({"success": True, "message": "All GPS route data and location history have been deleted."}), 200
     except Exception as e:
-        return jsonify({"error": f"Failed to delete GPS data: {str(e)}"}), 500
+        app.logger.exception("Failed to delete GPS data.")
+        return jsonify({"error": "Failed to delete GPS data."}), 500
 
 
 @app.route("/api/run/<int:run_id>/privacy", methods=["POST"])
@@ -2937,10 +2923,10 @@ def voice_quick_log():
         return jsonify({"error": "No user"}), 401
     try:
         data = request.get_json(silent=True) or {}
-        distance = float(data.get("distance", 0))
-        time_min = float(data.get("time_minutes", 0))
-        if distance <= 0 or time_min <= 0 or distance > 1000:
-            return jsonify({"error": "Invalid distance or duration"}), 400
+        try:
+            distance, time_min = validate_run(data.get("distance"), data.get("time_minutes"))
+        except ValidationError as err:
+            return jsonify({"error": str(err)}), 400
         pace = round(time_min / distance, 2)
         weight = user["weight"] or 70.0
         calories = round(0.7 * weight * distance, 0)
@@ -2965,7 +2951,8 @@ def voice_quick_log():
         conn.close()
         return jsonify({"success": True, "run_id": run_id, "pace": pace, "calories": int(calories)})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        app.logger.exception("Request failed")
+        return jsonify({"error": "Something went wrong. Please try again."}), 500
 
 
 # ---------- SYNC OFFLINE RUN ----------
@@ -3012,44 +2999,13 @@ def sync_offline_run():
             log_activity(user["id"], "SYNC_FAIL", f"Hash mismatch for {temp_id}")
             return jsonify({"error": "Data integrity check failed"}), 400
         
-        # Parse and validate date
         try:
-            run_date = datetime.strptime(date_str, "%Y-%m-%d").date()
-            # +1 day: the runner's local "today" (e.g. UTC+5:30) can be ahead of the server's UTC date
-            today_date = datetime.now().date() + timedelta(days=1)
-            if run_date > today_date:
-                log_activity(user["id"], "SYNC_FAIL", f"Future date in {temp_id}: {date_str}")
-                return jsonify({"error": "Cannot sync future-dated runs"}), 400
-        except ValueError:
-            return jsonify({"error": "Invalid date format"}), 400
-        
-        # Parse and validate distance
-        try:
-            distance = float(distance_str)
-            if distance <= 0:
-                log_activity(user["id"], "SYNC_FAIL", f"Invalid distance in {temp_id}: {distance}")
-                return jsonify({"error": "Distance must be greater than 0"}), 400
-        except (ValueError, TypeError):
-            return jsonify({"error": "Invalid distance value"}), 400
-        
-        # Parse and validate time
-        try:
-            time_min = float(time_str)
-            if time_min <= 0:
-                log_activity(user["id"], "SYNC_FAIL", f"Invalid time in {temp_id}: {time_min}")
-                return jsonify({"error": "Duration must be greater than 0"}), 400
-        except (ValueError, TypeError):
-            return jsonify({"error": "Invalid duration value"}), 400
-        
-        # Validate pace
-        pace_check = time_min / distance
-        if pace_check > 30:
-            log_activity(user["id"], "SYNC_FAIL", f"Unrealistic pace in {temp_id}: {pace_check:.2f}")
-            return jsonify({"error": "Pace too slow (> 30 min/km)"}), 400
-        if pace_check < 2:
-            log_activity(user["id"], "SYNC_FAIL", f"Unrealistic pace in {temp_id}: {pace_check:.2f}")
-            return jsonify({"error": "Pace too fast (< 2 min/km)"}), 400
-        
+            date_str = validate_run_date(date_str)
+            distance, time_min = validate_run(distance_str, time_str)
+        except ValidationError as err:
+            log_activity(user["id"], "SYNC_FAIL", f"{err} ({temp_id})"[:200])
+            return jsonify({"error": str(err)}), 400
+
         # Check for duplicate run
         conn = get_db()
         existing = conn.execute(
@@ -3121,7 +3077,8 @@ def sync_offline_run():
         
     except Exception as e:
         log_activity(user["id"], "SYNC_ERROR", f"Sync exception: {str(e)}")
-        return jsonify({"error": f"Server error: {str(e)}"}), 500
+        app.logger.exception("Something went wrong while saving this run.")
+        return jsonify({"error": "Something went wrong while saving this run."}), 500
 
 
 # ---------- WEEKLY GOAL ----------
@@ -3356,6 +3313,9 @@ def monthly_report_page():
     return render_template("monthly_report.html", report=report)
 
 
+from services.push_service import is_push_service
+
+
 def _push_auth_user():
     """Return the current user for JSON push endpoints, or a safe 401."""
     user = get_current_user()
@@ -3371,7 +3331,7 @@ def _valid_push_subscription(data):
     keys = data.get("keys")
     if (
         not isinstance(endpoint, str)
-        or not endpoint.startswith(("https://", "http://localhost"))
+        or not is_push_service(endpoint)
         or len(endpoint) > 2048
         or not isinstance(keys, dict)
     ):
@@ -3584,7 +3544,10 @@ def update_profile():
         return redirect(url_for("login"))
 
     display_name = request.form.get("display_name")
-    weight = request.form.get("weight")
+    _height, weight, metrics_error = _check_body_metrics(None, request.form.get("weight"))
+    if metrics_error:
+        flash(metrics_error, "danger")
+        return redirect(url_for("index"))
 
     conn = get_db()
     conn.execute("""
@@ -4070,7 +4033,9 @@ def api_set_monthly_goal():
         year = int(data.get("year"))
         month = int(data.get("month"))
         target_km = data.get("target_km")
-    except (ValueError, TypeError):
+        if target_km is not None and str(target_km).strip() != "":
+            target_km = finite_number(target_km)
+    except (ValueError, TypeError, ValidationError):
         return jsonify({"error": "Invalid data"}), 400
         
     conn = get_db()
@@ -4210,6 +4175,7 @@ def send_weekly_summary(user_id):
     weekly_goal = wg_row["goal_km"] if wg_row else None
 
     name              = user["display_name"] or user["username"]
+    safe_name         = html.escape(name)
     total_km          = sum(r["distance_km"] for r in week_runs)
     total_runs_count  = len(week_runs)
     avg_pace          = (sum(r["pace"] for r in week_runs) / total_runs_count) if total_runs_count > 0 else 0
@@ -4237,7 +4203,7 @@ def send_weekly_summary(user_id):
   <div style="background:linear-gradient(135deg,#F5A623 0%,#ff6b35 100%);padding:32px;text-align:center;">
     <div style="font-size:2.5rem;">🏃</div>
     <h1 style="margin:8px 0 4px;color:#000;font-size:1.5rem;font-weight:800;">RunRush</h1>
-    <p style="margin:0;color:rgba(0,0,0,0.65);font-size:0.9rem;">Weekly Summary for {name}</p>
+    <p style="margin:0;color:rgba(0,0,0,0.65);font-size:0.9rem;">Weekly Summary for {safe_name}</p>
   </div>
   <div style="padding:28px 32px;">
     <p style="color:#ccc;margin-top:0;">{motivation}</p>
@@ -4346,6 +4312,7 @@ def change_pin():
     conn.commit()
     conn.close()
 
+    session.pop("account_stamp", None)  # keep this device signed in; the others are signed out
     log_activity(user["id"], "CHANGE_PIN", "User changed PIN")
     flash("PIN changed successfully! 🔒", "success")
     return redirect(url_for("settings"))
@@ -4429,15 +4396,13 @@ def edit_run(run_id):
     # Handle POST request (update)
     if request.method == "POST":
         try:
-            distance = float(request.form["distance"])
-            time_min = float(request.form["time"])
-            run_date = request.form.get("date")
-
-            if distance <= 0 or time_min <= 0:
+            try:
+                distance, time_min = validate_run(request.form.get("distance"), request.form.get("time"))
+                run_date = validate_run_date(request.form.get("date"))
+            except ValidationError as err:
                 conn.close()
-                flash("Distance and time must be positive.", "danger")
+                flash(str(err), "danger")
                 return redirect(url_for("edit_run", run_id=run_id))
-
 
             user_weight = user["weight"] if user["weight"] is not None else DEFAULT_WEIGHT
             pace, calories = calc_stats(distance, time_min, user_weight)
@@ -4850,7 +4815,8 @@ def parse_import():
     except Exception as e:
         import traceback
         print("PARSE IMPORT ERROR:", traceback.format_exc())
-        return jsonify({"error": f"Failed to parse CSV file: {str(e)}"}), 500
+        app.logger.exception("Failed to read this CSV file.")
+        return jsonify({"error": "Failed to read this CSV file."}), 500
 
 
 @app.route("/api/confirm-import", methods=["POST"])
@@ -4868,6 +4834,16 @@ def confirm_import():
     if not runs_to_import or not isinstance(runs_to_import, list):
         return jsonify({"error": "No runs provided for import"}), 400
 
+    # Check every row before saving any: a bad one stops the whole import
+    for number, item in enumerate(runs_to_import, start=1):
+        if not isinstance(item, dict):
+            return jsonify({"error": f"Run {number}: not a run."}), 400
+        try:
+            item["date"] = validate_run_date(item.get("date"))
+            item["distance"], item["time"] = validate_run(item.get("distance"), item.get("time"))
+        except ValidationError as err:
+            return jsonify({"error": f"Run {number}: {err}"}), 400
+
     user_weight = user["weight"] if user["weight"] is not None else DEFAULT_WEIGHT
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -4876,9 +4852,7 @@ def confirm_import():
     
     try:
         for item in runs_to_import:
-            date_str = str(item.get("date", "")).strip()
-            distance = float(item.get("distance", 0))
-            time_min = float(item.get("time", 0))
+            date_str, distance, time_min = item["date"], item["distance"], item["time"]
             notes = str(item.get("notes", "")).strip()[:500] or "Imported from Strava"
             run_type = str(item.get("run_type", "easy")).strip()
             if run_type not in {"easy", "tempo", "long", "interval", "race"}:
@@ -4919,7 +4893,8 @@ def confirm_import():
         conn.close()
         import traceback
         print("BATCH IMPORT ROLLBACK:", traceback.format_exc())
-        return jsonify({"error": f"Database import failed. All changes rolled back: {str(e)}"}), 500
+        app.logger.exception("The import failed, so nothing was saved.")
+        return jsonify({"error": "The import failed, so nothing was saved."}), 500
 
     all_awarded = []
     if inserted_ids:
@@ -5646,6 +5621,11 @@ def confirm_screenshot_import():
     if time_min < 0.1 or time_min > 1440:
         return jsonify({"error": "Duration must be between 0.1 and 1440 minutes (24 h)"}), 400
 
+    try:
+        validate_run(distance, time_min)
+    except ValidationError as err:
+        return jsonify({"error": str(err)}), 400
+
     date_str = str(payload.get("date") or "").strip()
     if not date_str:
         date_str = datetime.now().strftime("%Y-%m-%d")
@@ -5731,7 +5711,8 @@ def confirm_screenshot_import():
         conn.close()
         import traceback
         print("SCREENSHOT IMPORT ROLLBACK:", traceback.format_exc())
-        return jsonify({"error": f"Database error: {str(e)}"}), 500
+        app.logger.exception("This run could not be saved.")
+        return jsonify({"error": "This run could not be saved."}), 500
 
     conn.close()
 
@@ -6174,8 +6155,16 @@ def register():
         if len(pin) < 4 or not pin.isdigit():
             return render_template("register.html", error="Use a 4+ digit numeric PIN.", show_db_notice=date.today() < ANNOUNCEMENT_EXPIRES)
 
+        try:
+            username = validate_username(username)
+        except ValidationError as err:
+            return render_template("register.html", error=str(err), show_db_notice=date.today() < ANNOUNCEMENT_EXPIRES)
+
         hashed_pin = bcrypt.generate_password_hash(pin)
         conn = get_db()
+        if conn.execute("SELECT 1 FROM users WHERE LOWER(username) = LOWER(?)", (username,)).fetchone():
+            conn.close()
+            return render_template("register.html", error="Username already taken.", show_db_notice=date.today() < ANNOUNCEMENT_EXPIRES)
         try:
             conn.execute(
                 "INSERT INTO users (username, pin) VALUES (?, ?)",
@@ -6189,8 +6178,7 @@ def register():
         conn.close()
 
         session.pop("guest", None)
-        session["user_id"] = user["id"]
-        session["username"] = username
+        sign_in_session(user["id"], username)
         session["pending_onboarding"] = True
         return redirect(url_for("onboarding"))
 
@@ -6250,8 +6238,8 @@ def onboarding():
         height, weight = None, None
 
     try:
-        weekly_goal = float(weekly_goal_raw) if weekly_goal_raw else None
-    except ValueError:
+        weekly_goal = finite_number(weekly_goal_raw) if weekly_goal_raw else None
+    except ValidationError:
         weekly_goal = None
 
     conn = get_db()
@@ -6307,8 +6295,7 @@ def dev_login():
         return render_template("login.html", error="Dev account not found in database.", show_db_notice=date.today() < ANNOUNCEMENT_EXPIRES)
     
     session.permanent = True
-    session["user_id"] = user["id"]
-    session["username"] = user["username"]
+    sign_in_session(user["id"], user["username"])
     session["just_logged_in"] = True
     
     if user["status"] == "blocked":
@@ -6384,8 +6371,7 @@ def login():
 
         session.pop("guest", None)
         session.permanent = True
-        session["user_id"] = user["id"]
-        session["username"] = user["username"]
+        sign_in_session(user["id"], user["username"])
         session["just_logged_in"] = True
 
         # Check if blocked
@@ -6453,7 +6439,8 @@ def google_auth():
         if not userinfo:
             userinfo = oauth.google.userinfo()
     except Exception as e:
-        flash(f"Google login failed: {str(e)}", "danger")
+        app.logger.warning("Google sign-in failed: %s", type(e).__name__)
+        flash("Google sign-in didn't work. Please try again.", "danger")
         return redirect(url_for("login"))
         
     google_id = userinfo.get('sub')
@@ -6502,8 +6489,7 @@ def google_auth():
         
         # Log them in
         session.permanent = True
-        session["user_id"] = user["id"]
-        session["username"] = user["username"]
+        sign_in_session(user["id"], user["username"])
         session["just_logged_in"] = True
         if user["status"] == "blocked":
             session.clear()
@@ -6514,9 +6500,7 @@ def google_auth():
         conn.execute(
             "UPDATE users SET last_login = ?, "
             "email = COALESCE(NULLIF(email, ''), ?), "
-            "google_email = ?, "
-            "email_monthly_summary = 1, "
-            "email_weekly_summary = 1 "
+            "google_email = ? "
             "WHERE id = ?",
             (now_str, email, email, user["id"])
         )
@@ -6537,9 +6521,7 @@ def google_auth():
         user_id = session['user_id']
         conn.execute(
             "UPDATE users SET google_id = ?, google_email = ?, "
-            "email = COALESCE(NULLIF(email, ''), ?), "
-            "email_monthly_summary = 1, "
-            "email_weekly_summary = 1 "
+            "email = COALESCE(NULLIF(email, ''), ?) "
             "WHERE id = ?",
             (google_id, email, email, user_id)
         )
@@ -6567,7 +6549,7 @@ def google_auth():
     base_username = email.split('@')[0]
     username = base_username
     counter = 2
-    while conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone():
+    while conn.execute("SELECT id FROM users WHERE LOWER(username) = LOWER(?)", (username,)).fetchone():
         username = f"{base_username}{counter}"
         counter += 1
         
@@ -6581,8 +6563,7 @@ def google_auth():
         new_user = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
         
         session.permanent = True
-        session["user_id"] = new_user["id"]
-        session["username"] = username
+        sign_in_session(new_user["id"], username)
         session["just_logged_in"] = True
         session["pending_onboarding"] = True
         log_activity(new_user["id"], "REGISTER", "User registered via Google")
@@ -6634,7 +6615,7 @@ def _recovery_session_valid():
     if not expires_at_str:
         return False
     try:
-        expires_at = datetime.strptime(expires_at_str, "%Y-%m-%d %H:%M:%S")
+        expires_at = datetime.strptime(expires_at_str, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
     except ValueError:
         return False
     return datetime.now(timezone.utc) < expires_at
@@ -6997,6 +6978,7 @@ def set_pin():
         conn.commit()
         conn.close()
         
+        session.pop("account_stamp", None)
         flash("PIN successfully set! Welcome to RunRush.", "success")
         if not is_onboarding_complete(user):
             return redirect(url_for("onboarding"))
@@ -7566,8 +7548,8 @@ def set_weekly_goal():
         return jsonify({"error": "Missing goal_km"}), 400
         
     try:
-        goal_km = float(data['goal_km'])
-    except ValueError:
+        goal_km = finite_number(data['goal_km'])
+    except ValidationError:
         return jsonify({"error": "Invalid goal_km"}), 400
         
     if goal_km <= 0 or goal_km > 500:
@@ -8270,7 +8252,8 @@ def api_create_challenge():
             return jsonify({"error": str(val_err)}), 400
         except Exception as exc:
             conn.close()
-            return jsonify({"error": f"Failed to create group challenge: {exc}"}), 500
+            app.logger.exception("Failed to create group challenge.")
+            return jsonify({"error": "Failed to create group challenge."}), 500
 
         # Send in-app notification to each invited runner
         challenger_name = user["display_name"] or user["username"]
@@ -8346,7 +8329,8 @@ def api_create_challenge():
         return jsonify({"error": str(val_err)}), 400
     except Exception as exc:
         conn.close()
-        return jsonify({"error": f"Failed to create challenge: {exc}"}), 500
+        app.logger.exception("Failed to create challenge.")
+        return jsonify({"error": "Failed to create challenge."}), 500
 
     # Notification for opponent
     challenger_name = user["display_name"] or user["username"]
@@ -8691,7 +8675,8 @@ def api_challenge_accept(challenge_id):
         return jsonify({"error": msg}), status_code
     except Exception as exc:
         conn.close()
-        return jsonify({"error": f"Failed to accept challenge: {exc}"}), 500
+        app.logger.exception("Failed to accept challenge.")
+        return jsonify({"error": "Failed to accept challenge."}), 500
 
 
 @app.route("/api/challenges/<int:challenge_id>/reject", methods=["POST"])
@@ -8739,7 +8724,8 @@ def api_challenge_reject(challenge_id):
         return jsonify({"error": msg}), status_code
     except Exception as exc:
         conn.close()
-        return jsonify({"error": f"Failed to reject challenge: {exc}"}), 500
+        app.logger.exception("Failed to reject challenge.")
+        return jsonify({"error": "Failed to reject challenge."}), 500
 
 
 @app.route("/api/challenges/<int:challenge_id>/cancel", methods=["POST"])
@@ -8781,7 +8767,8 @@ def api_challenge_cancel(challenge_id):
         return jsonify({"error": msg}), status_code
     except Exception as exc:
         conn.close()
-        return jsonify({"error": f"Failed to cancel challenge: {exc}"}), 500
+        app.logger.exception("Failed to cancel challenge.")
+        return jsonify({"error": "Failed to cancel challenge."}), 500
 
 
 @app.route("/api/challenges/<int:challenge_id>/participants/<int:participant_id>/cancel", methods=["POST"])
@@ -8815,7 +8802,8 @@ def api_challenge_cancel_participant(challenge_id, participant_id):
         return jsonify({"error": msg}), status_code
     except Exception as exc:
         conn.close()
-        return jsonify({"error": f"Failed to cancel participant invitation: {exc}"}), 500
+        app.logger.exception("Failed to cancel participant invitation.")
+        return jsonify({"error": "Failed to cancel participant invitation."}), 500
 
 
 @app.route("/api/challenges/ongoing", methods=["GET"])
@@ -9301,10 +9289,10 @@ def api_goals_ai_generate():
     if target_distance_raw is None or str(target_distance_raw).strip() == "":
         return jsonify({"error": "Target race distance in kilometres is mandatory."}), 400
     try:
-        target_distance_km = float(target_distance_raw)
+        target_distance_km = finite_number(target_distance_raw)
         if target_distance_km <= 0 or target_distance_km > 300:
             return jsonify({"error": "Please provide a valid race distance between 1 and 300 km."}), 400
-    except (ValueError, TypeError):
+    except ValidationError:
         return jsonify({"error": "Invalid race distance format."}), 400
 
     # 2. Mandatory Target Race Date
@@ -9353,12 +9341,19 @@ def api_goals_post():
         return jsonify({"error": "Unauthorized"}), 401
         
     user = get_current_user()
-    data = request.json or {}
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
     
     goal_type = data.get("goal_type", "race_plan")
-    target_distance_km = float(data.get("target_distance_km", 0))
-    target_date = data.get("target_date")
-    days_per_week = int(data.get("days_per_week", 3))
+    try:
+        target_distance_km = finite_number(data.get("target_distance_km"), "Enter a distance in km.")
+        days_per_week = int(finite_number(data.get("days_per_week", 3), "Choose how many days a week."))
+        target_date = data.get("target_date")
+        datetime.strptime(str(target_date), "%Y-%m-%d")
+    except ValidationError as err:
+        return jsonify({"status": "error", "error": str(err)}), 400
+    except ValueError:
+        return jsonify({"status": "error", "error": "Choose a target date."}), 400
     dashboard_pinned = bool(data.get("dashboard_pinned", False))
     race_name = data.get("race_name") or f"{target_distance_km:g} km Race Target"
     
@@ -9381,7 +9376,6 @@ def api_goals_post():
         }), 400
         
     conn = get_db()
-    from datetime import datetime
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
     if dashboard_pinned:
@@ -9455,10 +9449,12 @@ def api_goals_extend(goal_id):
         return jsonify({"error": "Unauthorized"}), 401
     user = get_current_user()
     
-    data = request.get_json()
-    new_date = data.get("new_date")
-    if not new_date:
-        return jsonify({"status": "error", "message": "Missing new_date"}), 400
+    data = request.get_json(silent=True)
+    new_date = data.get("new_date") if isinstance(data, dict) else None
+    try:
+        datetime.strptime(str(new_date), "%Y-%m-%d")
+    except ValueError:
+        return jsonify({"status": "error", "message": "Choose a date (YYYY-MM-DD)."}), 400
         
     # Optional: could do validation that it's in the future
         
@@ -9523,7 +9519,7 @@ def get_badges():
         if medal:
             result.append(medal)
     except Exception as e:
-        logger.warning(f"Failed to get friendly challenge medal for user {user['id']}: {e}")
+        app.logger.warning(f"Failed to get friendly challenge medal for user {user['id']}: {e}")
         
     return jsonify({"status": "success", "badges": result})
 
@@ -9580,6 +9576,9 @@ def get_badge_progress():
 # ---------------------------------------------------------------------------
 # PUBLIC PROFILE — Avatar, Bio/Next-Race, Public Data, Profile Page
 # ---------------------------------------------------------------------------
+
+# Older accounts can differ only by letter case; the exact spelling wins.
+EXACT_USERNAME_FIRST = " ORDER BY CASE WHEN username = ? THEN 0 ELSE 1 END, id LIMIT 1"
 
 MAX_AVATAR_SIZE = 5 * 1024 * 1024  # 5 MB
 ALLOWED_AVATAR_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -9649,8 +9648,9 @@ def serve_avatar(username):
     """Serve a user's avatar image. Returns 404 if no avatar set."""
     conn = get_db()
     row = conn.execute(
-        "SELECT avatar_image, avatar_mime_type FROM users WHERE LOWER(username) = LOWER(?) AND COALESCE(status, 'active') != 'blocked'",
-        (username,)
+        "SELECT avatar_image, avatar_mime_type FROM users WHERE LOWER(username) = LOWER(?) AND COALESCE(status, 'active') != 'blocked'"
+        + EXACT_USERNAME_FIRST,
+        (username, username)
     ).fetchone()
     conn.close()
 
@@ -9677,8 +9677,8 @@ def update_profile_details():
     import bleach
     data = request.get_json() or {}
 
-    bio = data.get("bio", "")
-    next_race = data.get("next_race", "")
+    bio = str(data.get("bio") or "")
+    next_race = str(data.get("next_race") or "")
 
     # Length validation
     if len(bio) > 200:
@@ -9712,8 +9712,9 @@ def api_public_profile(username):
     conn = get_db()
     target = conn.execute(
         "SELECT id, username, display_name, profile_emoji, bio, next_race, avatar_image, avatar_mime_type "
-        "FROM users WHERE LOWER(username) = LOWER(?) AND COALESCE(status, 'active') != 'blocked'",
-        (username,)
+        "FROM users WHERE LOWER(username) = LOWER(?) AND COALESCE(status, 'active') != 'blocked'"
+        + EXACT_USERNAME_FIRST,
+        (username, username)
     ).fetchone()
 
     if not target:
@@ -9730,15 +9731,13 @@ def api_public_profile(username):
     runs_agg = conn.execute(
         "SELECT COUNT(*) as run_count, "
         "COALESCE(SUM(distance_km), 0) as total_distance_km, "
-        "COALESCE(SUM(time_min), 0) as total_time_min, "
-        "COALESCE(MAX(distance_km), 0) as longest_run_km "
+        "COALESCE(SUM(time_min), 0) as total_time_min "
         "FROM runs WHERE user_id = ?",
         (target_id,)
     ).fetchone()
     run_count         = runs_agg["run_count"] if runs_agg else 0
     total_distance_km = round(runs_agg["total_distance_km"], 2) if runs_agg else 0.0
     total_time_min    = round(runs_agg["total_time_min"], 1) if runs_agg else 0.0
-    longest_run_km    = round(runs_agg["longest_run_km"], 2) if runs_agg else 0.0
     avg_pace        = round(total_time_min / total_distance_km, 2) if total_distance_km > 0 else 0.0
 
     # --- Social counts ---
@@ -9767,8 +9766,12 @@ def api_public_profile(username):
         ).fetchone() is not None
 
     # --- Personal bests (reuse helper) ---
-    personal_bests = get_personal_bests_for_user(target_id, conn)
+    # Totals count every run, as the leaderboard does. Single runs (longest,
+    # bests, heatmap days) come only from runs the viewer is allowed to see.
+    personal_bests = get_personal_bests_for_user(target_id, conn, public_only=not is_own_profile)
     conn.close()
+    longest = personal_bests["longest_distance"]
+    longest_run_km = round(longest["distance_km"], 2) if longest else 0.0
 
     # --- Badges (reuse helper) ---
     badges = get_badges_status_for_user(target_id)
@@ -9819,8 +9822,9 @@ def api_user_heatmap(username):
     """Public heatmap data for a specific user (past 365 days)."""
     conn = get_db()
     target = conn.execute(
-        "SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND COALESCE(status, 'active') != 'blocked'",
-        (username,)
+        "SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND COALESCE(status, 'active') != 'blocked'"
+        + EXACT_USERNAME_FIRST,
+        (username, username)
     ).fetchone()
 
     if not target:
@@ -9829,7 +9833,9 @@ def api_user_heatmap(username):
 
     today = date.today()
     start_date = today - timedelta(days=364)
-    if profile_hidden_from(target["id"], get_current_user()):
+    viewer = get_current_user()
+    only_public = "" if viewer and viewer["id"] == target["id"] else PUBLIC_RUNS_ONLY
+    if profile_hidden_from(target["id"], viewer):
         conn.close()
         return jsonify({"days": [
             {"date": (start_date + timedelta(days=i)).strftime("%Y-%m-%d"), "km": 0} for i in range(365)
@@ -9837,7 +9843,7 @@ def api_user_heatmap(username):
 
     runs = conn.execute(
         "SELECT date, SUM(distance_km) as total FROM runs "
-        "WHERE user_id = ? AND date >= ? GROUP BY date ORDER BY date ASC",
+        "WHERE user_id = ? AND date >= ?" + only_public + " GROUP BY date ORDER BY date ASC",
         (target["id"], start_date.strftime("%Y-%m-%d"))
     ).fetchall()
     conn.close()
@@ -9860,8 +9866,9 @@ def public_profile(username):
     """
     conn = get_db()
     target = conn.execute(
-        "SELECT id, username, display_name, profile_emoji, height, weight FROM users WHERE LOWER(username) = LOWER(?) AND COALESCE(status, 'active') != 'blocked'",
-        (username,)
+        "SELECT id, username, display_name, profile_emoji, height, weight FROM users WHERE LOWER(username) = LOWER(?) AND COALESCE(status, 'active') != 'blocked'"
+        + EXACT_USERNAME_FIRST,
+        (username, username)
     ).fetchone()
     conn.close()
 
@@ -9871,7 +9878,7 @@ def public_profile(username):
 
     viewer = get_current_user()
     viewer_username = viewer["username"] if viewer else None
-    is_own_profile = viewer is not None and viewer["username"] == username
+    is_own_profile = viewer is not None and viewer["id"] == target["id"]
 
     # Is the viewer already following this profile?
     is_following = False
@@ -9985,7 +9992,8 @@ def create_admin_notification():
         conn.commit()
     except Exception as e:
         conn.rollback()
-        return jsonify({"error": str(e)}), 500
+        app.logger.exception("Request failed")
+        return jsonify({"error": "Something went wrong. Please try again."}), 500
     finally:
         conn.close()
         
@@ -9997,7 +10005,7 @@ def get_user_notifications():
         return jsonify({"error": "Unauthorized"}), 401
     
     user = get_current_user()
-    limit = int(request.args.get("limit", 20))
+    limit = min(100, max(1, request.args.get("limit", 20, type=int)))
     
     conn = get_db()
     rows = conn.execute(
@@ -10196,8 +10204,8 @@ def api_beacon_create():
             base_url=request.host_url
         )
         return jsonify({"success": True, "beacon": beacon})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    except (TypeError, ValueError):
+        return jsonify({"error": "That beacon update could not be read."}), 400
 
 
 @app.route("/api/beacon/active", methods=["GET"])
@@ -10247,8 +10255,8 @@ def api_beacon_ping(token):
         return jsonify({"error": "Beacon not found"}), 404
     except PermissionError:
         return jsonify({"error": "Forbidden"}), 403
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    except (TypeError, ValueError):
+        return jsonify({"error": "That beacon update could not be read."}), 400
 
 
 @app.route("/api/beacon/<token>/finish", methods=["POST"])
@@ -10271,8 +10279,8 @@ def api_beacon_finish(token):
         return jsonify({"error": "Beacon not found"}), 404
     except PermissionError:
         return jsonify({"error": "Forbidden"}), 403
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    except (TypeError, ValueError):
+        return jsonify({"error": "That beacon update could not be read."}), 400
 
 
 @app.route("/api/beacon/<token>/cancel", methods=["POST"])
@@ -10287,8 +10295,8 @@ def api_beacon_cancel(token):
         return jsonify({"error": "Beacon not found"}), 404
     except PermissionError:
         return jsonify({"error": "Forbidden"}), 403
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    except (TypeError, ValueError):
+        return jsonify({"error": "That beacon update could not be read."}), 400
 
 
 @app.route("/api/beacon/<token>/status", methods=["GET"])

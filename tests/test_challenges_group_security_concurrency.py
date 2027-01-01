@@ -176,7 +176,7 @@ def test_blocked_user_restrictions(client, sec_users):
         "start_date": "2026-11-15",
         "end_date": "2026-11-22"
     })
-    assert res_b.status_code == 403
+    assert res_b.status_code == 401  # blocked accounts are signed out
 
 
 def test_duplicate_pending_group_invitations_prevented(client, sec_users):

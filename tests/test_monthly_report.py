@@ -112,7 +112,7 @@ def test_comparison_handles_empty_current_month_against_active_previous_month(ap
     crash. _comparison() used to only guard `previous is None`, so
     `current - previous` raised TypeError when current was None instead.
     """
-    user_id = _user(client, "monthly_report_no_current_activity")
+    user_id = _user(client, "report_no_current_activity")
     with app.app_context():
         conn = get_db()
         _run(conn, user_id, "2026-05-10", 10, 60, 6)

@@ -364,6 +364,11 @@
                         return;
                     }
                     
+                    const escapeHtml = value => {
+                        const box = document.createElement('div');
+                        box.textContent = value == null ? '' : value;
+                        return box.innerHTML;
+                    };
                     data.notifications.forEach(n => {
                         const tr = document.createElement('tr');
                         const dateStr = new Date(n.created_at).toLocaleString();
@@ -376,10 +381,10 @@
                         
                         tr.innerHTML = `
                             <td class="text-muted small">${dateStr}</td>
-                            <td><strong class="d-block">${n.title}</strong><small class="text-muted">${n.message}</small></td>
-                            <td>${n.audience_type}</td>
-                            <td><span class="badge-type" style="background: ${badgeColor}22; color: ${badgeColor}; border: 1px solid ${badgeColor}44;">${n.type}</span></td>
-                            <td>@${n.creator_username}</td>
+                            <td><strong class="d-block">${escapeHtml(n.title)}</strong><small class="text-muted">${escapeHtml(n.message)}</small></td>
+                            <td>${escapeHtml(n.audience_type)}</td>
+                            <td><span class="badge-type" style="background: ${badgeColor}22; color: ${badgeColor}; border: 1px solid ${badgeColor}44;">${escapeHtml(n.type)}</span></td>
+                            <td>@${escapeHtml(n.creator_username)}</td>
                         `;
                         tbody.appendChild(tr);
                     });
