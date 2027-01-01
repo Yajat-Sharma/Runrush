@@ -153,6 +153,8 @@ def test_monthly_prompt_is_recalculated_each_open_and_maybe_later_has_no_state(a
 def test_popup_opt_out_is_persistent_and_settings_can_reenable(app, client, monkeypatch):
     _user(client, "monthly_report_optout")
     client.post("/login", data={"username": "monthly_report_optout", "pin": "1234"})
+    client.post("/onboarding", data={"display_name": "Runner", "profile_emoji": "\U0001F45F"})
+    client.post("/add", data={"distance": "5", "time": "30"})
     monkeypatch.setattr(monthly_report, "_monthly_report_today_from_request", lambda: date(2026, 11, 1))
 
     assert client.get("/api/monthly-report/prompt").get_json()["available"] is True
@@ -170,6 +172,8 @@ def test_popup_opt_out_is_persistent_and_settings_can_reenable(app, client, monk
 def test_view_does_not_suppress_popup_and_detailed_report_is_accessible(app, client, monkeypatch):
     _user(client, "monthly_report_view")
     client.post("/login", data={"username": "monthly_report_view", "pin": "1234"})
+    client.post("/onboarding", data={"display_name": "Runner", "profile_emoji": "\U0001F45F"})
+    client.post("/add", data={"distance": "5", "time": "30"})
     monkeypatch.setattr(monthly_report, "_monthly_report_today_from_request", lambda: date(2026, 11, 2))
 
     assert client.get("/api/monthly-report/prompt").get_json()["available"] is True
@@ -203,3 +207,12 @@ def test_popup_frontend_has_repeatable_later_and_persistent_opt_out_actions():
     assert "window.location.assign(`/monthly-report?${params.toString()}`)" in script
     assert "body: JSON.stringify({action: 'opt_out'})" in script
     assert "local_date: localDate" in script
+
+
+def test_new_runner_is_not_greeted_by_an_empty_report(client, monkeypatch):
+    monkeypatch.setattr(monthly_report, "_monthly_report_today_from_request", lambda: date(2026, 11, 1))
+    client.post("/register", data={"username": "brand_new", "pin": "1234"})
+    client.post("/onboarding", data={"display_name": "New", "profile_emoji": "\U0001F45F"})
+    assert client.get("/api/monthly-report/prompt").get_json()["available"] is False
+    client.post("/add", data={"distance": "5", "time": "30"})
+    assert client.get("/api/monthly-report/prompt").get_json()["available"] is True

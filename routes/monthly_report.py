@@ -74,8 +74,10 @@ def monthly_report_prompt():
     preference = conn.execute(
         "SELECT popup_enabled FROM monthly_report_preferences WHERE user_id = ?", (user["id"],)
     ).fetchone()
+    # Someone who just signed up has nothing to report: let them meet the welcome slides instead
+    has_run = conn.execute("SELECT 1 FROM runs WHERE user_id = ? LIMIT 1", (user["id"],)).fetchone()
     conn.close()
-    if preference and not preference["popup_enabled"]:
+    if not has_run or (preference and not preference["popup_enabled"]):
         return jsonify({"available": False})
 
     from services.monthly_report_service import build_monthly_report
