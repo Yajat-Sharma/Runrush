@@ -1139,9 +1139,9 @@ def generate_ai_training_plan(
     # 6. Coach Strategy Tips (Professional, telemetry-driven)
     coach_notes = [
         f"**Pacing Discipline**: For your {target_distance_km:g} km goal, start the first 30% of the race conservatively. Running the second half strong is the proven secret to a personal best.",
-        f"**Hydration & Fuel**: On runs longer than 60 minutes, practice drinking water or electrolyte fluids every 20-30 minutes so your stomach is well-adapted for race day.",
-        f"**Recovery Architecture**: Muscles adapt and get stronger during rest and sleep. Aim for 7-8 hours of sleep and honor your recovery days.",
-        f"**Gear & Protocol Validation**: Nothing new on race day. Wear the shoes, socks, and gear you've thoroughly tested during your long runs."
+        "**Hydration & Fuel**: On runs longer than 60 minutes, practice drinking water or electrolyte fluids every 20-30 minutes so your stomach is well-adapted for race day.",
+        "**Recovery Architecture**: Muscles adapt and get stronger during rest and sleep. Aim for 7-8 hours of sleep and honor your recovery days.",
+        "**Gear & Protocol Validation**: Nothing new on race day. Wear the shoes, socks, and gear you've thoroughly tested during your long runs."
     ]
 
     # Optional AI commentary enhancement with Gemini

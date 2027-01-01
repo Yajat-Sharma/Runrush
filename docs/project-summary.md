@@ -55,7 +55,11 @@ The project is a Flask running tracker with authentication, admin/user roles, pe
 
 ```text
 RunRush/
-├── app.py                      # Main entry point. Defines all Flask routes and server logic.
+├── app.py                      # Main entry point. Loads core.py and routes/.
+├── core.py                     # The Flask app: security headers, sessions, sign-in helpers.
+├── routes/                     # Pages and endpoints, one module per feature.
+├── schema_setup.py             # Table creation and startup top-ups.
+├── cli.py                      # Maintenance commands.
 ├── db.py                       # Unified DB abstraction layer (wraps SQLite & psycopg2).
 ├── ml_predictor.py             # Machine learning pipeline for run pace/distance predictions.
 ├── config.py                   # Configuration environment loader.
@@ -63,7 +67,6 @@ RunRush/
 ├── requirements.txt            # Production dependencies.
 ├── .env.example                # Environment variable template (never commit .env).
 │
-├── blueprints/                 # Route modules.
 ├── models/                     # Data models.
 ├── services/                   # Authentication, runs, goals, social, and other services.
 ├── utils/                      # Shared validators, decorators, and utilities.
@@ -92,8 +95,8 @@ RunRush/
 RunRush utilizes a monolithic architecture with server-side rendering, enhanced by asynchronous client-side API calls.
 
 1.  **Client Tier (Browser):** Renders Jinja2 templates. Much of the dashboard is dynamically hydrated using JavaScript `fetch` calls to internal API endpoints.
-2.  **Routing Tier (`app.py`):** Flask handles incoming HTTP requests, enforces `require_login()` session checks, and routes API requests.
-3.  **Service Tier (`services/`):** Business logic is decoupled from routing. E.g., when a run is added, `app.py` calls `run_service.py` to calculate pace, which then calls `streak_service.py` and `badge_service.py` to update user progress.
+2.  **Routing Tier (`core.py`, `routes/`):** Flask handles incoming HTTP requests, enforces `require_login()` session checks, and routes API requests.
+3.  **Service Tier (`services/`):** Business logic is decoupled from routing. E.g., every way of saving a run calls `save_run` and then `after_run_saved` in `run_service.py`, which updates totals, streaks, badges, challenges and the training plan.
 4.  **Data Access Tier (`db.py`):** Intercepts raw SQL queries and routes them to either `sqlite3` or `psycopg2` based on the environment configuration, standardizing the return payload to a dictionary-like row format.
 5.  **Database:** Persistent storage for user records, run metrics, and system metadata.
 

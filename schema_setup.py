@@ -289,6 +289,30 @@ def init_db():
             )
         """)
 
+        # Notifications (migration 006)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS notifications (
+                id SERIAL PRIMARY KEY,
+                title TEXT NOT NULL,
+                message TEXT NOT NULL,
+                type TEXT NOT NULL,
+                created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                expires_at TIMESTAMP,
+                audience_type TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'SENT'
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS user_notifications (
+                id SERIAL PRIMARY KEY,
+                notification_id INTEGER NOT NULL REFERENCES notifications(id) ON DELETE CASCADE,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                delivered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                read_at TIMESTAMP,
+                UNIQUE(notification_id, user_id)
+            )
+        """)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS web_push_subscriptions (
                 id SERIAL PRIMARY KEY,

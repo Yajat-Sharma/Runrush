@@ -43,7 +43,7 @@ print(f"[RunRush DB] Environment: {os.environ.get('FLASK_ENV', 'development')}")
 if USE_PG:
     import psycopg2
     import psycopg2.extras
-    from psycopg2 import pool
+    import psycopg2.pool
     from psycopg2.extensions import register_type, new_type
     
     # Force PostgreSQL to return TIMESTAMP (1114) and TIMESTAMPTZ (1184) as string 
@@ -281,8 +281,8 @@ def get_db():
                 approved_url = os.environ.get("APPROVED_TEST_DB_URL")
                 if DATABASE_URL != approved_url:
                     raise RuntimeError(
-                        f"Test database connection blocked! "
-                        f"Production URL detected but not explicitly approved via APPROVED_TEST_DB_URL."
+                        "Test database connection blocked! "
+                        "Production URL detected but not explicitly approved via APPROVED_TEST_DB_URL."
                     )
             
             # Ensure pg_pool exists in namespace even if USE_PG was False at import

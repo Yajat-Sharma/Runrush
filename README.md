@@ -93,15 +93,18 @@ copy .env.example .env                           # macOS/Linux: cp .env.example 
 python app.py
 ```
 
+To try the app with made-up runners and a temporary database instead, run `python scripts/serve_safe.py` and open `http://localhost:5050`.
+
 Open `http://localhost:5000`. SQLite is used by default — no database setup required for local dev. See [`.env.example`](.env.example) for optional keys (Gemini AI, Web Push, PostgreSQL).
 
 ## Testing
 
 ```bash
-pytest -q
+python scripts/check.py              # tests, lint and security scan
+python scripts/check.py --postgres   # the same, plus tests on a temporary local Postgres
 ```
 
-690+ tests cover unit logic, migrations, challenge concurrency, CSP template compliance, and AI retrieval, all against an isolated in-memory database.
+900+ tests cover unit logic, migrations, challenge concurrency, CSP template compliance, and AI retrieval, all against an isolated in-memory database.
 
 ## Deployment
 
