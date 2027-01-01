@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "runrush-safe",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["scripts/serve_safe.py"],
+      "port": 5050
+    },
+    {
       "name": "runrush",
       "runtimeExecutable": "python",
       "runtimeArgs": ["app.py"],

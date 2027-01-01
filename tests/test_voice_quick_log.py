@@ -18,7 +18,7 @@ def test_voice_quick_log_rejects_invalid_values(auth_client):
     )
 
     assert response.status_code == 400
-    assert response.json["error"] == "Invalid distance or duration"
+    assert response.json["error"] == "Distance must be greater than 0 km."
 
 
 def test_voice_quick_log_saves_run(auth_client, app):

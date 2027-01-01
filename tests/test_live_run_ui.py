@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 from db import get_db
+from tests.page_source import page_source
 
 WORKSPACE = Path(__file__).parent.parent
 
@@ -24,7 +25,7 @@ def test_live_run_modal_template_structure():
     """Verify _live_run_modal.html contains all Phase 1 and Phase 2 required elements."""
     modal_file = WORKSPACE / "templates" / "partials" / "_live_run_modal.html"
     assert modal_file.exists(), "_live_run_modal.html must exist"
-    content = modal_file.read_text(encoding="utf-8")
+    content = page_source(modal_file)
 
     # 1. Header: Font Awesome icon and Live run title (runner emoji removed)
     assert 'fa-person-running' in content
@@ -228,7 +229,7 @@ def test_server_verification_status_start_anyway_vs_gps(auth_client, app):
 def test_finish_button_accessibility_and_progress_ring():
     """Verify Finish button has aria-live, aria-hidden progress ring, and text equivalent."""
     modal_file = WORKSPACE / "templates" / "partials" / "_live_run_modal.html"
-    content = modal_file.read_text(encoding="utf-8")
+    content = page_source(modal_file)
 
     # Progress ring has aria-hidden
     assert '<span class="lrt-finish-ring-wrap" aria-hidden="true">' in content
@@ -252,7 +253,7 @@ def test_csp_img_src_includes_cartodb_hosts(client):
 def test_accent_color_token_defined_and_used():
     """Verify --accent token is defined on #liveRunOverlay and used for modal styling."""
     modal_file = WORKSPACE / "templates" / "partials" / "_live_run_modal.html"
-    content = modal_file.read_text(encoding="utf-8")
+    content = page_source(modal_file)
 
     assert '--accent: var(--accent-lime, #22C55E);' in content
     assert 'color:var(--accent);' in content or 'background:var(--accent);' in content

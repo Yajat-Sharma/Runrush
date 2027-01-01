@@ -222,8 +222,9 @@ def get_follow_list(target_username, which, viewer_id):
     """People who follow `target_username` (which='followers') or whom they follow ('following')."""
     conn = get_db()
     target = conn.execute(
-        "SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND COALESCE(status, 'active') = 'active'",
-        (target_username,),
+        "SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND COALESCE(status, 'active') = 'active' "
+        "ORDER BY CASE WHEN username = ? THEN 0 ELSE 1 END, id LIMIT 1",
+        (target_username, target_username),
     ).fetchone()
     if not target:
         conn.close()

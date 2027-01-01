@@ -1,6 +1,7 @@
 from pathlib import Path
 import re
 import pytest
+from tests.page_source import page_source
 
 WORKSPACE = Path(__file__).parent.parent
 
@@ -35,7 +36,7 @@ def test_trail_modal_template_structure():
     """Verify _trail_share_modal.html contains required controls, export targets, and CSP nonce."""
     modal_file = WORKSPACE / "templates" / "partials" / "_trail_share_modal.html"
     assert modal_file.exists(), "_trail_share_modal.html must exist"
-    content = modal_file.read_text(encoding="utf-8")
+    content = page_source(modal_file)
 
     # 1. Format selector (Story 9:16 and Post 4:5)
     assert 'data-format="story"' in content
@@ -101,7 +102,7 @@ def test_trail_shapes_fit_within_bounds():
 def test_gps_route_data_integrity_preserved(client, app):
     """Verify that creative shapes are visual-only and real GPS routes saved/retrieved remain 100% authentic."""
     from models.user import User
-    from app import get_db
+    from db import get_db
 
     with app.app_context():
         conn = get_db()
@@ -151,7 +152,7 @@ def test_trail_share_design_rules():
     colours and route colours as the run cards and the share card."""
     modal_file = WORKSPACE / "templates" / "partials" / "_trail_share_modal.html"
     js_file = WORKSPACE / "static" / "js" / "live_run_tracker.js"
-    modal_content = modal_file.read_text(encoding="utf-8")
+    modal_content = page_source(modal_file)
     js_content = js_file.read_text(encoding="utf-8")
     svg_fn = js_content[js_content.index("function generateTrailSvg"):js_content.index("function updateStickerElementsVisibility")]
 
@@ -208,7 +209,7 @@ def test_share_trail_from_full_map_uses_the_saved_run_details():
 def test_live_run_modal_review_design_rules():
     """Verify that the Run Complete review drawer in _live_run_modal.html respects the design rules."""
     live_modal_file = WORKSPACE / "templates" / "partials" / "_live_run_modal.html"
-    content = live_modal_file.read_text(encoding="utf-8")
+    content = page_source(live_modal_file)
 
     # All numbers White (#ffffff)
     assert 'id="lrtRevDist" style="font-size:1.7rem;font-weight:800;color:#ffffff;line-height:1.1;">--</div>' in content
@@ -235,7 +236,7 @@ def test_live_run_modal_review_design_rules():
 def test_transparent_sticker_export_containers():
     """Verify that transparent sticker export containers have 100% transparent background, correct dimensions, and required targets."""
     modal_file = WORKSPACE / "templates" / "partials" / "_trail_share_modal.html"
-    content = modal_file.read_text(encoding="utf-8")
+    content = page_source(modal_file)
 
     # 1. Transparent Story Container (1080x1920)
     assert 'id="trailStickerStoryExport"' in content
@@ -266,7 +267,7 @@ def test_transparent_sticker_export_containers():
 def test_transparent_sticker_mode_and_customization_controls():
     """Verify mode selector tabs, customization pills, privacy toggle, and actions."""
     modal_file = WORKSPACE / "templates" / "partials" / "_trail_share_modal.html"
-    content = modal_file.read_text(encoding="utf-8")
+    content = page_source(modal_file)
 
     # Mode Selector Tabs
     assert 'data-mode="card"' in content
@@ -293,7 +294,7 @@ def test_transparent_sticker_mode_and_customization_controls():
 
 def test_trail_share_is_a_two_step_flow():
     """Step 1 asks what to make; step 2 shows only the options that choice has."""
-    content = (WORKSPACE / "templates" / "partials" / "_trail_share_modal.html").read_text(encoding="utf-8")
+    content = page_source(WORKSPACE / "templates" / "partials" / "_trail_share_modal.html")
     js = (WORKSPACE / "static" / "js" / "live_run_tracker.js").read_text(encoding="utf-8")
 
     choose = content[content.index('id="trailStepChoose"'):content.index('id="trailStepEdit"')]
@@ -320,7 +321,7 @@ def test_trail_share_is_a_two_step_flow():
 
 
 def test_transparent_stickers_can_be_copied():
-    content = (WORKSPACE / "templates" / "partials" / "_trail_share_modal.html").read_text(encoding="utf-8")
+    content = page_source(WORKSPACE / "templates" / "partials" / "_trail_share_modal.html")
     js = (WORKSPACE / "static" / "js" / "live_run_tracker.js").read_text(encoding="utf-8")
 
     assert content.count('data-action="copyTrailImage"') == 1

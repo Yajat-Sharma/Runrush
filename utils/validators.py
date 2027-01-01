@@ -2,14 +2,80 @@
 Input validation utilities.
 """
 
+import math
 import re
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 import bleach
 
 
 class ValidationError(Exception):
     """Custom validation error."""
     pass
+
+
+# One set of limits for every way a run can be saved
+MAX_RUN_KM = 1000
+MIN_PACE = 2   # min/km
+MAX_PACE = 30
+
+
+def finite_number(value, message="That isn't a valid number."):
+    """A real number: not text, NaN or infinity, which would spoil every total they touch."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValidationError(message) from None
+    if not math.isfinite(number):
+        raise ValidationError(message)
+    return number
+
+
+def validate_run(distance, time_min):
+    """(distance_km, minutes) for a run that could really have happened."""
+    distance = finite_number(distance, "Invalid distance value.")
+    if distance <= 0:
+        raise ValidationError("Distance must be greater than 0 km.")
+    if distance > MAX_RUN_KM:
+        raise ValidationError(f"Distance cannot exceed {MAX_RUN_KM} km per run.")
+    time_min = finite_number(time_min, "Invalid duration value.")
+    if time_min <= 0:
+        raise ValidationError("Duration must be greater than 0 minutes.")
+    pace = time_min / distance
+    if pace > MAX_PACE:
+        raise ValidationError("Pace seems unrealistic. Please check your distance and time.")
+    if pace < MIN_PACE:
+        raise ValidationError("Pace seems too fast. Please check your distance and time.")
+    return distance, time_min
+
+
+def validate_run_date(value):
+    """The run's day as YYYY-MM-DD."""
+    text = str(value or "").strip()
+    for fmt in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%Y/%m/%d"):
+        try:
+            day = datetime.strptime(text, fmt).date()
+            break
+        except ValueError:
+            continue
+    else:
+        raise ValidationError("Invalid date format.")
+    # +1 day: the runner's local "today" (e.g. India, UTC+5:30) can be ahead of the server's
+    if day > date.today() + timedelta(days=1):
+        raise ValidationError("You cannot log runs for future dates.")
+    return day.isoformat()
+
+
+def gps_points(route):
+    """The usable {lat, lng} points of a recorded route."""
+    def usable(point):
+        if not isinstance(point, dict):
+            return False
+        try:
+            return (abs(finite_number(point.get("lat"))) <= 90
+                    and abs(finite_number(point.get("lng"))) <= 180)
+        except ValidationError:
+            return False
+    return [p for p in route if usable(p)] if isinstance(route, list) else []
 
 
 def validate_pin(pin):

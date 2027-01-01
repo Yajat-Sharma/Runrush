@@ -9,6 +9,7 @@ Verifies that templates comply with CSP constraints:
 import os
 import re
 from pathlib import Path
+from tests.page_source import page_source
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 
@@ -31,7 +32,7 @@ def test_no_javascript_pseudo_urls():
     """Assert that no template uses href="javascript:..." or action="javascript:...\"."""
     violations = []
     for template_path in get_template_files():
-        content = template_path.read_text(encoding="utf-8", errors="replace")
+        content = page_source(template_path)
         for line_no, line in enumerate(content.splitlines(), 1):
             for m in JS_URL_RE.finditer(line):
                 rel_path = template_path.relative_to(TEMPLATES_DIR.parent).as_posix()
@@ -49,7 +50,7 @@ def test_inline_scripts_and_styles_have_nonces():
     unnonced_styles = []
 
     for template_path in get_template_files():
-        content = template_path.read_text(encoding="utf-8", errors="replace")
+        content = page_source(template_path)
         rel_path = template_path.relative_to(TEMPLATES_DIR.parent).as_posix()
 
         for m in SCRIPT_TAG_RE.finditer(content):
@@ -80,7 +81,7 @@ def test_on_event_attributes_count():
     """
     on_attrs = []
     for template_path in get_template_files():
-        content = template_path.read_text(encoding="utf-8", errors="replace")
+        content = page_source(template_path)
         rel_path = template_path.relative_to(TEMPLATES_DIR.parent).as_posix()
         for line_no, line in enumerate(content.splitlines(), 1):
             for m in ON_ATTR_RE.finditer(line):
@@ -102,7 +103,7 @@ def test_data_share_attribute_is_html_escaped():
     if not index_path.exists():
         return  # nothing to check in stripped-down test environments
 
-    content = index_path.read_text(encoding="utf-8", errors="replace")
+    content = page_source(index_path)
 
     # Find data-share attributes using tojson but NOT |e (HTML-escape)
     unescaped_re = re.compile(
@@ -121,7 +122,7 @@ def test_rr_actions_not_inside_flash_block():
     """Ensure window.RR_ACTIONS is registered unconditionally and not trapped
     inside the {% if messages %} flash messages block."""
     index_path = TEMPLATES_DIR / "index.html"
-    content = index_path.read_text(encoding="utf-8", errors="replace")
+    content = page_source(index_path)
 
     with_idx = content.find("with messages = get_flashed_messages")
     endwith_idx = content.find("{% endwith %}", with_idx)

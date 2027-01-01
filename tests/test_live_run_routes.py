@@ -4,7 +4,7 @@ from html import unescape
 
 import pytest
 from models.user import User
-from app import get_db
+from db import get_db
 
 def test_run_route_requires_auth(client):
     """Route endpoints require authentication."""

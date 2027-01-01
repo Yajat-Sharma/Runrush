@@ -1,0 +1,25 @@
+"""Every page and endpoint, one module per feature. Importing this package registers them all."""
+
+from routes import (  # noqa: F401
+    admin,
+    analytics,
+    auth,
+    badges,
+    challenges,
+    dashboard,
+    duel_invites,
+    goals,
+    imports,
+    monthly_report,
+    notifications,
+    pages,
+    pin_recovery,
+    profiles,
+    push,
+    rumi,
+    runs,
+    safety,
+    scheduled_emails,
+    settings,
+    social,
+)

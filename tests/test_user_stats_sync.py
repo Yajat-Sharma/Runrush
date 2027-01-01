@@ -119,7 +119,7 @@ class TestRecalculateHelper:
         conn.commit()
         conn.close()
 
-        from app import recalculate_user_stats
+        from services.streak_service import recalculate_user_stats
         recalculate_user_stats(uid())
         s = stats(uid())
         assert s['total_distance_km'] == pytest.approx(5.0)
@@ -138,14 +138,14 @@ class TestRecalculateHelper:
         conn.close()
         assert stats(uid()) is None
 
-        from app import recalculate_user_stats
+        from services.streak_service import recalculate_user_stats
         recalculate_user_stats(uid())
         recalculate_user_stats(uid())
         assert stats(uid())['total_distance_km'] == pytest.approx(4.0)
 
     def test_user_with_no_runs_gets_zeroes(self, client):
         register_and_login(client)
-        from app import recalculate_user_stats
+        from services.streak_service import recalculate_user_stats
         recalculate_user_stats(uid())
         s = stats(uid())
         assert (s['total_distance_km'], s['current_streak'], s['best_streak']) == (0, 0, 0)

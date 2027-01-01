@@ -19,7 +19,8 @@ from pathlib import Path
 import re
 import pytest
 
-from app import app as flask_app, WHATS_NEW_EXPIRES
+from app import app as flask_app
+from routes.dashboard import WHATS_NEW_EXPIRES
 from db import get_db
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
@@ -77,8 +78,8 @@ def test_whats_new_expiry_covers_next_5_days():
 
 def test_login_and_dashboard_display_whats_new(client, monkeypatch):
     """Verify login sets just_logged_in flag and dashboard renders the What's New modal."""
-    import app as app_module
-    monkeypatch.setattr(app_module, "WHATS_NEW_EXPIRES", datetime(2099, 1, 1, 0, 0, 0))
+    from routes import dashboard
+    monkeypatch.setattr(dashboard, "WHATS_NEW_EXPIRES", datetime(2099, 1, 1, 0, 0, 0))
     with flask_app.app_context():
         conn = get_db()
         from extensions import bcrypt
@@ -125,8 +126,8 @@ def test_login_and_dashboard_display_whats_new(client, monkeypatch):
 
 def test_whats_new_not_rendered_after_expiry(client, monkeypatch):
     """Verify that when WHATS_NEW_EXPIRES is in the past, the modal is omitted from dashboard HTML."""
-    import app as app_module
-    monkeypatch.setattr(app_module, "WHATS_NEW_EXPIRES", datetime(2020, 1, 1, 0, 0, 0))
+    from routes import dashboard
+    monkeypatch.setattr(dashboard, "WHATS_NEW_EXPIRES", datetime(2020, 1, 1, 0, 0, 0))
     with flask_app.app_context():
         conn = get_db()
         from extensions import bcrypt

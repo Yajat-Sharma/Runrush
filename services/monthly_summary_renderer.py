@@ -127,7 +127,7 @@ def _weekly_bar_chart(weekly_breakdown):
         )
     return (
         '<div style="margin-bottom:20px;">'
-        f'<div style="color:#ccc;font-size:0.85rem;font-weight:700;margin-bottom:10px;">WEEKLY BREAKDOWN</div>'
+        '<div style="color:#ccc;font-size:0.85rem;font-weight:700;margin-bottom:10px;">WEEKLY BREAKDOWN</div>'
         + "".join(rows) +
         '</div>'
     )

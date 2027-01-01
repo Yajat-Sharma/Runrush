@@ -1,5 +1,5 @@
 from datetime import datetime, date, timedelta, timezone
-from db import get_db, IntegrityError
+from db import get_db
 from services.badge_service import award_badge, BADGE_METADATA
 
 
@@ -67,37 +67,28 @@ def _build_challenges():
 CHALLENGES = _build_challenges()
 
 
+_built_for = date.today().replace(day=1)
+
+
 def get_active_challenges():
-    today_str = date.today().strftime("%Y-%m-%d")
+    """This month's challenges. Rebuilt when the month turns while the server is running."""
+    global CHALLENGES, _built_for
+    today = date.today()
+    if today.replace(day=1) != _built_for:
+        CHALLENGES, _built_for = _build_challenges(), today.replace(day=1)
+    today_str = today.strftime("%Y-%m-%d")
     return [c for c in CHALLENGES if c["start_date"] <= today_str <= c["end_date"]]
 
 
-def _compute_progress(conn, user_id, challenge):
-    goal_type = challenge["goal_type"]
-    start_date = challenge["start_date"]
-    end_date = challenge["end_date"]
-    if goal_type == "distance_km":
-        row = conn.execute(
-            "SELECT COALESCE(SUM(distance_km), 0.0) AS progress FROM runs "
-            "WHERE user_id = ? AND date >= ? AND date <= ?",
-            (user_id, start_date, end_date),
-        ).fetchone()
-        return float(row["progress"])
-    elif goal_type == "run_count":
-        row = conn.execute(
-            "SELECT COUNT(*) AS progress FROM runs "
-            "WHERE user_id = ? AND date >= ? AND date <= ?",
-            (user_id, start_date, end_date),
-        ).fetchone()
-        return float(row["progress"])
-    elif goal_type == "single_distance_km":
-        row = conn.execute(
-            "SELECT COALESCE(MAX(distance_km), 0.0) AS progress FROM runs "
-            "WHERE user_id = ? AND date >= ? AND date <= ?",
-            (user_id, start_date, end_date),
-        ).fetchone()
-        return float(row["progress"])
-    return 0.0
+def _month_progress(conn, user_id, start_date, end_date):
+    """{goal_type: progress} for the runs between two dates."""
+    row = conn.execute(
+        "SELECT COALESCE(SUM(distance_km), 0.0) AS distance_km, COUNT(*) AS run_count, "
+        "COALESCE(MAX(distance_km), 0.0) AS single_distance_km "
+        "FROM runs WHERE user_id = ? AND date >= ? AND date <= ?",
+        (user_id, start_date, end_date),
+    ).fetchone()
+    return {kind: float(row[kind]) for kind in ("distance_km", "run_count", "single_distance_km")}
 
 
 def evaluate_challenges_for_user(user_id, run_id=None):
@@ -107,50 +98,39 @@ def evaluate_challenges_for_user(user_id, run_id=None):
     conn = get_db()
     newly_completed = []
     try:
+        marks = ",".join("?" for _ in active)
+        known = {
+            r["key"]: r for r in conn.execute(
+                "SELECT c.id, c.key, p.completed_at FROM challenges c "
+                "LEFT JOIN user_challenge_progress p ON p.challenge_id = c.id AND p.user_id = ? "
+                f"WHERE c.key IN ({marks})",
+                (user_id, *(c["key"] for c in active)),
+            ).fetchall()
+        }
+        progress_by_dates = {}
+        values = []
         for challenge in active:
-            key = challenge["key"]
-            goal_value = float(challenge["goal_value"])
-            
-            db_chal = conn.execute("SELECT id FROM challenges WHERE key = ?", (key,)).fetchone()
-            if not db_chal:
-                print(f"Error: Challenge definition missing for key '{key}'")
+            row = known.get(challenge["key"])
+            if not row:
+                print(f"Error: Challenge definition missing for key '{challenge['key']}'")
                 continue
-                
-            challenge_id = db_chal['id'] if isinstance(db_chal, dict) else db_chal[0]
-            
-            current_progress = _compute_progress(conn, user_id, challenge)
-            existing = conn.execute(
-                "SELECT current_progress, completed_at FROM user_challenge_progress "
-                "WHERE user_id = ? AND challenge_id = ?",
-                (user_id, challenge_id),
-            ).fetchone()
-            already_completed = existing and existing["completed_at"] is not None
+            dates = (challenge["start_date"], challenge["end_date"])
+            if dates not in progress_by_dates:
+                progress_by_dates[dates] = _month_progress(conn, user_id, *dates)
+            progress = progress_by_dates[dates].get(challenge["goal_type"], 0.0)
             completed_at = None
-            if current_progress >= goal_value and not already_completed:
+            if progress >= float(challenge["goal_value"]) and row["completed_at"] is None:
                 completed_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                newly_completed.append(key)
-            if existing:
-                conn.execute(
-                    "UPDATE user_challenge_progress "
-                    "SET current_progress = ?, completed_at = COALESCE(completed_at, ?) "
-                    "WHERE user_id = ? AND challenge_id = ?",
-                    (current_progress, completed_at, user_id, challenge_id),
-                )
-            else:
-                try:
-                    conn.execute(
-                        "INSERT INTO user_challenge_progress "
-                        "(user_id, challenge_id, current_progress, completed_at) "
-                        "VALUES (?, ?, ?, ?)",
-                        (user_id, challenge_id, current_progress, completed_at),
-                    )
-                except IntegrityError:
-                    conn.execute(
-                        "UPDATE user_challenge_progress "
-                        "SET current_progress = ?, completed_at = COALESCE(completed_at, ?) "
-                        "WHERE user_id = ? AND challenge_id = ?",
-                        (current_progress, completed_at, user_id, challenge_id),
-                    )
+                newly_completed.append(challenge["key"])
+            values += [user_id, row["id"], progress, completed_at]
+        if values:
+            conn.execute(
+                "INSERT INTO user_challenge_progress (user_id, challenge_id, current_progress, completed_at) VALUES "
+                + ",".join("(?, ?, ?, ?)" for _ in range(len(values) // 4))
+                + " ON CONFLICT (user_id, challenge_id) DO UPDATE SET current_progress = excluded.current_progress, "
+                "completed_at = COALESCE(user_challenge_progress.completed_at, excluded.completed_at)",
+                tuple(values),
+            )
         conn.commit()
     finally:
         conn.close()

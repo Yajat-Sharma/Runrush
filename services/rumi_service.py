@@ -12,17 +12,13 @@ Gemini is never called for simple factual questions and never invents or calcula
 import os
 import re
 import calendar
-from datetime import datetime, timezone, timedelta, date
+from datetime import timedelta, date
 from typing import Optional, Dict, Any, List, Tuple
-from dataclasses import dataclass
 
 from db import get_db
 from utils.dates import (
     get_today,
     get_current_week_range,
-    get_current_month_range,
-    get_previous_month_range,
-    get_month_range,
 )
 from services.monthly_report_service import build_monthly_report
 
@@ -694,7 +690,6 @@ def generate_factual_response(
     # Specific Month
     if q_type == "specific_month_distance":
         m_num = intent_data["month_num"]
-        m_name = intent_data["month_name"]
         year = today.year if m_num <= today.month else today.year - 1
         st = get_period_stats(user_id, "specific_month", today=today, year=year, month=m_num)
         dist = st["distance_km"]
@@ -883,7 +878,7 @@ def generate_factual_response(
             elif comp["pace_delta"] > 0:
                 pace_note = f"\n- **Pace**: +{comp['pace_delta']} min/km slower"
             else:
-                pace_note = f"\n- **Pace**: Exactly matching last month"
+                pace_note = "\n- **Pace**: Exactly matching last month"
 
         return (
             f"**Month-over-Month Comparison** ({curr['label']} vs {prev['label']}):\n"
@@ -918,7 +913,6 @@ def build_rumi_system_prompt(user_context: Dict[str, Any], is_hybrid: bool = Fal
     pb = user_context["personal_bests"]
     cm = user_context["current_month"]
     pm = user_context["previous_month"]
-    mom = user_context["month_over_month"]
     cw = user_context["current_week"]
     pw = user_context["previous_week"]
     goals = user_context["goals"]

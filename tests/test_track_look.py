@@ -6,12 +6,13 @@ from pathlib import Path
 import pytest
 
 from utils.formatting import format_run_day
+from tests.page_source import page_source
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def read(path):
-    return (ROOT / path).read_text(encoding="utf-8")
+    return page_source(ROOT / path)
 
 
 def test_live_maps_do_not_use_tiles_that_need_a_key():

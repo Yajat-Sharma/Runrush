@@ -18,6 +18,7 @@ Validates:
 from pathlib import Path
 import re
 import pytest
+from tests.page_source import page_source
 
 WORKSPACE = Path(__file__).parent.parent
 
@@ -26,7 +27,7 @@ def test_ble_hrm_modal_template_structure_and_csp():
     """Verify _live_run_modal.html contains Bluetooth HRM button, live HR HUD, and review breakdown."""
     modal_file = WORKSPACE / "templates" / "partials" / "_live_run_modal.html"
     assert modal_file.exists(), "_live_run_modal.html must exist"
-    content = modal_file.read_text(encoding="utf-8")
+    content = page_source(modal_file)
 
     # 1. Top Bar BLE HRM Toggle Button
     assert 'id="lrtBleHrmBtn"' in content, "Missing lrtBleHrmBtn top bar button"

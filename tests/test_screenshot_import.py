@@ -197,7 +197,7 @@ class TestParseScreenshot:
     @patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"})
     def test_relative_weekday_in_date_text_is_resolved(self, auth_client):
         from datetime import date
-        from app import _resolve_screenshot_date
+        from services.screenshot_import import _resolve_screenshot_date
         raw = json.dumps({
             "distance_km": 7.0,
             "duration_seconds": 2400,
@@ -387,7 +387,7 @@ class TestResolveScreenshotDate:
 
     def test_relative_labels(self):
         from datetime import date
-        from app import _resolve_screenshot_date
+        from services.screenshot_import import _resolve_screenshot_date
         today = date(2026, 10, 4)  # a Sunday
         assert _resolve_screenshot_date(None, "Today", today) == "2026-10-04"
         assert _resolve_screenshot_date(None, "yesterday", today) == "2026-10-03"
@@ -397,7 +397,7 @@ class TestResolveScreenshotDate:
 
     def test_absolute_and_fallbacks(self):
         from datetime import date
-        from app import _resolve_screenshot_date
+        from services.screenshot_import import _resolve_screenshot_date
         today = date(2026, 10, 4)
         assert _resolve_screenshot_date("2026-08-15", None, today) == "2026-08-15"
         assert _resolve_screenshot_date(None, None, today) == "2026-10-04"
@@ -406,7 +406,7 @@ class TestResolveScreenshotDate:
 
     def test_reference_date_rejects_far_off_client_date(self):
         from datetime import date, timedelta
-        from app import _screenshot_reference_date
+        from services.screenshot_import import _screenshot_reference_date
         server_today = date.today()
         tomorrow = (server_today + timedelta(days=1)).isoformat()
         assert _screenshot_reference_date(tomorrow) == server_today + timedelta(days=1)

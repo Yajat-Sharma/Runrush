@@ -64,7 +64,8 @@ def _this_and_last_month_dates(day_this=2, day_last=10):
     that hardcodes e.g. October/November only passes while "today" happens
     to fall in November.
     """
-    today = date.today()
+    from utils.dates import get_today
+    today = get_today()  # the app's own day, which can differ from this computer's
     last_year, last_month = (today.year - 1, 12) if today.month == 1 else (today.year, today.month - 1)
     this_month_date = date(today.year, today.month, min(day_this, today.day))
     last_month_date = date(last_year, last_month, day_last)
@@ -246,11 +247,11 @@ def test_hybrid_questions_receive_verified_statistics(auth_client, app):
         # Add runs for last month (30 km) and this month (45 km)
         conn.execute(
             "INSERT INTO runs (user_id, date, distance_km, time_min, pace, calories) VALUES (?, ?, ?, ?, ?, ?)",
-            (uid, f"{last_month_date} 07:00:00", 30.0, 180.0, 6.0, 1800.0)
+            (uid, last_month_date.isoformat(), 30.0, 180.0, 6.0, 1800.0)
         )
         conn.execute(
             "INSERT INTO runs (user_id, date, distance_km, time_min, pace, calories) VALUES (?, ?, ?, ?, ?, ?)",
-            (uid, f"{this_month_date} 07:00:00", 45.0, 247.5, 5.5, 2700.0)
+            (uid, this_month_date.isoformat(), 45.0, 247.5, 5.5, 2700.0)
         )
         conn.commit()
 

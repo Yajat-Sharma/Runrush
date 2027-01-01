@@ -1,0 +1,213 @@
+/* Share trail popup */
+
+.trail-share-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 5, 7, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 2200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+.trail-share-overlay.active {
+  display: flex;
+}
+
+.trail-share-container {
+  width: 100%;
+  max-width: 460px;
+  margin: auto;
+  background: #0F1218;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+}
+
+.trail-share-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.trail-share-header h5 { margin: 0; font-size: 1rem; font-weight: 600; color: #F3F4F6; }
+.trail-share-header span { font-size: 0.78rem; color: #9BA3AF; }
+.trail-share-close {
+  background: none; border: 0; border-radius: 8px; padding: 6px 8px;
+  color: #9BA3AF; cursor: pointer; line-height: 1;
+}
+.trail-share-close:hover { color: #F3F4F6; background: rgba(255, 255, 255, 0.06); }
+
+.ts-controls { padding: 14px 16px 4px; }
+.ts-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ts-label { font-size: 0.78rem; color: #9BA3AF; white-space: nowrap; }
+
+/* Segmented controls: same look as the share-card format tabs */
+.ts-seg {
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px;
+}
+.btn-format-pill, .btn-shape-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 0; border-radius: 9px; padding: 0.38rem 0.75rem;
+  font: 600 0.8rem 'Inter', sans-serif; color: rgba(255, 255, 255, 0.6);
+  cursor: pointer; white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+#trailShapeSelector .btn-shape-pill { padding-left: 0.6rem; padding-right: 0.6rem; }
+.btn-format-pill:hover, .btn-shape-pill:hover { color: #fff; }
+.btn-format-pill.active, .btn-shape-pill.active {
+  background: rgba(255, 255, 255, 0.14); color: #fff;
+}
+.btn-format-pill:focus-visible, .btn-shape-pill:focus-visible,
+.btn-stk-pill:focus-visible, .ts-btn:focus-visible, .trail-share-close:focus-visible {
+  outline: 2px solid var(--accent, #00D2FF); outline-offset: 2px;
+}
+
+/* Sticker options */
+.ts-panel {
+  border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;
+  padding: 10px 12px; margin-bottom: 10px;
+}
+.btn-stk-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: none; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px;
+  padding: 4px 10px; font: 600 0.76rem 'Inter', sans-serif; color: rgba(255, 255, 255, 0.6);
+  cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease;
+}
+.btn-stk-pill:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+.btn-stk-pill.active { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+.ts-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+/* Preview: the same flat card as the Runs page, on the app's dark background */
+.trail-card-preview-box {
+  background: #07090C;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 14px;
+  margin: 0 auto 14px;
+  max-width: calc(100% - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+}
+.trail-card-preview-box.format-story { aspect-ratio: 9 / 16; max-height: 440px; }
+.trail-card-preview-box.format-post { aspect-ratio: 4 / 5; max-height: 400px; }
+
+.ts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ts-brand { display: flex; align-items: center; gap: 7px; font-size: 0.95rem; font-weight: 800; letter-spacing: -0.02em; color: #F3F4F6; }
+.ts-brand b { color: #00D2FF; font-weight: 800; }
+.ts-who { text-align: right; min-width: 0; }
+.ts-who > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tscRunnerName { color: #F3F4F6; font-size: 0.8rem; font-weight: 600; }
+#tscRunDate { color: #9BA3AF; font-size: 0.72rem; }
+
+.ts-card {
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+  background: #0F1218; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px;
+  padding: 12px;
+}
+.trail-frameless-viewport {
+  flex: 1; width: 100%; display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden; min-height: 0;
+}
+.trail-frameless-viewport svg { width: 100%; height: 100%; display: block; }
+
+.ts-legend { display: flex; gap: 14px; font-size: 0.72rem; color: #9BA3AF; padding: 4px 0 10px; }
+.ts-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ts-legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+
+/* Two by two, like the saved card */
+.ts-stats {
+  display: grid; grid-template-columns: 1fr 1fr; row-gap: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 10px;
+}
+.ts-stat { min-width: 0; }
+.ts-stat:nth-child(even) { padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, 0.08); }
+.ts-stat span { display: block; font-size: 0.68rem; color: #9BA3AF; margin-bottom: 1px; white-space: nowrap; }
+.ts-stat b { font-size: 1rem; font-weight: 700; color: #F3F4F6; white-space: nowrap; }
+
+/* Transparent Sticker Preview Checkerboard (Editor ONLY — never exported) */
+.trail-card-preview-box.preview-checkerboard {
+  background-color: #0f131a !important;
+  background-image:
+    linear-gradient(45deg, #181d28 25%, transparent 25%),
+    linear-gradient(-45deg, #181d28 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #181d28 75%),
+    linear-gradient(-45deg, transparent 75%, #181d28 75%) !important;
+  background-size: 16px 16px !important;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0px !important;
+  border: 1px dashed rgba(255, 255, 255, 0.2) !important;
+}
+.preview-checkerboard .ts-card { background: transparent; border-color: transparent; }
+/* One centred row, like the saved sticker */
+.preview-checkerboard .ts-stats {
+  grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr;
+  border-top-color: transparent; text-align: center;
+}
+.preview-checkerboard .ts-stat:nth-child(even) { padding-left: 0; border-left: 0; }
+
+/* Buttons */
+.ts-actions { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px; }
+.ts-actions-row { display: flex; gap: 8px; }
+.ts-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0.6rem 1rem; border-radius: 12px; font: 600 0.88rem 'Inter', sans-serif;
+  cursor: pointer; background: transparent; color: #F3F4F6;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  transition: background-color 0.15s ease;
+}
+.ts-btn:hover { background: rgba(255, 255, 255, 0.08); }
+.ts-btn:disabled { opacity: 0.6; cursor: default; }
+.ts-actions-row .ts-btn { flex: 1 1 0; }
+.ts-btn-primary { background: #F3F4F6; color: #07090C; border-color: transparent; }
+.ts-btn-primary:hover { background: #FFFFFF; }
+/* Step 1: one question, three answers */
+.ts-choose { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.ts-choice {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
+  background: none; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px;
+  padding: 12px 14px; cursor: pointer; color: #F3F4F6; font-family: inherit;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.ts-choice:hover { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.24); }
+.ts-choice:focus-visible, .ts-more:focus-visible { outline: 2px solid var(--accent, #00D2FF); outline-offset: 2px; }
+.ts-choice > i { margin-left: auto; color: #6B7280; font-size: 0.8rem; }
+.ts-choice b { display: block; font-size: 0.95rem; font-weight: 600; }
+.ts-choice small { display: block; margin-top: 2px; font-size: 0.8rem; line-height: 1.4; color: #9BA3AF; }
+.ts-thumb {
+  flex: 0 0 64px; width: 64px; height: 64px; border-radius: 12px; overflow: hidden;
+  display: block; background: #07090C; border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ts-thumb svg { width: 100%; height: 100%; display: block; }
+.ts-thumb.is-clear {   /* checkerboard = see-through */
+  background-color: #0f131a;
+  background-image:
+    linear-gradient(45deg, #1d2330 25%, transparent 25%),
+    linear-gradient(-45deg, #1d2330 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1d2330 75%),
+    linear-gradient(-45deg, transparent 75%, #1d2330 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+}
+
+/* Step 2 */
+#trailStepEdit { padding-top: 14px; }
+.ts-more {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 4px 0;
+  background: none; border: 0; border-radius: 6px; color: #9BA3AF;
+  font: 600 0.82rem 'Inter', sans-serif; cursor: pointer;
+}
+.ts-more:hover { color: #F3F4F6; }
+.ts-more i { font-size: 0.65rem; transition: transform 0.2s ease; }
+.ts-more[aria-expanded="true"] i { transform: rotate(180deg); }
+.ts-hint { font-size: 0.78rem; line-height: 1.45; color: #9BA3AF; text-align: center; }

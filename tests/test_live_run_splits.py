@@ -1,6 +1,7 @@
 from pathlib import Path
 import re
 import pytest
+from tests.page_source import page_source
 
 WORKSPACE = Path(__file__).parent.parent
 
@@ -8,7 +9,7 @@ def test_splits_modal_template_structure():
     """Verify _live_run_modal.html contains live split toast, review splits container, and CSP nonce."""
     modal_file = WORKSPACE / "templates" / "partials" / "_live_run_modal.html"
     assert modal_file.exists(), "_live_run_modal.html must exist"
-    content = modal_file.read_text(encoding="utf-8")
+    content = page_source(modal_file)
 
     # 1. Live Split Toast Notification elements
     assert 'id="lrtSplitToast"' in content

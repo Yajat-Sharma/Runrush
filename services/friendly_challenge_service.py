@@ -8,7 +8,7 @@ from datetime import datetime, date, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import json
 
-from db import get_db, USE_PG
+from db import get_db
 
 VALID_CHALLENGE_TYPES = {"DISTANCE", "CONSISTENCY", "LONGEST", "DAILY"}
 VALID_STATUSES = {"INVITED", "ACCEPTED", "REJECTED", "CANCELLED", "EXPIRED", "COMPLETED"}
@@ -522,7 +522,7 @@ def create_challenge(challenger_id, opponent_id, challenge_type, start_date_str,
         expires_str = expires_dt.strftime("%Y-%m-%d %H:%M:%S")
 
         # Insert challenge
-        cursor = conn.execute("""
+        conn.execute("""
             INSERT INTO friendly_challenges (
                 challenger_id, opponent_id, challenge_type, title, message,
                 start_date, end_date, challenge_timezone, status,
@@ -1724,11 +1724,9 @@ def recalibrate_challenge_if_needed(challenge_id, conn=None):
             if len(top_rankers) == 1 and top_score > 0:
                 result_type = "WIN"
                 winner_id = top_rankers[0]["user_id"]
-                winner_ids = [winner_id]
             else:
                 result_type = "DRAW"
                 winner_id = None
-                winner_ids = []
 
             for s in scores:
                 if winner_id:

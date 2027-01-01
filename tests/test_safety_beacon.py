@@ -7,7 +7,7 @@ security authorization, and telemetry updating.
 import json
 import pytest
 from models.user import User
-from app import get_db
+from db import get_db
 from services.safety_beacon_service import (
     create_beacon,
     record_beacon_ping,

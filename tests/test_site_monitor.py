@@ -1,6 +1,7 @@
 """The site-down alert: /healthz on the app, and scripts/check_site.py that GitHub runs against it."""
 
 import app as app_module
+from routes import pages
 from scripts import check_site
 
 
@@ -13,7 +14,7 @@ def test_healthz_is_ok_without_login(client):
 def test_healthz_reports_a_dead_database(client, monkeypatch):
     def broken():
         raise RuntimeError('secret connection string')
-    monkeypatch.setattr(app_module, 'get_db', broken)
+    monkeypatch.setattr(pages, 'get_db', broken)
     r = client.get('/healthz')
     assert r.status_code == 503 and r.get_json() == {'ok': False, 'reason': 'database'}
 

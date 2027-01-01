@@ -49,14 +49,17 @@ ptw
 
 ```
 runrush/
-├── app.py                 # Flask application and routes
+├── app.py                 # Starts everything; `gunicorn app:app` serves it
+├── core.py                # The Flask app: security headers, sessions, sign-in helpers
+├── routes/                # Pages and endpoints, one module per feature
+├── schema_setup.py        # Table creation (init_db) and startup top-ups
+├── cli.py                 # Maintenance commands: `flask --app app <command>`
 ├── config.py              # Environment-based configuration
 ├── db.py                  # SQLite/PostgreSQL database access
 ├── extensions.py          # CSRF, rate limiter, and PIN hashing
 ├── ml_predictor.py        # Per-user run prediction
 ├── requirements.txt       # Runtime dependencies
 ├── requirements-dev.txt   # Development and test dependencies
-├── blueprints/            # Route modules
 ├── models/                # Data models
 ├── services/              # Application services
 ├── utils/                 # Shared utilities
@@ -64,7 +67,8 @@ runrush/
 ├── migrations/            # Versioned SQL migrations
 ├── templates/             # Jinja templates
 ├── static/                # CSS, JavaScript, and PWA assets
-├── tests/                 # Automated test suite
+├── tests/                 # Automated test suite (SQLite, in memory)
+├── tests_postgres/        # Tests on a real Postgres, built from migrations/
 └── docs/                  # Project and deployment documentation
 ```
 
@@ -75,22 +79,19 @@ runrush/
 ### Add a New Route
 
 ```python
-# 1. Create/edit blueprint file
-# blueprints/my_feature.py
+# 1. Add it to the module for its feature, or create routes/my_feature.py
+from flask import render_template
 
-from flask import Blueprint, render_template
+from core import app
 from utils.decorators import login_required
 
-my_feature_bp = Blueprint('my_feature', __name__)
 
-@my_feature_bp.route('/my-route')
+@app.route('/my-route')
 @login_required
 def my_route():
     return render_template('my_template.html')
 
-# 2. Register blueprint in app.py
-from blueprints.my_feature import my_feature_bp
-app.register_blueprint(my_feature_bp)
+# 2. For a new module, add its name to the list in routes/__init__.py
 ```
 
 ### Add a New Service Function
@@ -583,7 +584,7 @@ pip install -r requirements-dev.txt
 
 ### "Rate limit exceeded"
 ```python
-# Increase limit in blueprint
+# Raise the limit on that route
 @limiter.limit("100 per hour")  # Instead of default
 def my_route():
     pass

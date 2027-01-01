@@ -10,6 +10,7 @@ Verifies:
 
 import re
 from pathlib import Path
+from tests.page_source import page_source
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 STATIC_JS_DIR = Path(__file__).resolve().parent.parent / "static" / "js"
@@ -17,7 +18,7 @@ STATIC_JS_DIR = Path(__file__).resolve().parent.parent / "static" / "js"
 
 def test_index_template_has_details_toggle():
     """Verify that run cards have the plain Details toggle instead of the glowing pill."""
-    content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    content = page_source(TEMPLATES_DIR / "index.html")
 
     assert "run-insights-pill-btn" in content, "Missing .run-insights-pill-btn class in index.html"
     assert "pill-chevron" in content, "Missing .pill-chevron in index.html"
@@ -28,7 +29,7 @@ def test_index_template_has_details_toggle():
 
 def test_index_template_has_stats_row_and_splits_section():
     """Verify that index.html run card details include the stats row and Splits section."""
-    content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    content = page_source(TEMPLATES_DIR / "index.html")
 
     assert "run-totals-grid" in content, "Missing .run-totals-grid in index.html"
     for label in ("Distance", "Avg pace", "Calories"):
@@ -43,7 +44,7 @@ def test_index_template_has_stats_row_and_splits_section():
 
 def test_index_template_has_trail_preview_and_story_action():
     """Verify that index.html includes the route preview, its legend and the Share trail button."""
-    content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    content = page_source(TEMPLATES_DIR / "index.html")
 
     assert "run-trail-preview-section" in content, "Missing .run-trail-preview-section in index.html"
     assert "trailSvgContainer-{{ r['id'] }}" in content, "Missing trailSvgContainer in index.html"
@@ -65,8 +66,8 @@ def test_live_run_tracker_js_defines_insights_and_story_functions():
 
 def test_live_run_modal_and_card_have_matching_sections():
     """Verify both Completed Run review drawer and Run Details card implement the 6-section hierarchy."""
-    live_modal = (TEMPLATES_DIR / "partials" / "_live_run_modal.html").read_text(encoding="utf-8")
-    index_html = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    live_modal = page_source(TEMPLATES_DIR / "partials" / "_live_run_modal.html")
+    index_html = page_source(TEMPLATES_DIR / "index.html")
     
     # 1. RUN HEADER
     assert "lrtRevDateTime" in live_modal
@@ -125,7 +126,7 @@ def test_split_parser_regex_matches_live_tracker_splits():
 def test_runs_view_tag_balance_and_containment():
     """Verify that runsCardContainer loop doesn't have extra closing divs that leak runsView."""
     index_path = Path(__file__).resolve().parent.parent / "templates" / "index.html"
-    content = index_path.read_text(encoding="utf-8")
+    content = page_source(index_path)
     
     # Check that runsCardContainer starts inside runsView
     runs_view_pos = content.find('id="runsView"')
@@ -177,7 +178,7 @@ def test_share_card_handler_reads_run_data_from_the_button():
     """The action dispatcher passes the click Event first when a button has no
     data-args. The handler must read the run from data-share, otherwise the
     card renders blank (this was a real bug)."""
-    content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    content = page_source(TEMPLATES_DIR / "index.html")
     handler = content[content.index("window.RR_ACTIONS.openShareCard"):]
     handler = handler[:handler.index("};")]
     assert "this.dataset.share" in handler
@@ -185,7 +186,7 @@ def test_share_card_handler_reads_run_data_from_the_button():
 
 
 def test_share_card_is_the_flat_run_card_with_real_splits_only():
-    content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    content = page_source(TEMPLATES_DIR / "index.html")
     js = (STATIC_JS_DIR / "live_run_tracker.js").read_text(encoding="utf-8")
     render = content[content.index('id="shareCardRender"'):content.index("Notification Mobile Backdrop")]
 
@@ -205,14 +206,14 @@ def test_share_card_is_the_flat_run_card_with_real_splits_only():
 
 
 def test_share_card_always_shows_the_fastest_split_in_red():
-    content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    content = page_source(TEMPLATES_DIR / "index.html")
     fn = content[content.index("function renderShareSplits"):content.index("function openShareCard")]
     assert "#EF4444" in fn
     assert "keep.add(f)" in fn  # a truncated table still includes the fastest km
 
 
 def test_share_card_has_three_swipeable_formats():
-    content = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    content = page_source(TEMPLATES_DIR / "index.html")
     render = content[content.index('id="shareCardRender"'):content.index("Notification Mobile Backdrop")]
 
     # One off-screen 1080x1920 root per format: Card, Poster, Stack.

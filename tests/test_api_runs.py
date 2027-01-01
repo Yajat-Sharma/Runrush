@@ -11,7 +11,7 @@ def test_api_runs_auth_required(client):
 def test_api_runs_data_isolation(client, app):
     """2. User A cannot receive User B's runs."""
     with app.app_context():
-        from app import get_db
+        from db import get_db
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
         conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('userA', ?, 'userA'), ('userB', ?, 'userB')", (hashed_pin, hashed_pin))
@@ -31,7 +31,7 @@ def test_api_runs_data_isolation(client, app):
 def test_api_runs_pagination(client, app):
     """3, 4, 5, 6. Pagination offset and limits."""
     with app.app_context():
-        from app import get_db
+        from db import get_db
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
         conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('userC', ?, 'userC')", (hashed_pin,))
@@ -67,7 +67,7 @@ def test_api_runs_pagination(client, app):
 def test_api_runs_invalid_params(client, app):
     """7. Invalid offset/limit are handled safely."""
     with app.app_context():
-        from app import get_db
+        from db import get_db
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
         conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('userD', ?, 'userD')", (hashed_pin,))
@@ -84,7 +84,7 @@ def test_api_runs_invalid_params(client, app):
 def test_api_runs_filter_sort(client, app):
     """8. Existing sort/filter behavior matches."""
     with app.app_context():
-        from app import get_db
+        from db import get_db
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
         conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('userE', ?, 'userE')", (hashed_pin,))
@@ -107,7 +107,7 @@ def test_api_runs_filter_sort(client, app):
 def test_api_runs_can_retrieve_all(client, app):
     """9. A user with >30 runs can eventually retrieve every run."""
     with app.app_context():
-        from app import get_db
+        from db import get_db
         conn = get_db()
         hashed_pin = User.hash_pin('1234')
         conn.execute("INSERT INTO users (username, pin, display_name) VALUES ('userF', ?, 'userF')", (hashed_pin,))

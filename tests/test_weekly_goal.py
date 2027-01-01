@@ -30,7 +30,7 @@ def test_weekly_goal_set_and_update(auth_client):
 def test_weekly_goal_progress_calculation(auth_client, app):
     auth_client.post("/api/weekly-goal", json={"goal_km": 20})
     
-    from app import get_today, get_current_week_range
+    from utils.dates import get_today, get_current_week_range
     today = get_today()
     week_start, week_end = get_current_week_range(today)
     run_date_str = week_start.strftime("%Y-%m-%d")
@@ -73,7 +73,7 @@ def test_weekly_goal_progress_calculation(auth_client, app):
     assert data["percent_complete"] == 100.0
 
 def test_week_boundary_consistency(auth_client, app, monkeypatch):
-    import app as my_app
+    from routes import goals
     
     class MockDatetime:
         @classmethod
@@ -88,7 +88,7 @@ def test_week_boundary_consistency(auth_client, app, monkeypatch):
         def strptime(cls, *args, **kwargs):
             return datetime.strptime(*args, **kwargs)
     
-    monkeypatch.setattr(my_app, "datetime", MockDatetime)
+    monkeypatch.setattr(goals, "datetime", MockDatetime)
     import utils.dates
     monkeypatch.setattr(utils.dates, "datetime", MockDatetime)
     

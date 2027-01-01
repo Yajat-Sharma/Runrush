@@ -420,8 +420,9 @@ def get_beacon_by_token(token):
         # Check expiration
         status = row["status"]
         now_dt = datetime.now(timezone.utc)
+        past_expiry = False
         expires_str = row["expires_at"]
-        if expires_str and status in ("active", "paused"):
+        if expires_str:
             try:
                 # Handle ISO string with or without Z/offset
                 clean_exp = str(expires_str).replace("Z", "+00:00")
@@ -429,7 +430,8 @@ def get_beacon_by_token(token):
                     exp_dt = datetime.fromisoformat(clean_exp).replace(tzinfo=timezone.utc)
                 else:
                     exp_dt = datetime.fromisoformat(clean_exp)
-                if now_dt > exp_dt:
+                past_expiry = now_dt > exp_dt
+                if past_expiry and status in ("active", "paused"):
                     status = "expired"
                     conn.execute("UPDATE safety_beacons SET status = 'expired' WHERE id = ?", (row["id"],))
                     conn.commit()
@@ -457,16 +459,22 @@ def get_beacon_by_token(token):
             except Exception:
                 last_ping_seconds_ago = None
 
+        # Once the link is cancelled or a day old, it stops giving away where the
+        # runner was and who to call.
+        over = past_expiry or status == "expired"
+        if over:
+            trail = []
+
         return {
             "token": row["token"],
             "status": status,
             "runner_name": runner_name,
             "profile_emoji": emoji,
-            "emergency_name": row["emergency_name"] or "",
-            "emergency_phone": row["emergency_phone"] or "",
-            "current_lat": row["current_lat"],
-            "current_lng": row["current_lng"],
-            "current_accuracy": row["current_accuracy"],
+            "emergency_name": "" if over else (row["emergency_name"] or ""),
+            "emergency_phone": "" if over else (row["emergency_phone"] or ""),
+            "current_lat": None if over else row["current_lat"],
+            "current_lng": None if over else row["current_lng"],
+            "current_accuracy": None if over else row["current_accuracy"],
             "current_speed_kmh": row["current_speed_kmh"],
             "current_pace": row["current_pace"] or "--:--",
             "distance_km": row["distance_km"] or 0.0,

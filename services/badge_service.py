@@ -5,7 +5,6 @@ Ported from app.py into a testable service layer.
 
 from datetime import datetime, timezone
 from db import get_db, IntegrityError
-from services.streak_service import initialize_user_stats
 
 BADGE_METADATA = {
     'FIRST_5K': {
@@ -104,13 +103,6 @@ def evaluate_badges_for_user(user_id, last_run_id=None):
         (user_id,)
     ).fetchone()
 
-    if not stats:
-        initialize_user_stats(user_id)
-        stats = conn.execute(
-            "SELECT * FROM user_stats WHERE user_id = ?",
-            (user_id,)
-        ).fetchone()
-
     # Get the triggering run (if provided)
     last_run = None
     if last_run_id:
@@ -145,9 +137,12 @@ def evaluate_badges_for_user(user_id, last_run_id=None):
     if streak >= 30:
         candidates.append(('STREAK_30DAY', None))
 
-    # Award each candidate
+    # Award each candidate the runner doesn't hold yet
     newly_awarded = []
+    held = {b["badge_key"] for b in get_user_badges(user_id)} if candidates else set()
     for badge_key, activity_id in candidates:
+        if badge_key in held:
+            continue
         if award_badge(user_id, badge_key, activity_id):
             newly_awarded.append(badge_key)
 

@@ -4,6 +4,8 @@ from pathlib import Path
 
 import db
 import app as app_module
+from routes import analytics
+from tests.page_source import page_source
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -62,9 +64,9 @@ def test_versioned_static_files_are_cached_for_a_year(client):
 def test_prediction_is_reused_until_runs_change(client, monkeypatch):
     _login(client, "predictor")
     calls = []
-    real = app_module.get_predictions_for_user
-    monkeypatch.setattr(app_module, "get_predictions_for_user", lambda uid, f: calls.append(uid) or real(uid, f))
-    app_module._PREDICTION_CACHE.clear()
+    real = analytics.get_predictions_for_user
+    monkeypatch.setattr(analytics, "get_predictions_for_user", lambda uid, f: calls.append(uid) or real(uid, f))
+    analytics._PREDICTION_CACHE.clear()
     for _ in range(3):
         client.post("/add", data={"date": "2026-12-01", "distance": "5", "time": "30", "run_type": "easy"})
     first = client.get("/api/predict-next-run").get_json()
@@ -84,7 +86,7 @@ def test_saving_settings_is_seen_by_the_same_request():
 def test_leaderboard_query_is_valid_on_postgres():
     """Postgres rejects a selected column that is neither grouped nor aggregated:
     /leaderboard returned HTTP 500 on the live site because of us.current_streak."""
-    src = (ROOT / "app.py").read_text(encoding="utf-8")
+    src = (ROOT / "routes" / "dashboard.py").read_text(encoding="utf-8")
     start = src.index('def leaderboard():')
     body = src[start:src.index("rows = conn.execute(query, params)", start)]
     assert "COALESCE(us.current_streak, 0)" in body
@@ -129,7 +131,7 @@ def test_goal_calendar_reads_runs_once(client, monkeypatch):
 
 def test_today_duel_card_only_shows_a_running_duel():
     """Today hides the duel card when there is no duel going on, and never shows an error there."""
-    html = (ROOT / "templates" / "index.html").read_text(encoding="utf-8")
+    html = page_source(ROOT / "templates" / "index.html")
     assert '<section class="tk-card tk-duel" id="duelCard" aria-live="polite" hidden>' in html
     assert "#duelCard[hidden] { display: none !important; }" in html
     js = (ROOT / "static" / "js" / "track.js").read_text(encoding="utf-8")
