@@ -102,7 +102,7 @@ def test_trail_shapes_fit_within_bounds():
 def test_gps_route_data_integrity_preserved(client, app):
     """Verify that creative shapes are visual-only and real GPS routes saved/retrieved remain 100% authentic."""
     from models.user import User
-    from app import get_db
+    from db import get_db
 
     with app.app_context():
         conn = get_db()

@@ -14,7 +14,8 @@ Tests for RunRush Friendly Challenges Phase 5:
 from datetime import datetime, timedelta, timezone
 import json
 import pytest
-from app import app, get_badges_status_for_user
+from app import app
+from routes.badges import get_badges_status_for_user
 from db import get_db
 from services.friendly_challenge_service import (
     create_friendly_challenge_tables,

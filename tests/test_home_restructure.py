@@ -355,6 +355,9 @@ def test_no_text_functions_on_timestamp_date_column():
     """runs.date is TIMESTAMP on production Postgres (TEXT on SQLite): substr(date...) must cast first."""
     import re
     root = os.path.join(os.path.dirname(__file__), '..')
-    for rel in ['app.py', 'services/social_service.py']:
-        src = open(os.path.join(root, rel), encoding='utf-8').read()
+    import glob
+    files = [f for folder in ('', 'routes', 'services') for f in glob.glob(os.path.join(root, folder, '*.py'))]
+    assert len(files) > 30
+    for rel in files:
+        src = open(rel, encoding='utf-8').read()
         assert not re.search(r"substr\(\s*(r\.)?(date|created_at)\s*,", src), rel

@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-import app as app_module
+import app  # noqa: F401  (registers the routes)
+from routes import monthly_report
 from db import get_db
 from services.monthly_report_service import build_monthly_report
 
@@ -39,7 +40,7 @@ def _run(conn, user_id, date_value, distance, duration, pace):
     (date(2024, 2, 29), (2024, 2), True),
 ])
 def test_monthly_report_window_handles_month_lengths_and_rollover(today, expected, is_live):
-    result = app_module._monthly_report_window(today)
+    result = monthly_report._monthly_report_window(today)
     assert (result[:2] if result else None) == expected
     assert (result[2] if result else None) == is_live
 
@@ -137,7 +138,7 @@ def test_monthly_prompt_is_recalculated_each_open_and_maybe_later_has_no_state(a
     with app.app_context():
         _run(get_db(), user_id, "2026-10-10", 5, 30, 6)
     client.post("/login", data={"username": "monthly_report_prompt", "pin": "1234"})
-    monkeypatch.setattr(app_module, "_monthly_report_today_from_request", lambda: date(2026, 10, 30))
+    monkeypatch.setattr(monthly_report, "_monthly_report_today_from_request", lambda: date(2026, 10, 30))
 
     first = client.get("/api/monthly-report/prompt?timezone=Asia%2FKolkata").get_json()
     with app.app_context():
@@ -152,7 +153,7 @@ def test_monthly_prompt_is_recalculated_each_open_and_maybe_later_has_no_state(a
 def test_popup_opt_out_is_persistent_and_settings_can_reenable(app, client, monkeypatch):
     _user(client, "monthly_report_optout")
     client.post("/login", data={"username": "monthly_report_optout", "pin": "1234"})
-    monkeypatch.setattr(app_module, "_monthly_report_today_from_request", lambda: date(2026, 11, 1))
+    monkeypatch.setattr(monthly_report, "_monthly_report_today_from_request", lambda: date(2026, 11, 1))
 
     assert client.get("/api/monthly-report/prompt").get_json()["available"] is True
     saved = client.post("/api/monthly-report/action", json={"action": "opt_out"})
@@ -169,7 +170,7 @@ def test_popup_opt_out_is_persistent_and_settings_can_reenable(app, client, monk
 def test_view_does_not_suppress_popup_and_detailed_report_is_accessible(app, client, monkeypatch):
     _user(client, "monthly_report_view")
     client.post("/login", data={"username": "monthly_report_view", "pin": "1234"})
-    monkeypatch.setattr(app_module, "_monthly_report_today_from_request", lambda: date(2026, 11, 2))
+    monkeypatch.setattr(monthly_report, "_monthly_report_today_from_request", lambda: date(2026, 11, 2))
 
     assert client.get("/api/monthly-report/prompt").get_json()["available"] is True
     page = client.get("/monthly-report?year=2026&month=10&timezone=Asia%2FKolkata")
@@ -185,10 +186,10 @@ def test_monthly_report_requires_authentication(client):
 
 
 def test_timezone_validation_falls_back_safely(app, monkeypatch):
-    monkeypatch.setattr(app_module, "get_today", lambda: date(2026, 10, 30))
-    assert app_module._monthly_report_timezone("Asia/Kolkata").key == "Asia/Kolkata"
-    assert app_module._monthly_report_local_today("not-a-timezone") == date(2026, 10, 30)
-    assert app_module._monthly_report_local_today("not-a-timezone", "2026-11-01") == date(2026, 11, 1)
+    monkeypatch.setattr(monthly_report, "get_today", lambda: date(2026, 10, 30))
+    assert monthly_report._monthly_report_timezone("Asia/Kolkata").key == "Asia/Kolkata"
+    assert monthly_report._monthly_report_local_today("not-a-timezone") == date(2026, 10, 30)
+    assert monthly_report._monthly_report_local_today("not-a-timezone", "2026-11-01") == date(2026, 11, 1)
 
 
 def test_popup_frontend_has_repeatable_later_and_persistent_opt_out_actions():

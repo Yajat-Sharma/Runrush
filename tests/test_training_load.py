@@ -235,7 +235,7 @@ def test_training_load_no_runs(auth_client, app):
 def test_training_load_data_isolation(client, app):
     """User A never sees user B's runs."""
     with app.app_context():
-        from app import get_db
+        from db import get_db
         from models.user import User
         conn = get_db()
         hashed_pin = User.hash_pin('1234')

@@ -32,7 +32,8 @@ from werkzeug.serving import make_server
 # Setup paths
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from app import app, bcrypt, init_db
+from app import app, init_db
+from extensions import bcrypt
 from db import get_db
 from services.friendly_challenge_service import (
     create_friendly_challenge_tables,
