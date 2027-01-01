@@ -22,43 +22,17 @@ from datetime import date, datetime, timedelta, timezone
 from calendar import monthrange
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from db import get_db, close_db, IntegrityError, USE_PG
-import db as _rrdb
+import db
+from services.privacy_service import (
+    PUBLIC_RUNS_ONLY, default_run_private, privacy_choice, profile_hidden_from, profile_private_for,
+)
+from services.run_service import (
+    after_run_changed, after_run_saved, after_runs_imported, calc_stats, clean_run_type,
+    generate_run_insight, pick_personal_bests, runner_weight, save_run, DEFAULT_WEIGHT,
+)
+from services.streak_service import calculate_streak_for_user, parse_date_val, recalculate_user_stats
 
 
-def profile_privacy_supported():
-    return _rrdb.profile_privacy_supported()
-
-
-def db_is_profile_private(user_row):
-    return _rrdb.is_profile_private(user_row)
-
-
-def default_run_private(user_row):
-    """A run saved without a Public/Private choice follows the profile."""
-    return 1 if db_is_profile_private(user_row) else 0
-
-
-def _privacy_choice(value, default):
-    """Read a Public/Private choice from JSON or a form; missing means the default."""
-    if value is None or value == "":
-        return default
-    return 1 if value in (True, 1, "1", "true", "True", "on") else 0
-
-
-def profile_private_for(user_id):
-    """True when this runner has switched on Private profile (False before migration 020)."""
-    if not user_id or not profile_privacy_supported():
-        return False
-    conn = get_db()
-    row = conn.execute("SELECT COALESCE(profile_private, 0) AS p FROM users WHERE id = ?", (user_id,)).fetchone()
-    conn.close()
-    return bool(row and row["p"])
-
-
-def profile_hidden_from(target_id, viewer):
-    """A private profile shows its runs only to its owner."""
-    is_owner = viewer is not None and viewer["id"] == target_id
-    return not is_owner and profile_private_for(target_id)
 from extensions import csrf, limiter, bcrypt
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_talisman import Talisman
@@ -374,7 +348,6 @@ if os.environ.get("GOOGLE_CLIENT_ID") and os.environ.get("GOOGLE_CLIENT_SECRET")
         }
     )
 
-DEFAULT_WEIGHT = 0.0   # used if user hasn't set weight yet
 
 # Temporary announcement banner — auto-expires server-side after this date.
 # Remove this constant (and the template logic) once the date has passed.
@@ -382,7 +355,6 @@ ANNOUNCEMENT_EXPIRES = date(2026, 9, 20)
 
 # What's New release popup — auto-expires after release window (active through Nov 30, 2026, expires Dec 1, 2026 UTC)
 WHATS_NEW_EXPIRES = datetime(2026, 12, 1, 0, 0, 0)
-
 
 
 def _apply_startup_schema_updates():
@@ -506,7 +478,6 @@ with app.app_context():
 
 
 # ----------------- DB HELPERS -----------------
-
 
 
 @app.cli.command("init-db")
@@ -841,8 +812,6 @@ def init_db():
                 conn.execute(pg_migration)
             except Exception:
                 pass
-
-
 
 
     else:
@@ -1408,41 +1377,6 @@ def preview_monthly_summary(user_id, year, month, output):
     _safe_echo("\n(No email was sent — this command never calls the email provider.)")
 
 
-def parse_date_val(val):
-    if not val:
-        return None
-    if isinstance(val, date) and not isinstance(val, datetime):
-        return val
-    if isinstance(val, datetime):
-        return val.date()
-    if isinstance(val, str):
-        val_str = val.strip()
-        for fmt in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%Y/%m/%d"):
-            try:
-                return datetime.strptime(val_str, fmt).date()
-            except ValueError:
-                pass
-    return None
-
-
-def calc_stats(distance_km, time_min, weight_kg):
-    if distance_km <= 0 or time_min <= 0:
-        return 0.0, 0.0
-    
-    pace = time_min / distance_km
-    speed_kmh = (distance_km / time_min) * 60
-    
-    if speed_kmh < 6.0:
-        mets = 2.0 + (speed_kmh - 2.0) * 0.75
-    elif speed_kmh < 10.0:
-        mets = 5.0 + (speed_kmh - 6.0) * (5.5 / 4.0)
-    else:
-        mets = 0.952 * speed_kmh + 1.0
-        
-    calories = mets * weight_kg * (time_min / 60.0)
-    return round(pace, 2), round(calories, 0)
-
-
 def format_time_min(minutes):
     total_seconds = int(round(minutes * 60))
     m = total_seconds // 60
@@ -1457,28 +1391,6 @@ def require_login():
 # ---------------------------------------------------------------------------
 # Public Profile Helpers  (reusable, no auth required)
 # ---------------------------------------------------------------------------
-
-# What other people may see of someone's runs
-PUBLIC_RUNS_ONLY = " AND COALESCE(is_private, 1) = 0"
-
-
-def pick_personal_bests(runs):
-    """The best run of each kind among these runs (earliest one wins a tie), or None."""
-    def best(candidates, key):
-        return min(candidates, key=lambda r: (key(r), str(r["date"])), default=None)
-
-    def between(low, high):
-        return [r for r in runs if low <= r["distance_km"] <= high]
-
-    return {
-        "fastest_5k": best(between(4.5, 5.5), lambda r: r["pace"]),
-        "fastest_10k": best(between(9.5, 10.5), lambda r: r["pace"]),
-        "longest_distance": best(runs, lambda r: -r["distance_km"]),
-        "longest_duration": best(runs, lambda r: -r["time_min"]),
-        "best_pace": best([r for r in runs if r["distance_km"] >= 1.0], lambda r: r["pace"]),
-        "highest_calories": best(runs, lambda r: -(r["calories"] or 0)),
-    }
-
 
 def get_badges_status_for_user(user_id):
     """
@@ -1580,7 +1492,6 @@ def check_pin_setup():
             return redirect(url_for('onboarding'))
 
 
-
 def is_onboarding_complete(user):
     """Check if the user has completed mandatory onboarding fields."""
     if not user:
@@ -1637,79 +1548,6 @@ def log_activity(user_id, action, details=None):
             conn.close()
 
 
-def generate_run_insight(user_id, distance, pace, calories):
-    """
-    Generate a friendly, motivational 1-2 line insight about the run.
-    Analyzes performance vs user's history and provides encouraging feedback.
-    """
-    import random
-    
-    conn = get_db()
-    
-    # Get user's recent stats (last 30 days)
-    cutoff_date = (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d")
-    recent_runs = conn.execute("""
-        SELECT distance_km, pace, calories 
-        FROM runs 
-        WHERE user_id = ? 
-        AND date >= ?
-        ORDER BY date DESC
-        LIMIT 10
-    """, (user_id, cutoff_date)).fetchall()
-    
-    conn.close()
-    
-    # If this is first run or very few runs
-    if len(recent_runs) <= 1:
-        return random.choice([
-            "Great start! Every journey begins with a single step 🏃",
-            "Welcome to your running journey! Keep it up 💪",
-            "First run logged! This is just the beginning 🔥",
-            "Awesome! You've taken the first step toward your goals 🎯"
-        ])
-    
-    # Calculate averages from recent runs (excluding current one)
-    avg_pace = sum(r["pace"] for r in recent_runs[1:]) / len(recent_runs[1:])
-    avg_distance = sum(r["distance_km"] for r in recent_runs[1:]) / len(recent_runs[1:])
-    
-    insights = []
-    
-    # Pace analysis
-    if pace < avg_pace * 0.95:  # 5% faster
-        insights.append("You beat your average pace! 🔥")
-    elif pace < avg_pace:
-        insights.append("Solid pace today! 👏")
-    elif pace > avg_pace * 1.1:  # 10% slower
-        insights.append("Pace was slower today — try starting easier next time 🏃")
-    
-    # Distance milestones
-    if distance >= 5 and distance < 5.5:
-        insights.append("You hit 5K! Great milestone 🎉")
-    elif distance >= 10 and distance < 10.5:
-        insights.append("Double digits! 10K completed 🏆")
-    elif distance > avg_distance * 1.2:  # 20% longer
-        insights.append("Longest run in a while! Keep pushing 💪")
-    elif distance > avg_distance:
-        insights.append("You went further than usual today!")
-    
-    # Consistency praise
-    if len(recent_runs) >= 5:
-        insights.append("Great consistency this month!")
-    
-    # Return insight or default
-    if insights:
-        return " ".join(insights[:2])  # Max 2 insights
-    
-    # Default encouraging messages
-    return random.choice([
-        "Another run in the books! Keep it up 🏃",
-        "Consistent effort pays off. Well done! 💪",
-        "Every run counts. Great work today! 🔥",
-        "You showed up and that's what matters! 👏"
-    ])
-
-
-
 def is_run_locked(run):
     """Check if run is locked (>24h old)"""
     created_at = run["created_at"] if "created_at" in run.keys() else None
@@ -1761,172 +1599,6 @@ def log_edit_history(run_id, user_id, changes):
 
 # ----------------- BADGE SYSTEM -----------------
 
-from services.badge_service import evaluate_badges_for_user, award_badge
-
-
-def update_user_stats(user_id, run_date_str, distance_km, operation='add'):
-    """
-    Incrementally update user stats when a run is added or deleted.
-    
-    Args:
-        operation: 'add' or 'delete'
-    """
-    conn = get_db()
-    
-    stats = conn.execute(
-        "SELECT * FROM user_stats WHERE user_id = ?", 
-        (user_id,)
-    ).fetchone()
-    
-    if not stats:
-        stats = initialize_user_stats(user_id)
-        stats = conn.execute(
-            "SELECT * FROM user_stats WHERE user_id = ?", 
-            (user_id,)
-        ).fetchone()
-    
-    # Update total distance
-    if operation == 'add':
-        new_total = stats['total_distance_km'] + distance_km
-    else:  # delete
-        new_total = max(0, stats['total_distance_km'] - distance_km)
-    
-    # Recalculate streak (always recalculate to ensure accuracy)
-    current_streak, best_streak = calculate_streak_for_user(user_id)
-    
-    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    
-    conn.execute(
-        """
-        UPDATE user_stats
-        SET total_distance_km = ?,
-            current_streak = ?,
-            best_streak = ?,
-            last_activity_date = ?,
-            updated_at = ?
-        WHERE user_id = ?
-        """,
-        (new_total, current_streak, best_streak, run_date_str, now_str, user_id)
-    )
-    conn.commit()
-    conn.close()
-
-
-def calculate_streak_for_user(user_id):
-    """
-    Calculate current and best streak for a user.
-    Returns: (current_streak, best_streak)
-    """
-    conn = get_db()
-    
-    # Get all unique activity dates, sorted
-    runs = conn.execute(
-        "SELECT DISTINCT date FROM runs WHERE user_id = ? ORDER BY date ASC",
-        (user_id,)
-    ).fetchall()
-    
-    all_dates = []
-    for r in runs:
-        parsed_d = parse_date_val(r['date'])
-        if parsed_d:
-            all_dates.append(parsed_d)
-            
-    if not all_dates:
-        conn.close()
-        return 0, 0
-        
-    all_dates = sorted(list(set(all_dates)))
-    today = date.today()
-    
-    # Calculate current streak (backward from today)
-    current_streak = 0
-    day_pointer = today
-    
-    while day_pointer in all_dates:
-        current_streak += 1
-        day_pointer = day_pointer - timedelta(days=1)
-    
-    # Calculate best streak
-    best_streak = 0
-    streak = 1
-    for i in range(1, len(all_dates)):
-        if all_dates[i] == all_dates[i-1] + timedelta(days=1):
-            streak += 1
-        else:
-            best_streak = max(best_streak, streak)
-            streak = 1
-    best_streak = max(best_streak, streak)
-    
-    conn.close()
-    return current_streak, best_streak
-
-
-def initialize_user_stats(user_id):
-    """Create initial stats record for a user."""
-    conn = get_db()
-    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    
-    try:
-        conn.execute(
-            """
-            INSERT INTO user_stats (user_id, total_distance_km, current_streak, best_streak, updated_at)
-            VALUES (?, 0.0, 0, 0, ?)
-            """,
-            (user_id, now_str)
-        )
-        conn.commit()
-    except IntegrityError:
-        # Stats already exist
-        conn.rollback()
-        pass
-    
-    stats = conn.execute(
-        "SELECT * FROM user_stats WHERE user_id = ?",
-        (user_id,)
-    ).fetchone()
-    
-    conn.close()
-    return stats
-
-
-def recalculate_user_stats(user_id):
-    """
-    Resync a user's user_stats row from their runs: total distance, streaks
-    and last activity date are all recomputed from scratch, so it is
-    idempotent and also creates a missing row. update_user_stats is
-    incremental (it adds/subtracts one run's distance), so paths that change
-    runs in other ways -- editing a run, clearing all runs -- must use this
-    instead; otherwise the cached total drifts and every later add carries
-    the drift forward.
-    """
-    conn = get_db()
-    agg = conn.execute(
-        "SELECT COALESCE(SUM(distance_km), 0) AS total, MAX(date) AS last_date "
-        "FROM runs WHERE user_id = ?",
-        (user_id,)
-    ).fetchone()
-    conn.close()
-
-    initialize_user_stats(user_id)
-    current_streak, best_streak = calculate_streak_for_user(user_id)
-    last_date = str(agg["last_date"])[:10] if agg["last_date"] else None
-    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-
-    conn = get_db()
-    conn.execute(
-        """
-        UPDATE user_stats
-        SET total_distance_km = ?,
-            current_streak = ?,
-            best_streak = ?,
-            last_activity_date = ?,
-            updated_at = ?
-        WHERE user_id = ?
-        """,
-        (agg["total"], current_streak, best_streak, last_date, now_str, user_id)
-    )
-    conn.commit()
-    conn.close()
 
 
 @app.cli.command("resync-user-stats")
@@ -2485,10 +2157,7 @@ def add_run():
         time_str = request.form.get("time", "").strip()
         # Feature: Friend Mentions — truncate notes to 500 chars to prevent abuse
         notes = request.form.get("notes", "").strip()[:500]
-        run_type = request.form.get("run_type", "easy").strip()
-        valid_run_types = {"easy", "tempo", "long", "interval", "race"}
-        if run_type not in valid_run_types:
-            run_type = "easy"
+        run_type = clean_run_type(request.form.get("run_type"))
 
         try:
             date_str = validate_run_date(date_str) if date_str else datetime.now().strftime("%Y-%m-%d")
@@ -2517,10 +2186,7 @@ def add_run():
             flash("Run logged! 🎉", "success")
             return redirect(url_for("index", open=duplicate["id"]))
 
-        user_weight = user["weight"] if "weight" in user.keys() and user["weight"] is not None else DEFAULT_WEIGHT
-        pace, calories = calc_stats(distance, time_min, user_weight)
-        
-        # Generate AI insight for this run
+        pace, calories = calc_stats(distance, time_min, runner_weight(user))
         try:
             insight = generate_run_insight(user["id"], distance, pace, calories)
         except Exception:
@@ -2548,105 +2214,29 @@ def add_run():
         else:
             is_private = default_run_private(user)
 
-        # Verification status: Determined strictly on the server.
-        # Client flags claiming verification (e.g. form verification_status='verified') are ignored.
-        # Only runs with at least 2 valid GPS coordinate fixes in route_json are verified.
-        # Runs without GPS fixes (e.g. manual entries or "Start anyway" runs without GPS) are stored as 'unverified'.
-        route_json_raw = request.form.get("route_json")
-        has_gps_points = False
-        parsed_route = None
-        if route_json_raw:
+        # A run is verified only when it comes with a recorded GPS route; anything
+        # the client claims about verification is ignored.
+        route = None
+        if request.form.get("route_json"):
             try:
-                import json as _json
-                candidate_route = _json.loads(route_json_raw)
-                if len(gps_points(candidate_route)) >= 2:
-                    has_gps_points = True
-                    parsed_route = gps_points(candidate_route)
-            except Exception as rt_err:
-                print(f"[add_run] route parse error: {rt_err}")
-
-        verification_status = "verified" if has_gps_points else "unverified"
+                route = gps_points(json.loads(request.form["route_json"]))
+            except ValueError:
+                app.logger.warning("A run was saved without its route: the route could not be read")
+        if not route or len(route) < 2:
+            route = None
 
         conn = get_db()
-        # Insert run with created_at timestamp, insight, notes, run_type, weather, is_private, and verification_status
-        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        row = conn.execute(
-            """
-            INSERT INTO runs (
-                user_id, date, distance_km, time_min, pace, calories, created_at,
-                insight, run_type, notes,
-                weather_temp, weather_humidity, weather_wind_kph, weather_condition, weather_emoji,
-                is_private, verification_status
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            RETURNING id
-            """,
-            (
-                user["id"], date_str, distance, time_min, pace, calories, now_str,
-                insight, run_type, notes or None,
-                weather["temp_c"]    if weather else None,
-                weather["humidity"]  if weather else None,
-                weather["wind_kph"]  if weather else None,
-                weather["condition"] if weather else None,
-                weather["emoji"]     if weather else None,
-                is_private,
-                verification_status,
-            ),
-        ).fetchone()
-        
-        run_id = None
-        if row:
-            if hasattr(row, 'keys') and 'id' in row.keys():
-                run_id = row['id']
-            elif isinstance(row, dict) and 'id' in row:
-                run_id = row['id']
-            else:
-                run_id = row[0]
-                
-        # Save route JSON if provided from Live GPS tracker
-        if parsed_route and run_id:
-            try:
-                import json as _json
-                conn.execute("DELETE FROM run_routes WHERE run_id = ?", (run_id,))
-                conn.execute(
-                    "INSERT INTO run_routes (run_id, route_json, total_distance_km) VALUES (?, ?, ?)",
-                    (run_id, _json.dumps(parsed_route), distance)
-                )
-            except Exception as rt_save_err:
-                print(f"[add_run] route_json save error: {rt_save_err}")
-
+        run_id = save_run(
+            conn, user, date_str, distance, time_min, is_private=is_private, insight=insight,
+            run_type=run_type, notes=notes or None, weather=weather, route=route,
+        )
         conn.commit()
         conn.close()
-        
-        # ⭐ NEW: Update stats and evaluate badges
-        try:
-            update_user_stats(user["id"], date_str, distance, operation='add')
-        except Exception as st_err:
-            print(f"Stats update warning: {st_err}")
-            
-        try:
-            if run_id:
-                newly_awarded = evaluate_badges_for_user(user["id"], run_id)
-                if newly_awarded:
-                    session['new_badges'] = newly_awarded
-        except Exception as bdg_err:
-            print(f"Badge eval warning: {bdg_err}")
 
-        _check_level_up(user, distance)
-
-        matched_info = None
-        try:
-            if run_id:
-                from services.challenge_service import evaluate_challenges_for_user as _eval_challenges
-                from services.goal_service import evaluate_goals_for_user as _eval_goals
-                _eval_challenges(user["id"], run_id)
-                eval_res = _eval_goals(user["id"], run_id)
-                if eval_res and eval_res.get("matched_workout"):
-                    matched_info = eval_res["matched_workout"]
-        except Exception as ch_err:
-            print(f"Challenge eval warning: {ch_err}")
-            
-        _notify_followers_of_run(user, distance, date_str, is_private=is_private)
+        outcome = after_run_saved(user, run_id, date_str, distance, is_private)
+        if outcome["new_badges"]:
+            session['new_badges'] = outcome["new_badges"]
+        matched_info = outcome["matched_workout"]
         log_activity(user["id"], "RUN_ADDED", f"Added run: {distance}km in {time_min}min")
         if matched_info:
             flash(f"Run logged! Matched with {matched_info.get('workout_day')} {matched_info.get('workout_type')} [COMPLETED]!", "success")
@@ -2659,7 +2249,6 @@ def add_run():
         flash("Something went wrong while saving your run. Please try again.", "danger")
 
     return redirect(url_for("index", open=run_id)) if 'run_id' in locals() and run_id else redirect(url_for("index"))
-
 
 
 @app.route("/api/run/<int:run_id>/route", methods=["POST"])
@@ -2816,8 +2405,6 @@ def toggle_run_privacy(run_id):
     return jsonify({"success": True, "run_id": run_id, "is_private": new_val}), 200
 
 
-
-
 # ---------- VOICE QUICK-LOG ----------
 @app.route("/api/voice-quick-log", methods=["POST"])
 def voice_quick_log():
@@ -2836,24 +2423,15 @@ def voice_quick_log():
         weight = user["weight"] or 70.0
         calories = round(0.7 * weight * distance, 0)
         conn = get_db()
-        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        row = conn.execute(
-            """INSERT INTO runs (user_id, distance_km, time_min, pace, calories, date, run_type, notes, created_at, is_private, verification_status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unverified')
-            RETURNING id""",
-            (user["id"], distance, time_min, pace, int(calories), datetime.now().strftime("%Y-%m-%d"), "easy", "Voice quick log", now_str,
-             default_run_private(user))
-        ).fetchone()
+        today = datetime.now().strftime("%Y-%m-%d")
+        is_private = default_run_private(user)
+        run_id = save_run(conn, user, today, distance, time_min, is_private=is_private,
+                          notes="Voice quick log", calories=int(calories))
         conn.commit()
-        run_id = None
-        if row:
-            if hasattr(row, 'keys') and 'id' in row.keys():
-                run_id = row['id']
-            elif isinstance(row, dict) and 'id' in row:
-                run_id = row['id']
-            else:
-                run_id = row[0]
         conn.close()
+        outcome = after_run_saved(user, run_id, today, distance, is_private)
+        if outcome["new_badges"]:
+            session['new_badges'] = outcome["new_badges"]
         return jsonify({"success": True, "run_id": run_id, "pace": pace, "calories": int(calories)})
     except Exception as e:
         app.logger.exception("Request failed")
@@ -2924,47 +2502,20 @@ def sync_offline_run():
             return jsonify({"error": "Duplicate run detected"}), 409
         
         
-        # Calculate stats
-        user_weight = user["weight"] if user["weight"] is not None else DEFAULT_WEIGHT
-        pace, calories = calc_stats(distance, time_min, user_weight)
+        pace, calories = calc_stats(distance, time_min, runner_weight(user))
         
         # Generate AI insight for this run
         insight = generate_run_insight(user["id"], distance, pace, calories)
 
         # Feature: Friend Mentions — save notes from offline sync payload too
         notes = data.get('notes', '').strip()[:500] or None
-        is_private = _privacy_choice(data.get("is_private"), default_run_private(user))
+        is_private = privacy_choice(data.get("is_private"), default_run_private(user))
         
-        # Insert run with insight, notes, is_private, and unverified status
-        row = conn.execute(
-            """
-            INSERT INTO runs (user_id, date, distance_km, time_min, pace, calories, insight, notes, created_at, is_private, verification_status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            RETURNING id
-            """,
-            (user["id"], date_str, distance, time_min, pace, calories, insight, notes,
-             datetime.now().strftime("%Y-%m-%d %H:%M:%S"), is_private, "unverified")
-        ).fetchone()
-        run_id = row["id"] if isinstance(row, dict) else row[0]
+        run_id = save_run(conn, user, date_str, distance, time_min,
+                          is_private=is_private, insight=insight, notes=notes)
         conn.commit()
         conn.close()
-        
-        # ⭐ Update stats and evaluate badges
-        update_user_stats(user["id"], date_str, distance, operation='add')
-        newly_awarded = evaluate_badges_for_user(user["id"], run_id)
-        level_up = _check_level_up(user, distance)
-        matched_workout = None
-        try:
-            from services.challenge_service import evaluate_challenges_for_user as _eval_challenges
-            from services.goal_service import evaluate_goals_for_user as _eval_goals
-            _eval_challenges(user["id"], run_id)
-            eval_res = _eval_goals(user["id"], run_id)
-            if eval_res and eval_res.get("matched_workout"):
-                matched_workout = eval_res["matched_workout"]
-        except Exception as ch_err:
-            print(f"Challenge eval warning (sync): {ch_err}")
-        
-        _notify_followers_of_run(user, distance, date_str, is_private=is_private)
+        outcome = after_run_saved(user, run_id, date_str, distance, is_private)
 
         # Log successful sync
         log_activity(user["id"], "SYNC_SUCCESS", f"Synced offline run: {temp_id} -> {run_id}")
@@ -2973,9 +2524,9 @@ def sync_offline_run():
             "success": True,
             "runId": run_id,
             "insight": insight,
-            "newBadges": newly_awarded,  # Include badges in response
-            "levelUp": level_up,
-            "matchedWorkout": matched_workout,
+            "newBadges": outcome["new_badges"],
+            "levelUp": outcome["level_up"],
+            "matchedWorkout": outcome["matched_workout"],
             "message": "Run synced successfully"
         }), 200
 
@@ -2987,7 +2538,6 @@ def sync_offline_run():
 
 
 # ---------- WEEKLY GOAL ----------
-
 
 
 # ---------- DELETE RUN ----------
@@ -3013,33 +2563,10 @@ def delete_run(run_id):
         )
         conn.commit()
 
-        # ⭐ Update stats (but don't revoke badges - industry standard)
-        update_user_stats(
-            session["user_id"],
-            run['date'],
-            run['distance_km'],
-            operation='delete'
-        )
-
-        # Re-sum challenge progress from scratch (deleted run may lower progress)
-        try:
-            from services.challenge_service import evaluate_challenges_for_user as _eval_challenges
-            from services.goal_service import evaluate_goals_for_user as _eval_goals
-            _eval_challenges(session["user_id"])
-            _eval_goals(session["user_id"])
-        except Exception as ch_err:
-            print(f"Challenge eval warning after delete: {ch_err}")
-
-        # Recalibrate affected friendly challenges
-        try:
-            from services.friendly_challenge_service import recalibrate_user_challenges_on_run_change
-            recalibrate_user_challenges_on_run_change(session["user_id"], run["date"], conn=conn)
-        except Exception as fc_err:
-            print(f"Friendly challenge recalibrate warning after delete: {fc_err}")
+        after_run_changed(session["user_id"], [run["date"]])
 
     conn.close()
     return redirect(url_for("index"))
-
 
 
 # ---------- SETTINGS ----------
@@ -3088,8 +2615,8 @@ def settings():
         email_weekly_summary=user_email_pref if user_email_pref is not None else 1,
         email_monthly_summary=user_monthly_email_pref if user_monthly_email_pref is not None else 1,
         monthly_report_popup_enabled=monthly_report_pref["popup_enabled"] if monthly_report_pref else 1,
-        profile_private=db_is_profile_private(user),
-        profile_privacy_available=profile_privacy_supported(),
+        profile_private=db.is_profile_private(user),
+        profile_privacy_available=db.profile_privacy_supported(),
         home_city=home_city,
         google_id=google_id,
         recovery_email=recovery_email,
@@ -3973,7 +3500,7 @@ def update_privacy_settings():
     user = get_current_user()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
-    if not profile_privacy_supported():
+    if not db.profile_privacy_supported():
         return jsonify({"error": "Private profiles aren't available yet. Please try again later."}), 503
     data = request.get_json(silent=True) or {}
     value = 1 if data.get("profile_private") in (True, 1, "1", "true", "on") else 0
@@ -4255,7 +3782,6 @@ def clear_data():
     return redirect(url_for("settings"))
 
 
-
 #-------Delete acc-----#
 @app.route("/delete-account", methods=["POST"])
 def delete_account():
@@ -4326,30 +3852,7 @@ def edit_run(run_id):
             conn.commit()
             conn.close()
 
-            # Distance and date may both have changed: resync the cached total and streaks
-            recalculate_user_stats(user["id"])
-
-            # Re-evaluate badges (pre-existing gap: editing distance up should trigger badges)
-            try:
-                evaluate_badges_for_user(user["id"], run_id)
-            except Exception as bdg_err:
-                print(f"Badge eval warning after edit: {bdg_err}")
-
-            # Re-sum challenge progress from scratch (handles distance edits up AND down)
-            try:
-                from services.challenge_service import evaluate_challenges_for_user as _eval_challenges
-                from services.goal_service import evaluate_goals_for_user as _eval_goals
-                _eval_challenges(user["id"], run_id)
-                _eval_goals(user["id"], run_id)
-            except Exception as ch_err:
-                print(f"Challenge eval warning after edit: {ch_err}")
-
-            # Recalibrate affected friendly challenges
-            try:
-                from services.friendly_challenge_service import recalibrate_user_challenges_on_run_change
-                recalibrate_user_challenges_on_run_change(user["id"], run_date)
-            except Exception as fc_err:
-                print(f"Friendly challenge recalibrate warning after edit: {fc_err}")
+            after_run_changed(user["id"], [run["date"], run_date], run_id)
 
             flash("Run updated successfully!", "success")
             return redirect(url_for("index"))
@@ -4531,7 +4034,7 @@ def parse_strava_csv(csv_text, user_id, user_weight):
     existing_runs_list = []
     for er in existing_rows:
         existing_runs_list.append((
-            str(er['date']),
+            str(er['date'])[:10],
             float(er['distance_km']),
             float(er['time_min'])
         ))
@@ -4749,46 +4252,18 @@ def confirm_import():
         except ValidationError as err:
             return jsonify({"error": f"Run {number}: {err}"}), 400
 
-    user_weight = user["weight"] if user["weight"] is not None else DEFAULT_WEIGHT
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
     conn = get_db()
     inserted_ids = []
     
     try:
         for item in runs_to_import:
             date_str, distance, time_min = item["date"], item["distance"], item["time"]
-            notes = str(item.get("notes", "")).strip()[:500] or "Imported from Strava"
-            run_type = str(item.get("run_type", "easy")).strip()
-            if run_type not in {"easy", "tempo", "long", "interval", "race"}:
-                run_type = "easy"
-
-            pace, calories = calc_stats(distance, time_min, user_weight)
-            insight = f"Imported from Strava 🏃 ({distance} km in {time_min} min)"
-
-            row = conn.execute(
-                """
-                INSERT INTO runs (
-                    user_id, date, distance_km, time_min, pace, calories, created_at,
-                    insight, run_type, notes, is_private
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                RETURNING id
-                """,
-                (user["id"], date_str, distance, time_min, pace, calories, now_str, insight, run_type, notes,
-                 default_run_private(user))
-            ).fetchone()
-
-            r_id = None
-            if row:
-                if hasattr(row, 'keys') and 'id' in row.keys():
-                    r_id = row['id']
-                elif isinstance(row, dict) and 'id' in row:
-                    r_id = row['id']
-                else:
-                    r_id = row[0]
-            if r_id:
-                inserted_ids.append(r_id)
+            inserted_ids.append(save_run(
+                conn, user, date_str, distance, time_min, is_private=default_run_private(user),
+                insight=f"Imported from Strava 🏃 ({distance} km in {time_min} min)",
+                run_type=clean_run_type(item.get("run_type")),
+                notes=str(item.get("notes") or "").strip()[:500] or "Imported from Strava",
+            ))
 
         conn.commit()
         conn.close()
@@ -4803,31 +4278,9 @@ def confirm_import():
 
     all_awarded = []
     if inserted_ids:
-        try:
-            latest_date = max(str(r.get("date", "")) for r in runs_to_import)
-            total_dist_added = sum(float(r.get("distance", 0)) for r in runs_to_import)
-            update_user_stats(user["id"], latest_date, total_dist_added, operation='add')
-            _check_level_up(user, total_dist_added)
-        except Exception as st_err:
-            print(f"Stats update warning after import: {st_err}")
-
-        try:
-            for r_id in inserted_ids[:10]:
-                awarded = evaluate_badges_for_user(user["id"], r_id)
-                all_awarded.extend(awarded)
-            all_awarded = list(set(all_awarded))
-            if all_awarded:
-                session['new_badges'] = all_awarded
-        except Exception as bdg_err:
-            print(f"Badge eval warning after import: {bdg_err}")
-
-        try:
-            from services.challenge_service import evaluate_challenges_for_user as _eval_challenges
-            from services.goal_service import evaluate_goals_for_user as _eval_goals
-            _eval_challenges(user["id"])
-            _eval_goals(user["id"])
-        except Exception as ch_err:
-            print(f"Challenge eval warning after CSV import: {ch_err}")
+        all_awarded = after_runs_imported(user, inserted_ids, sum(r["distance"] for r in runs_to_import))
+        if all_awarded:
+            session['new_badges'] = all_awarded
 
         log_activity(user["id"], "STRAVA_IMPORT", f"Imported {len(inserted_ids)} runs from Strava CSV")
 
@@ -4837,7 +4290,6 @@ def confirm_import():
         "new_badges": all_awarded,
         "message": f"Successfully imported {len(inserted_ids)} runs!"
     }), 200
-
 
 
 # ---------- SCREENSHOT IMPORT ----------
@@ -5544,9 +4996,7 @@ def confirm_screenshot_import():
     except ValueError:
         return jsonify({"error": "Invalid date format — expected YYYY-MM-DD"}), 400
 
-    run_type = str(payload.get("run_type", "easy")).strip().lower()
-    if run_type not in {"easy", "tempo", "long", "interval", "race"}:
-        run_type = "easy"
+    run_type = clean_run_type(payload.get("run_type"))
 
     source_app = _sanitize_source_app(payload.get("source_app"))
     raw_user_notes = str(payload.get("notes") or "").strip()[:400]
@@ -5579,37 +5029,14 @@ def confirm_screenshot_import():
                 },
             }), 409
 
-    user_weight = user["weight"] if "weight" in user.keys() and user["weight"] is not None else DEFAULT_WEIGHT
-    pace, calories = calc_stats(distance, time_min, user_weight)
     insight = f"Imported from screenshot ({source_app}) \U0001f4f8 — {distance} km in {time_min} min"
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    is_private = _privacy_choice(payload.get("is_private"), default_run_private(user))
+    is_private = privacy_choice(payload.get("is_private"), default_run_private(user))
 
     conn = get_db()
-    r_id = None
     try:
-        row = conn.execute(
-            """
-            INSERT INTO runs (
-                user_id, date, distance_km, time_min, pace, calories, created_at,
-                insight, run_type, notes, is_private, verification_status
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            RETURNING id
-            """,
-            (user["id"], date_str, distance, time_min, pace, calories, now_str,
-             insight, run_type, notes, is_private, "unverified"),
-        ).fetchone()
-
-        if row:
-            if hasattr(row, "keys") and "id" in row.keys():
-                r_id = row["id"]
-            elif isinstance(row, dict) and "id" in row:
-                r_id = row["id"]
-            else:
-                r_id = row[0]
-
+        r_id = save_run(conn, user, date_str, distance, time_min, is_private=is_private,
+                        insight=insight, run_type=run_type, notes=notes)
         conn.commit()
     except Exception as e:
         conn.rollback()
@@ -5621,31 +5048,10 @@ def confirm_screenshot_import():
 
     conn.close()
 
-    all_awarded = []
-    if r_id:
-        try:
-            update_user_stats(user["id"], date_str, distance, operation="add")
-        except Exception as st_err:
-            print(f"Stats update warning after screenshot import: {st_err}")
-        try:
-            awarded = evaluate_badges_for_user(user["id"], r_id)
-            all_awarded = list(set(awarded))
-            if all_awarded:
-                session["new_badges"] = all_awarded
-        except Exception as bdg_err:
-            print(f"Badge eval warning after screenshot import: {bdg_err}")
-        _check_level_up(user, distance)
-
-        try:
-            from services.challenge_service import evaluate_challenges_for_user as _eval_challenges
-            from services.goal_service import evaluate_goals_for_user as _eval_goals
-            _eval_challenges(user["id"], r_id)
-            _eval_goals(user["id"], r_id)
-        except Exception as ch_err:
-            print(f"Challenge eval warning after screenshot import: {ch_err}")
-        _notify_followers_of_run(user, distance, date_str, is_private=is_private)
-        log_activity(user["id"], "SCREENSHOT_IMPORT",
-                     f"Imported run via screenshot ({source_app}): {distance} km")
+    all_awarded = after_run_saved(user, r_id, date_str, distance, is_private)["new_badges"]
+    if all_awarded:
+        session["new_badges"] = all_awarded
+    log_activity(user["id"], "SCREENSHOT_IMPORT", f"Imported run via screenshot ({source_app}): {distance} km")
 
     return jsonify({
         "success": True,
@@ -5928,37 +5334,6 @@ def unfollow_user(username):
     conn.close()
     log_activity(user["id"], "UNFOLLOW", f"Unfollowed {username}")
     return jsonify({"success": True, "following": False}), 200
-
-
-def _check_level_up(user, added_km):
-    """
-    Detect a rank-up caused by `added_km` that has just been saved. Queues the
-    celebration modal for the next Home load and sends a bell notification.
-    Returns the new level dict (or None). Never blocks saving a run.
-    """
-    try:
-        from services.level_service import get_total_km, detect_level_up
-        after = get_total_km(user["id"])
-        level = detect_level_up(after - float(added_km), after)
-        if level:
-            session['level_up'] = level
-            from services.social_service import notify_level_up
-            notify_level_up(user, level)
-        return level
-    except Exception as lv_err:
-        print(f"Level-up check warning: {lv_err}")
-        return None
-
-
-def _notify_followers_of_run(user, distance, date_str, is_private=1):
-    """Bell notification to the runner's followers. Never sent for private runs or private profiles."""
-    if is_private or db_is_profile_private(user):
-        return
-    try:
-        from services.social_service import notify_followers_of_run
-        notify_followers_of_run(user, distance, date_str)
-    except Exception as notif_err:
-        print(f"Friend-run notification warning: {notif_err}")
 
 
 # ---------- ACTIVITY FEED / LIKES / FOLLOW LISTS ----------
@@ -6859,8 +6234,6 @@ def verify_recovery_email():
     conn.close()
     flash("Recovery email verified successfully!", 'success')
     return redirect(url_for('settings'))
-
-
 
 
 @app.route("/auth/set-pin", methods=["GET", "POST"])
@@ -7859,7 +7232,6 @@ def api_training_load():
 
     result = compute_training_load(runs, _date.today())
     return jsonify(result), 200
-
 
 
 @app.route("/api/personal-bests", methods=["GET"])
@@ -9424,7 +8796,6 @@ def get_badge_progress():
     }), 200
 
 
-
 # ---------------------------------------------------------------------------
 # PUBLIC PROFILE — Avatar, Bio/Next-Race, Public Data, Profile Page
 # ---------------------------------------------------------------------------
@@ -9757,8 +9128,6 @@ def public_profile(username):
 def logout():
     session.clear()
     return redirect(url_for("login"))
-
-
 
 
 # ---------- NOTIFICATIONS (PHASE 2) ----------
@@ -10184,8 +9553,6 @@ def settings_safety():
 
 
 # ---------- RUN APP ----------
-
-
 
 
 if __name__ == "__main__":

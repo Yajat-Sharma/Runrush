@@ -345,7 +345,7 @@ def test_bad_input_is_a_400(client, app):
 def test_server_errors_do_not_describe_the_database(client):
     sign_up(client, 'curious')
     from unittest.mock import patch
-    with patch('app.calc_stats', side_effect=RuntimeError('relation "runs" secret detail')):
+    with patch('services.run_service.calc_stats', side_effect=RuntimeError('relation "runs" secret detail')):
         resp = client.post('/api/sync-run', json={
             'tempId': 'x', 'date': date.today().isoformat(), 'distance': 5, 'time': 30})
     assert resp.status_code == 500
