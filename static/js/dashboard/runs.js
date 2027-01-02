@@ -269,15 +269,13 @@
       }
     }
 
-    function switchTab(tabId, el) {
+    function switchTab(tabId) {
       if (typeof window.triggerHaptic === 'function') {
         window.triggerHaptic(12);
       }
 
-      if (el) {
-        document.querySelectorAll('.tab-nav-item').forEach(i => i.classList.remove('active'));
-        document.querySelectorAll(`.tab-nav-item[data-tab="${tabId}"]`).forEach(i => i.classList.add('active'));
-      }
+      document.querySelectorAll('.tab-nav-item').forEach(i => i.classList.remove('active'));
+      document.querySelectorAll(`.tab-nav-item[data-tab="${tabId}"]`).forEach(i => i.classList.add('active'));
 
       // Phones have no Leaderboard tab: it lives inside Duels
       if (tabId === 'leaderboard') {
